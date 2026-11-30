@@ -712,10 +712,12 @@ declare global {
                     'atf-stry0015242-assessment-result-layout': {
                         table: 'sys_atf_test'
                         id: '6242bc2b8aa94d9c9f4af35660b2d070'
+                        deleted: false
                     }
                     'atf-stry0015242-assessment-result-layout-check': {
                         table: 'sys_atf_step'
                         id: 'ad9c6e81cf2f43f7a0a98157bd56d798'
+                        deleted: false
                     }
                     'atf-stry0015244-opportunity-choices': {
                         table: 'sys_atf_test'
@@ -2640,6 +2642,7 @@ declare global {
                     {
                         table: 'sys_element_mapping'
                         id: '12ec19d33a24420cbe648dee2f06b61f'
+                        deleted: false
                         key: {
                             id: 'ad9c6e81cf2f43f7a0a98157bd56d798'
                             table: 'var__m_atf_input_variable_41de4a935332120028bc29cac2dc349a'
@@ -8744,6 +8747,7 @@ declare global {
                     {
                         table: 'sys_variable_value'
                         id: '7303fcc305b1428c97b5bb970d991bad'
+                        deleted: false
                         key: {
                             document_key: 'ad9c6e81cf2f43f7a0a98157bd56d798'
                             variable: '42f2564b73031300440211d8faf6a777'
@@ -11097,6 +11101,7 @@ declare global {
                     {
                         table: 'sys_variable_value'
                         id: '9ce59595d2684799bac583de43a06d8a'
+                        deleted: false
                         key: {
                             document_key: 'ad9c6e81cf2f43f7a0a98157bd56d798'
                             variable: '989d9e235324220002c6435723dc3484'
