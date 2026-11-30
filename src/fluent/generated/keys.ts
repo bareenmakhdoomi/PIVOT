@@ -709,6 +709,14 @@ declare global {
                         table: 'sys_atf_step'
                         id: '4801386de9394dc18bffa9bc33e90dce'
                     }
+                    'atf-stry0015242-assessment-result-layout': {
+                        table: 'sys_atf_test'
+                        id: '6242bc2b8aa94d9c9f4af35660b2d070'
+                    }
+                    'atf-stry0015242-assessment-result-layout-check': {
+                        table: 'sys_atf_step'
+                        id: 'ad9c6e81cf2f43f7a0a98157bd56d798'
+                    }
                     'atf-stry0015244-opportunity-choices': {
                         table: 'sys_atf_test'
                         id: '2c00bb3446e545a19a8178050a889ec5'
@@ -2625,6 +2633,15 @@ declare global {
                         id: '129d653c4fac45308f631eea657f5a8d'
                         key: {
                             id: '686ee3f1c0b644638f56ffa0a0d80e76'
+                            table: 'var__m_atf_input_variable_41de4a935332120028bc29cac2dc349a'
+                            field: 'script'
+                        }
+                    },
+                    {
+                        table: 'sys_element_mapping'
+                        id: '12ec19d33a24420cbe648dee2f06b61f'
+                        key: {
+                            id: 'ad9c6e81cf2f43f7a0a98157bd56d798'
                             table: 'var__m_atf_input_variable_41de4a935332120028bc29cac2dc349a'
                             field: 'script'
                         }
@@ -8725,6 +8742,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_variable_value'
+                        id: '7303fcc305b1428c97b5bb970d991bad'
+                        key: {
+                            document_key: 'ad9c6e81cf2f43f7a0a98157bd56d798'
+                            variable: '42f2564b73031300440211d8faf6a777'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: '7321b7b375a845179281eb4c8979c8fa'
                         key: {
@@ -11067,6 +11092,14 @@ declare global {
                         key: {
                             name: 'x_enno_pivot_capability'
                             element: 'source'
+                        }
+                    },
+                    {
+                        table: 'sys_variable_value'
+                        id: '9ce59595d2684799bac583de43a06d8a'
+                        key: {
+                            document_key: 'ad9c6e81cf2f43f7a0a98157bd56d798'
+                            variable: '989d9e235324220002c6435723dc3484'
                         }
                     },
                     {
