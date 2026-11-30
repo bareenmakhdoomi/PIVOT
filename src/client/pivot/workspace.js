@@ -779,6 +779,7 @@ function renderTopbar() {
   dr.querySelector('.notification-list').innerHTML = list.map(x => `<button class="notification-item ${st.read.has(x.k) ? '' : 'unread'}" ${x.go} data-note="${esc(x.k)}"><span class="notification-symbol ${x.cls}">${x.sym}</span><span><span class="notification-title">${esc(x.t)}</span><p>${esc(x.p)}</p><time>${esc(x.time)}</time></span>${st.read.has(x.k) ? '' : '<span class="unread-dot"></span>'}</button>`).join('');
   $('notificationTrigger').querySelector('.notification-dot').classList.toggle('is-hidden', !unread);
   $('notificationTrigger').setAttribute('aria-label', 'Notifications, ' + unread + ' unread');
+  const at = $('assistantTrigger'); if (at) { at.hidden = !S.aiAvailable(); const okAi = S.can('ai.use'); at.disabled = !okAi; at.title = okAi ? 'Ask PIVOT (AI assistant)' : why('ai.use'); }
   const u = S.user(), av = document.querySelector('.profile-trigger'); av.textContent = u.initials; av.title = u.name + ' · ' + L.role[S.role()];
   $('roleChip').innerHTML = `Preview as <b>${esc(L.role[S.role()])}</b> ▾`; $('roleChip').hidden = S.previewRoles().length < 2;
   document.querySelectorAll('.navbtn[data-view="Settings"]').forEach(b => { b.hidden = !S.can('settings.view'); });
