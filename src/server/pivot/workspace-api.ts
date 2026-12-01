@@ -133,7 +133,7 @@ function buildSnapshot() {
             id: c.getUniqueValue(), number: str(c, 'number'), name: str(c, 'name'), family: str(c, 'product_family'), source: str(c, 'source'),
             licensed: bool(c, 'licensed'), installed: bool(c, 'installed'), entitled: num(c, 'entitled_count'), allocated: num(c, 'allocated_count'),
             scope: str(c, 'app_scope'), linked_app: str(c, 'linked_app'), measure_table: str(c, 'measure_table'), measure_filter: str(c, 'measure_filter'),
-            date_field: str(c, 'date_field'), days_back: num(c, 'days_back') || 30, target: num(c, 'target_value'), weight: num(c, 'weight') || 1,
+            date_field: str(c, 'date_field'), days_back: num(c, 'days_back'), target: num(c, 'target_value'), weight: num(c, 'weight') || 1,
             active: bool(c, 'active'), not_found: bool(c, 'not_found'), last_discovered: ms(str(c, 'last_discovered')), stale: false, staleNote: '',
         })
     }
@@ -557,7 +557,7 @@ function updateCapability(b: any): Result {
     if (f.measure_table !== undefined) gr.setValue('measure_table', String(f.measure_table || ''))
     if (f.measure_filter !== undefined) gr.setValue('measure_filter', String(f.measure_filter || '').slice(0, 4000))
     if (f.date_field !== undefined) gr.setValue('date_field', String(f.date_field || ''))
-    if (f.days_back !== undefined) gr.setValue('days_back', Number(f.days_back))
+    if (f.days_back !== undefined) gr.setValue('days_back', f.days_back === null || String(f.days_back).trim() === '' ? '' : Number(f.days_back))
     if (f.weight !== undefined) gr.setValue('weight', Number(f.weight))
     if (f.target !== undefined) gr.setValue('target_value', f.target === '' || f.target === null ? '' : String(Number(f.target)))
     if (f.active !== undefined) gr.setValue('active', !!f.active)

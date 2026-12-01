@@ -10,7 +10,7 @@ const PROP_META = [
   ['utilization_threshold', 'Idle licence threshold', '%', 'Idle licences opportunity when utilization is below this.'],
   ['low_score_threshold', 'Low adoption threshold', 'score', 'Low adoption / adoption potential when the score is below this.'],
   ['high_usage_threshold', 'High usage threshold', 'score', 'Score that counts as high usage (weak outcome rule).'],
-  ['default_days_back', 'Default look-back', 'days', 'Default look-back for new capabilities.'],
+  ['default_days_back', 'Default look-back', 'days', 'Default look-back when a capability has no Days back value and for new capabilities.'],
   ['priority_now', 'Priority for Now', '', 'Priority at or above this goes to Now.'],
   ['priority_next', 'Priority for Next', '', 'Priority at or above this (and below Now) goes to Next.'],
   ['priority_weight_value', 'Priority weight: value', '×', 'Value is multiplied by this in the priority (0–10, default 1).'],
@@ -69,7 +69,7 @@ export function createPV(first, api) {
     });
     D.properties = PROP_META.map(([n, label, unit, help]) => ({ name: SCOPE + '.' + n, label, unit, help, value: PROP_TYPES[n] === 'boolean' ? true : PROP_TYPES[n] === 'string' ? '' : 0 }));
     // PIV-071.06: the server leaves out empty / null / false capability values; put the defaults back
-    const CAP_DEFAULTS = { number: '', name: '', family: '', source: '', licensed: false, installed: false, entitled: null, allocated: null, scope: '', linked_app: '', measure_table: '', measure_filter: '', date_field: '', days_back: 30, target: null, weight: 1, active: false, not_found: false, last_discovered: null, stale: false, staleNote: '' };
+    const CAP_DEFAULTS = { number: '', name: '', family: '', source: '', licensed: false, installed: false, entitled: null, allocated: null, scope: '', linked_app: '', measure_table: '', measure_filter: '', date_field: '', days_back: null, target: null, weight: 1, active: false, not_found: false, last_discovered: null, stale: false, staleNote: '' };
     S.caps = (snap.capabilities || []).map(c => Object.assign({}, CAP_DEFAULTS, c));
     S.assessments = (snap.assessments || []).slice().sort((a, b) => (a.run_date || 0) - (b.run_date || 0));
     S.logs = snap.logs || {};

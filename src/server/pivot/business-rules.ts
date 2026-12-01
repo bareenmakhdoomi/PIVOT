@@ -80,7 +80,7 @@ export function capabilityBefore(current: any, previous: any) {
         const err = firstError(validateCapability({
             measure_table: current.getValue('measure_table') || '',
             date_field: current.getValue('date_field') || '',
-            days_back: current.getValue('days_back') || '30',
+            days_back: current.getValue('days_back') || '',
             target: current.getValue('target_value') || '',
             weight: current.getValue('weight') || '1',
             family: current.getValue('product_family') || '',
