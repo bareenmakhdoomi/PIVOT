@@ -435,9 +435,10 @@ function openOutcome(id) {
       const capOpts = [['', 'Choose a capability…']].concat(S.capabilities({ view: 'active' }).map(c => [c.id, c.name]));
       const lockedBaseline = o && o.baselineLocked;
       // PIV-023.04 – owner: PIVOT users plus the current owner; inactive owners are flagged
-      const ownerUsers = S.users().filter(u => u.role || u.id === d.owner).sort((a, b) => String(a.name).localeCompare(String(b.name)));
-      const ownerOpts = ownerUsers.map(u => [u.id, u.name + (u.active === false ? ' (inactive)' : '')]);
-      const ownerSel = ownerUsers.find(u => u.id === d.owner), ownerInactive = !!(ownerSel && ownerSel.active === false);
+      const ownerUsers = S.users().filter(u => u.role && u.active !== false).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+      const ownerOpts = ownerUsers.map(u => [u.id, u.name]);
+      const ownerInactive = !!(o && o.owner && d.owner === o.owner && o.ownerActive === false);
+      if (d.owner && !ownerOpts.some(x => x[0] === d.owner)) ownerOpts.unshift([d.owner, (o && d.owner === o.owner ? o.ownerName : F.user(d.owner)) + (ownerInactive ? ' (inactive)' : '')]);
       return `${o ? `<div class="pillrow">${outPill(o.status)}<span class="pill">${esc(L.direction[o.direction])}</span><span class="pill">Owner · ${esc(o.ownerName)}</span></div>` : ''}
  ${o ? `<div class="metricstrip" style="margin:12px 0">${miniMetric('BASELINE', F.num(o.baseline, 1), o.baseline_date ? 'Locked since ' + esc(F.date(o.baseline_date)) : 'Set by the first measurement')}${miniMetric('CURRENT', F.num(o.current_value, 1), 'From ' + esc(S.latest().number))}${miniMetric('IMPROVEMENT', o.improvement == null ? '—' : F.num(o.improvement, 1) + '%', 'Target ' + F.num(o.target, 1), o.improvement == null ? 0 : o.improvement)}</div>` : '<p class="record-desc">New outcomes show Not measured until the next assessment run reads the KPI. The first measured value becomes the baseline and is then locked.</p>'}
  ${!canEdit ? `<p class="record-desc"><b>Read-only.</b> ${o ? (S.role() === 'business_owner' ? 'You can only edit outcomes you own.' : 'Business owners edit their own outcomes; admins can edit all.') : esc(why('outcome.create'))}</p>` : ''}

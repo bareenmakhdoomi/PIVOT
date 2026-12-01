@@ -367,7 +367,7 @@ export function createPV(first, api) {
     _outRow(x, ores) {
       const y = clone(x), r = (ores || latestOutRes())[x.id] || outcomeEval(x, null);
       y.current_value = r.actual; y.improvement = r.improvement; y.status = r.status || 'not_measured'; y.statusLabel = LABELS.outcome[y.status];
-      y.capabilityName = (cap(x.capability) || {}).name || ''; y.ownerName = fmt.user(x.owner);
+      y.capabilityName = (cap(x.capability) || {}).name || ''; y.ownerName = x.ownerName || fmt.user(x.owner); y.ownerActive = x.ownerActive !== false;
       y.trend = completedRuns().slice(-8).map(a => { const rr = (S.outcomeResults[a.number] || {})[x.id]; return rr ? rr.actual : null; });
       return y;
     },

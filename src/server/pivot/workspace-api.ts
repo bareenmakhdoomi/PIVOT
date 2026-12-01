@@ -86,7 +86,6 @@ function loadUsers(extraIds: string[]) {
     const ids = Object.keys(roleOf).concat(extraIds.filter((x) => x && x !== 'system'))
     if (!ids.length) return users
     const u = new GlideRecord('sys_user')
-    u.setWorkflow(false) // the platform's "user query" rule would hide inactive owners from non-admins
     u.addQuery('sys_id', 'IN', ids.join(','))
     u.setLimit(5000)
     u.query()
@@ -250,7 +249,7 @@ function buildSnapshot() {
             measurement_type: str(bo, 'measurement_type') || 'calculated', kpi_table: str(bo, 'kpi_table'), kpi_filter: str(bo, 'kpi_filter'),
             kpi_aggregate: str(bo, 'kpi_aggregate') || 'count', kpi_field: str(bo, 'kpi_field'), baseline: num(bo, 'baseline'),
             baseline_date: str(bo, 'baseline_date') ? ms(str(bo, 'baseline_date') + ' 12:00:00') : null, baseline_change_reason: str(bo, 'baseline_change_reason'),
-            target: num(bo, 'target'), period: str(bo, 'period') || 'monthly', owner: str(bo, 'owner'), expected_benefit: str(bo, 'expected_benefit'),
+            target: num(bo, 'target'), period: str(bo, 'period') || 'monthly', owner: str(bo, 'owner'), ownerName: str(bo, 'owner') ? bo.getDisplayValue('owner') : '', ownerActive: !str(bo, 'owner') || String((bo as any).owner.active) !== 'false', expected_benefit: str(bo, 'expected_benefit'),
             important_objective: bool(bo, 'important_objective'), low_volume_expected: bool(bo, 'low_volume_expected'), active: bool(bo, 'active'),
             manual_value: num(bo, 'manual_value'), manual_value_date: str(bo, 'manual_value_date'), manual_value_by: str(bo, 'manual_value_by'),
         })
@@ -439,15 +438,22 @@ function resetRoadmap(): Result {
     return { ok: true }
 }
 
-/** PIV-023.04 – owner lookup that also sees inactive users (setWorkflow(false) skips the platform's "user query" rule). */
-function userState(id: string): { exists: boolean; active: boolean } {
-    if (!id) return { exists: false, active: false }
+/** PIV-023.04 – a new owner must be an active user. Inactive users cannot be read directly by non-admins
+ * (the platform's "user query" rule), so an existing owner is checked through the outcome (owner.active). */
+function activeUser(id: string): boolean {
+    if (!id) return false
     const u = new GlideRecord('sys_user')
-    u.setWorkflow(false)
     u.addQuery('sys_id', id)
+    u.addQuery('active', true)
     u.query()
-    if (!u.next()) return { exists: false, active: false }
-    return { exists: true, active: bool(u, 'active') }
+    return u.hasNext()
+}
+function ownerInactive(outcomeId: string): boolean {
+    const g = new GlideRecord(T.outcome)
+    g.addQuery('sys_id', outcomeId)
+    g.addQuery('owner.active', false)
+    g.query()
+    return g.hasNext()
 }
 
 function saveOutcome(f: any): Result {
@@ -467,7 +473,7 @@ function saveOutcome(f: any): Result {
     const ownerWanted = f.owner === undefined || f.owner === null ? '' : String(f.owner).trim()
     const ownerNow = isNew ? '' : str(gr, 'owner')
     const ownerChange = !!ownerWanted && ownerWanted !== ownerNow && !(isNew && ownerWanted === me)
-    if (ownerChange && !userState(ownerWanted).exists) e.owner = 'Choose an owner.'
+    if (ownerChange && !activeUser(ownerWanted)) e.owner = 'Choose an active owner.'
     const cap = new GlideRecordSecure(T.capability)
     if (!e.capability && !cap.get(String(f.capability))) e.capability = 'Choose the capability this outcome measures.'
     const locked = !isNew && str(gr, 'baseline') !== ''
@@ -525,17 +531,16 @@ function saveOutcome(f: any): Result {
     // PIV-023.04 – owner: chosen by an admin or the business owner, else the current user; warn (do not block) when inactive
     const ownerFinal = ownerChange ? ownerWanted : isNew ? me : ownerNow
     if (ownerChange || isNew) gr.setValue('owner', ownerFinal)
-    const ownerNote = ownerFinal && !userState(ownerFinal).active ? ' Owner is inactive – choose an active owner.' : ''
     if (isNew) {
         const id = gr.insert()
         return id
-            ? { ok: true, id: String(id), note: 'Outcome created. It will be measured in the next assessment run; until then it shows Not measured.' + ownerNote }
+            ? { ok: true, id: String(id), note: 'Outcome created. It will be measured in the next assessment run; until then it shows Not measured.' }
             : { ok: false, error: 'The outcome was not created. You may not have access, or a PIVOT rule stopped it.' }
     }
     const r = save(gr)
     if (r.ok) {
         r.id = gr.getUniqueValue()
-        r.note = 'Saved.' + ownerNote
+        r.note = 'Saved.' + (ownerInactive(r.id) ? ' Owner is inactive – choose an active owner.' : '')
     }
     return r
 }
