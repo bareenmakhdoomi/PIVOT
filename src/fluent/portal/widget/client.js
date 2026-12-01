@@ -1,11 +1,7 @@
 api.controller = function ($element, $timeout) {
     /* Generated from client.template.js by scripts/build-portal-bundle.mjs – edit the template, not client.js.
        Loads the PIVOT workspace (UI script pivot_portal) for this exact build and mounts it. */
-<<<<<<< HEAD
-    var VERSION = '7ea06a4edac7';
-=======
-    var VERSION = 'b74eb718e7fd';
->>>>>>> ff3c2819a4cb88e910546ef97b87be61c5bf9bb6
+    var VERSION = 'e671936676c2';
     var host = $element[0].querySelector('.x-enno-pivot-host');
     function fail() {
         host.innerHTML = '<p style="padding:24px">PIVOT could not load its script. Ask your PIVOT admin to check the UI script x_enno_pivot.pivot_portal.</p>';
