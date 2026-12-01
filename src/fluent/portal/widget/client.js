@@ -8,7 +8,11 @@ api.controller = function ($element, $timeout) {
     }
     function start() {
         var p = window.x_enno_pivot_portal;
-        if (p && p.version === VERSION) p.mount(host); else fail();
+        if (!p) { fail(); return; }
+        // A browser that kept an older copy of this widget asks for an older version, but the server always serves
+        // the current script: mount it anyway instead of failing (a refresh then brings the widget up to date too).
+        if (p.version !== VERSION && window.console) console.warn('PIVOT: widget build ' + VERSION + ', script build ' + p.version + '. Refresh the page to update the widget.');
+        p.mount(host);
     }
     var p = window.x_enno_pivot_portal;
     if (p && p.version === VERSION) { $timeout(start); return; }
