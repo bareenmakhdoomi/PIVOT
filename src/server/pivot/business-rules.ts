@@ -87,8 +87,11 @@ export function capabilityBefore(current: any, previous: any) {
         }))
         if (err) return stop(current, err)
         // PIV-014.04 / STRY0015313 – links must reference a different installed capability.
+        // Checked when the link is set or changed only: a licence whose linked app is later uninstalled
+        // must still save (discovery then sets it not installed, so shelfware is detected).
         const linked = current.getValue('linked_app')
-        if (linked) {
+        const linkChanged = current.isNewRecord() || (current as any).linked_app.changes()
+        if (linked && linkChanged) {
             if (linked === current.getUniqueValue()) return stop(current, 'A capability cannot be linked to itself')
             const app = new GlideRecord(SCOPE + '_capability')
             if (!app.get(linked) || !(app.getValue('installed') === '1' || app.getValue('installed') === 'true')) return stop(current, 'Linked app must be an installed capability')
@@ -119,10 +122,9 @@ export function outcomeBefore(current: any, previous: any) {
             current.setValue('manual_value_by', gs.getUserID())
         // PIV-023.04 – warn, do not block, when the owner is inactive
         const owner = current.getValue('owner')
-        if (owner && (!previous || owner !== previous.getValue('owner'))) {
-            const u = new GlideRecord('sys_user')
-            if (u.get(owner) && !(u.getValue('active') === '1' || u.getValue('active') === 'true')) gs.addInfoMessage('Owner is inactive.')
-        }
+        // read through the reference: the platform's "user query" rule hides inactive users from a direct sys_user query by non-admins
+        const ownerActive = owner ? String((current as any).owner.active) : ''
+        if (owner && (ownerActive === '0' || ownerActive === 'false')) gs.addInfoMessage('Owner is inactive.')
         const before = previous ? previous.getValue('baseline') : null, now = current.getValue('baseline')
         if (before !== null && before !== '' && Number(before) !== Number(now)) {
             if (!gs.hasRole(SCOPE + '.admin')) return stop(current, 'The baseline is locked after the first measurement. Only PIVOT admins can change it (the change is audited).')

@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const client = join(root, 'src', 'client')
 const out = join(root, 'src', 'fluent', 'portal', 'generated', 'pivot-portal.bundle.js')
-const modules = ['portal/bootstrap-reset.js', 'pivot/styles.js', 'pivot/shell.js', 'pivot/live-store.js', 'pivot/workspace.js']
+const modules = ['portal/bootstrap-reset.js', 'pivot/styles.js', 'pivot/icons.js', 'pivot/shell.js', 'pivot/live-store.js', 'pivot/workspace.js']
 
 // Service Portal loads Bootstrap 3 globally. To keep the approved design exact, every design rule is scoped
 // under the id that the portal entry puts on <html> (#x_enno_pivot_html); one id outranks Bootstrap's class rules.
