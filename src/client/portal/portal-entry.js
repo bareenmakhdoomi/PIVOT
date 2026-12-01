@@ -6,6 +6,8 @@ const PORTAL_CSS = `
 #x_enno_pivot_html .x-enno-pivot-page{padding:0;margin:0;width:100%;max-width:none}
 #x_enno_pivot_html .x-enno-pivot-page>.row{margin:0}
 #x_enno_pivot_html .x-enno-pivot-page [class*="col-"]{padding:0}
+#x_enno_pivot_html .x-enno-pivot-page .container-fluid,#x_enno_pivot_html .x-enno-pivot-page>main{padding-left:0;padding-right:0}
+#x_enno_pivot_html .padding-top:has(.x-enno-pivot-page){padding-top:0}
 `;
 let root = null;
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }

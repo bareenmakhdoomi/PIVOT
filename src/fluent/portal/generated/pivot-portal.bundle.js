@@ -1569,6 +1569,8 @@ const PORTAL_CSS = `
 #x_enno_pivot_html .x-enno-pivot-page{padding:0;margin:0;width:100%;max-width:none}
 #x_enno_pivot_html .x-enno-pivot-page>.row{margin:0}
 #x_enno_pivot_html .x-enno-pivot-page [class*="col-"]{padding:0}
+#x_enno_pivot_html .x-enno-pivot-page .container-fluid,#x_enno_pivot_html .x-enno-pivot-page>main{padding-left:0;padding-right:0}
+#x_enno_pivot_html .padding-top:has(.x-enno-pivot-page){padding-top:0}
 `;
 let root = null;
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
@@ -1592,6 +1594,6 @@ function mount(host) {
       const retry = document.getElementById('pivotRetry'); if (retry) retry.addEventListener('click', () => window.location.reload());
     });
 }
-window.x_enno_pivot_portal = { mount, version: 'e060b2639442' };
+window.x_enno_pivot_portal = { mount, version: 'b74eb718e7fd' };
 
 })();
