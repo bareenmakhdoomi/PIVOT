@@ -17,7 +17,7 @@ function mount(host) {
   if (!document.getElementById('x_enno_pivot_styles')) {
     const style = document.createElement('style'); style.id = 'x_enno_pivot_styles'; style.textContent = BOOTSTRAP_RESET + CSS + PORTAL_CSS; document.head.appendChild(style);
   }
-  root = document.createElement('div'); root.className = 'x-enno-pivot-portal'; root.innerHTML = SHELL; host.appendChild(root);
+  root = document.createElement('div'); root.className = 'x-enno-pivot-portal'; watchIcons(document.body); root.innerHTML = SHELL; hydrateIcons(root); host.appendChild(root);
   const main = document.getElementById('main');
   main.innerHTML = '<section class="panel"><div class="empty-state" role="status"><b>Loading PIVOT…</b><p class="record-desc">Reading capabilities, assessments, opportunities and outcomes.</p></div></section>';
   const api = createApi(API_BASE);
