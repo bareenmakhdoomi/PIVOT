@@ -122,9 +122,13 @@ export function outcomeBefore(current: any, previous: any) {
             current.setValue('manual_value_by', gs.getUserID())
         // PIV-023.04 – warn, do not block, when the owner is inactive
         const owner = current.getValue('owner')
-        if (owner && (!previous || owner !== previous.getValue('owner'))) {
+        if (owner) {
+            // setWorkflow(false): the platform's "user query" rule hides inactive users from non-admins
             const u = new GlideRecord('sys_user')
-            if (u.get(owner) && !(u.getValue('active') === '1' || u.getValue('active') === 'true')) gs.addInfoMessage('Owner is inactive.')
+            u.setWorkflow(false)
+            u.addQuery('sys_id', owner)
+            u.query()
+            if (u.next() && !(u.getValue('active') === '1' || u.getValue('active') === 'true')) gs.addInfoMessage('Owner is inactive.')
         }
         const before = previous ? previous.getValue('baseline') : null, now = current.getValue('baseline')
         if (before !== null && before !== '' && Number(before) !== Number(now)) {
