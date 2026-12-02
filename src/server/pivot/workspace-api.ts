@@ -91,7 +91,7 @@ function loadUsers(extraIds: string[]) {
     u.query()
     while (u.next()) {
         const id = u.getUniqueValue(), name = str(u, 'name') || str(u, 'user_name')
-        users[id] = { id, name, title: str(u, 'title'), initials: initialsOf(name), role: roleOf[id] || '' }
+        users[id] = { id, name, title: str(u, 'title'), initials: initialsOf(name), role: roleOf[id] || '', active: bool(u, 'active') }
     }
     return users
 }
@@ -133,7 +133,7 @@ function buildSnapshot() {
             id: c.getUniqueValue(), number: str(c, 'number'), name: str(c, 'name'), family: str(c, 'product_family'), source: str(c, 'source'),
             licensed: bool(c, 'licensed'), installed: bool(c, 'installed'), entitled: num(c, 'entitled_count'), allocated: num(c, 'allocated_count'),
             scope: str(c, 'app_scope'), linked_app: str(c, 'linked_app'), measure_table: str(c, 'measure_table'), measure_filter: str(c, 'measure_filter'),
-            date_field: str(c, 'date_field'), days_back: num(c, 'days_back') || 30, target: num(c, 'target_value'), weight: num(c, 'weight') || 1,
+            date_field: str(c, 'date_field'), days_back: num(c, 'days_back'), target: num(c, 'target_value'), weight: num(c, 'weight') || 1,
             active: bool(c, 'active'), not_found: bool(c, 'not_found'), last_discovered: ms(str(c, 'last_discovered')), stale: false, staleNote: '',
         })
     }
@@ -249,7 +249,7 @@ function buildSnapshot() {
             measurement_type: str(bo, 'measurement_type') || 'calculated', kpi_table: str(bo, 'kpi_table'), kpi_filter: str(bo, 'kpi_filter'),
             kpi_aggregate: str(bo, 'kpi_aggregate') || 'count', kpi_field: str(bo, 'kpi_field'), baseline: num(bo, 'baseline'),
             baseline_date: str(bo, 'baseline_date') ? ms(str(bo, 'baseline_date') + ' 12:00:00') : null, baseline_change_reason: str(bo, 'baseline_change_reason'),
-            target: num(bo, 'target'), period: str(bo, 'period') || 'monthly', owner: str(bo, 'owner'), expected_benefit: str(bo, 'expected_benefit'),
+            target: num(bo, 'target'), period: str(bo, 'period') || 'monthly', owner: str(bo, 'owner'), ownerName: str(bo, 'owner') ? bo.getDisplayValue('owner') : '', ownerActive: !str(bo, 'owner') || String((bo as any).owner.active) !== 'false', expected_benefit: str(bo, 'expected_benefit'),
             important_objective: bool(bo, 'important_objective'), low_volume_expected: bool(bo, 'low_volume_expected'), active: bool(bo, 'active'),
             manual_value: num(bo, 'manual_value'), manual_value_date: str(bo, 'manual_value_date'), manual_value_by: str(bo, 'manual_value_by'),
         })
@@ -438,6 +438,24 @@ function resetRoadmap(): Result {
     return { ok: true }
 }
 
+/** PIV-023.04 – a new owner must be an active user. Inactive users cannot be read directly by non-admins
+ * (the platform's "user query" rule), so an existing owner is checked through the outcome (owner.active). */
+function activeUser(id: string): boolean {
+    if (!id) return false
+    const u = new GlideRecord('sys_user')
+    u.addQuery('sys_id', id)
+    u.addQuery('active', true)
+    u.query()
+    return u.hasNext()
+}
+function ownerInactive(outcomeId: string): boolean {
+    const g = new GlideRecord(T.outcome)
+    g.addQuery('sys_id', outcomeId)
+    g.addQuery('owner.active', false)
+    g.query()
+    return g.hasNext()
+}
+
 function saveOutcome(f: any): Result {
     const me = gs.getUserID(), admin = isRole('admin')
     const isNew = !f.id
@@ -451,6 +469,11 @@ function saveOutcome(f: any): Result {
         if (!(admin || (isRole('business_owner') && str(gr, 'owner') === me)) || !gr.canWrite()) return deny('You can only edit outcomes you own.')
     }
     const e = validateOutcome(f)
+    // PIV-023.04 – admins, and business owners on their own outcome, may choose the owner (default: the current user)
+    const ownerWanted = f.owner === undefined || f.owner === null ? '' : String(f.owner).trim()
+    const ownerNow = isNew ? '' : str(gr, 'owner')
+    const ownerChange = !!ownerWanted && ownerWanted !== ownerNow && !(isNew && ownerWanted === me)
+    if (ownerChange && !activeUser(ownerWanted)) e.owner = 'Choose an active owner.'
     const cap = new GlideRecordSecure(T.capability)
     if (!e.capability && !cap.get(String(f.capability))) e.capability = 'Choose the capability this outcome measures.'
     const locked = !isNew && str(gr, 'baseline') !== ''
@@ -505,20 +528,10 @@ function saveOutcome(f: any): Result {
         gr.setValue('baseline', Number(f.baseline))
         gr.setValue('baseline_change_reason', ('Baseline changed from ' + before + ' to ' + Number(f.baseline) + ' by ' + gs.getUserDisplayName() + ' on ' + new GlideDateTime().getDisplayValue() + ': ' + changeReason).slice(0, 500))
     }
-    // PIV-023.04 – warn (do not block) when the owner is inactive
-    const ownerId = isNew ? '' : str(gr, 'owner')
-    let ownerNote = ''
-    if (ownerId) {
-        const u = new GlideRecord('sys_user')
-        if (u.get('sys_id', ownerId) && !bool(u, 'active')) ownerNote = ' Owner is inactive – choose an active owner.'
-    }
+    // PIV-023.04 – owner: chosen by an admin or the business owner, else the current user; warn (do not block) when inactive
+    const ownerFinal = ownerChange ? ownerWanted : isNew ? me : ownerNow
+    if (ownerChange || isNew) gr.setValue('owner', ownerFinal)
     if (isNew) {
-        let owner = me
-        if (admin && f.owner && f.owner !== me) {
-            const u = new GlideRecord('sys_user')
-            if (u.get('sys_id', String(f.owner)) && bool(u, 'active')) owner = String(f.owner)
-        }
-        gr.setValue('owner', owner)
         const id = gr.insert()
         return id
             ? { ok: true, id: String(id), note: 'Outcome created. It will be measured in the next assessment run; until then it shows Not measured.' }
@@ -527,7 +540,7 @@ function saveOutcome(f: any): Result {
     const r = save(gr)
     if (r.ok) {
         r.id = gr.getUniqueValue()
-        r.note = 'Saved.' + ownerNote
+        r.note = 'Saved.' + (ownerInactive(r.id) ? ' Owner is inactive – choose an active owner.' : '')
     }
     return r
 }
@@ -557,7 +570,7 @@ function updateCapability(b: any): Result {
     if (f.measure_table !== undefined) gr.setValue('measure_table', String(f.measure_table || ''))
     if (f.measure_filter !== undefined) gr.setValue('measure_filter', String(f.measure_filter || '').slice(0, 4000))
     if (f.date_field !== undefined) gr.setValue('date_field', String(f.date_field || ''))
-    if (f.days_back !== undefined) gr.setValue('days_back', Number(f.days_back))
+    if (f.days_back !== undefined) gr.setValue('days_back', f.days_back === null || String(f.days_back).trim() === '' ? '' : Number(f.days_back))
     if (f.weight !== undefined) gr.setValue('weight', Number(f.weight))
     if (f.target !== undefined) gr.setValue('target_value', f.target === '' || f.target === null ? '' : String(Number(f.target)))
     if (f.active !== undefined) gr.setValue('active', !!f.active)

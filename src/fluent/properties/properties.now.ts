@@ -11,8 +11,8 @@ Property({ $id: Now.ID['prop-low-score-threshold'], name: 'x_enno_pivot.low_scor
     description: 'Low adoption threshold (score 0–100). Low adoption / adoption potential when the score is below this. Applies from the next assessment run.' })
 Property({ $id: Now.ID['prop-high-usage-threshold'], name: 'x_enno_pivot.high_usage_threshold', type: 'integer', value: 70, roles: access,
     description: 'High usage threshold (score 0–100) used by the weak outcome rule. Applies from the next assessment run.' })
-Property({ $id: Now.ID['prop-default-days-back'], name: 'x_enno_pivot.default_days_back', type: 'integer', value: 30, roles: access,
-    description: 'Default look-back in days for new capabilities.' })
+Property({ $id: Now.ID['prop-default-days-back'], name: 'x_enno_pivot.default_days_back', type: 'integer', value: 90, roles: access,
+    description: 'Default look-back in days when a capability has no Days back value, and for new capabilities.' })
 Property({ $id: Now.ID['prop-priority-now'], name: 'x_enno_pivot.priority_now', type: 'string', value: '2', roles: access,
     description: 'Priority at or above this goes to Now. Must be higher than Priority for Next.' })
 Property({ $id: Now.ID['prop-priority-next'], name: 'x_enno_pivot.priority_next', type: 'string', value: '1', roles: access,

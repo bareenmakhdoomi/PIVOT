@@ -43,7 +43,7 @@ Complete this checklist for every release candidate. A release is not ready for 
 
 - [ ] Roles exist: `x_enno_pivot.viewer`, `x_enno_pivot.analyst`, `x_enno_pivot.business_owner`, `x_enno_pivot.admin`.
 - [ ] As an admin, PIVOT > Workspace opens the Dashboard and all 10 views open without an error.
-- [ ] Settings hold the defaults: utilization 60, low score 40, high usage 70, priority Now 2, priority Next 1, look-back 30 days, slow capability 60 s; the job "PIVOT weekly assessment" runs Sunday 02:00.
+- [ ] Settings hold the defaults: utilization 60, low score 40, high usage 70, priority Now 2, priority Next 1, look-back 90 days, slow capability 60 s; the job "PIVOT weekly assessment" runs Sunday 02:00.
 
 ### Regression on Test (PIV-049.05)
 

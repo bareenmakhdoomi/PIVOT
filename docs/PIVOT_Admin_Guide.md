@@ -36,7 +36,7 @@ The Source, Licensed, Entitled, and Allocated fields have help text describing t
 2. In **Measurement settings** set:
     - **Measure table** – the table that shows real use, for example `incident`.
     - **Measure filter** – optional conditions, for example only active records.
-    - **Date field** and **Days back** – the period counted (default `sys_created_on`, 30 days).
+    - **Date field** and **Days back** – the period counted (default `sys_created_on`; leave Days back empty to use the PIVOT default look-back setting, initially 90 days).
     - **Target** – the editable count that means full use (score 100). The field help reads **“Empty = Not Measured”**; clear the value to leave a capability unscored.
     - **Weight** – how much the capability counts in the Platform Value Score (0 leaves it out).
 3. Save. Target is editable Capability data, not a fixed product benchmark. The next run measures it: score = actual ÷ target × 100, capped at 100. Without a measure table or target it stays **Not Measured**.
@@ -62,7 +62,7 @@ Change them in the workspace under **Settings**. A value outside its range is re
 | priority_next | Priority for Next | 1 | number above 0 and below "Priority for Now" | As above |
 | priority_weight_value | Priority weight: value | 1 | 0–10 | Priorities at the next run |
 | priority_weight_impact | Priority weight: business impact | 1 | 0–10 | Priorities at the next run |
-| default_days_back | Default look-back (days) | 30 | whole number 1–365 | New capabilities |
+| default_days_back | Default look-back (days) | 90 | whole number 1–365 | Capabilities with no Days back value and new capabilities |
 | slow_capability_seconds | Slow capability warning (s) | 60 | whole number 1–3600 | Next run |
 | gap_rule_config | Gap rule texts and defaults (JSON) | empty (built-in defaults) | valid JSON per gap type: title, text, value, effort | New opportunities from the next run |
 | admin_group | Run email recipients | PIVOT Admins | a group name, up to 100 characters (empty is refused) | Next run email: active members of this group also get it |

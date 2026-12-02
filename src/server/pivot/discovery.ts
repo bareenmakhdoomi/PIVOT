@@ -127,7 +127,7 @@ export function _getOrCreate(name: string, source: string) {
     if (['subscription', 'store_app', 'plugin', 'manual'].indexOf(sourceValue) < 0) {
         throw new Error('Unsupported Capability source: ' + source)
     }
-    const defaultDaysBack = toInt(gs.getProperty(SCOPE + '.default_days_back', PROPERTIES.default_days_back.def)) || 30
+    const defaultDaysBack = toInt(gs.getProperty(SCOPE + '.default_days_back', PROPERTIES.default_days_back.def)) || 90
     const result = findOrInitializeCapability(name, sourceValue, '', defaultDaysBack)
     if (result.found) return result.record
     const id = result.record.insert()
@@ -156,7 +156,7 @@ export function runDiscovery(runStartedAt?: string, licensesOnly = false, appsOn
     const zero = (): Counts => ({ read: 0, created: 0, updated: 0, skipped: 0, setInactive: 0 })
     const s: DiscoverySummary = { ok: true, licences: zero(), apps: zero(), plugins: zero(), excluded: [], notFound: 0, unlinkedLicences: 0, needsMapping: 0, log }
     const seeded: string[] = []
-    const defaultDaysBack = toInt(gs.getProperty(SCOPE + '.default_days_back', PROPERTIES.default_days_back.def)) || 30
+    const defaultDaysBack = toInt(gs.getProperty(SCOPE + '.default_days_back', PROPERTIES.default_days_back.def)) || 90
 
     /** Reuse the same source + name record when an item's source ID has changed. */
     function upsertDiscoveredCapability(source: string, key: string, name: string, data: { [f: string]: any }, family: string, counts: Counts) {

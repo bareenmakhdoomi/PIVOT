@@ -5,6 +5,7 @@ import { CSS } from './pivot/styles.js'
 import { SHELL } from './pivot/shell.js'
 import { createPV, createApi } from './pivot/live-store.js'
 import { startWorkspace } from './pivot/workspace.js'
+import { watchIcons } from './pivot/icons.js'
 
 const API_BASE = '/api/x_enno_pivot/v1/workspace'
 
@@ -17,6 +18,7 @@ function boot() {
     style.textContent = CSS
     document.head.appendChild(style)
     const root = document.getElementById('root') || document.body
+    watchIcons(document.body) // every <i data-icon> placeholder becomes a Lucide SVG (pivot/icons.js), dialogs and toasts included
     root.innerHTML = SHELL
     const main = document.getElementById('main') as HTMLElement
     main.innerHTML = '<section class="panel"><div class="empty-state" role="status"><b>Loading PIVOT…</b><p class="record-desc">Reading capabilities, assessments, opportunities and outcomes.</p></div></section>'
