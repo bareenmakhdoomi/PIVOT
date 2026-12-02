@@ -324,6 +324,9 @@ function openModal(o) {
   closeModal(true);
   const wrap = document.createElement('div'); wrap.className = 'modal-backdrop'; wrap.innerHTML = `<div class="modal ${o.wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-body"></div></div>`;
   document.body.appendChild(wrap);
+  // Dialogs open below the top bar, never over it.
+  const tb = document.querySelector('.topbar'), tbr = tb && tb.getBoundingClientRect();
+  if (tbr && tbr.bottom > 0) wrap.style.paddingTop = Math.round(Math.min(Math.max(tbr.bottom + 12, window.innerHeight * 0.05), window.innerHeight * 0.4)) + 'px';
   modal = Object.assign({ el: wrap, opener: document.activeElement }, o);
   wrap.addEventListener('mousedown', e => { if (e.target === wrap) closeModal(); });
   drawModal(true);
@@ -792,16 +795,25 @@ function renderTopbar() {
   $('roleChip').innerHTML = `Preview as <b>${esc(L.role[S.role()])}</b> <i class="ic" data-icon="chevron-down" data-size="14" aria-hidden="true"></i>`; $('roleChip').hidden = S.previewRoles().length < 2;
   document.querySelectorAll('.navbtn[data-view="Settings"]').forEach(b => { b.hidden = !S.can('settings.view'); });
 }
-/* Header panels (notifications, profile menu) open in the page flow in a tray directly under the
-   top bar, right-aligned to the button that opened them. Because the tray is part of the layout, an
-   open panel pushes the page down instead of covering dashboard cards, and it can never run out of
-   room below its trigger. One shared function places every panel so they all behave the same. */
+/* Header panels (notifications, profile menu) open in a shared tray that starts directly under the
+   top bar, right-aligned to the button that opened them. The tray floats over the page (the page is
+   not pushed down) but never over the top bar itself. The panel's height is limited to the space left
+   in the window, and longer content scrolls inside it. One shared function places every panel. */
 let panelAnchor = null;
 function openPanel(panel, trigger) {
   const tray = $('panelTray'); if (!tray || !panel) return;
   if (panel.parentNode !== tray) tray.appendChild(panel);
   panel.dataset.anchor = trigger && trigger.id ? trigger.id : '';
+  panel.dataset.reveal = '1';
   placePanels();
+}
+/* Keep a newly opened panel in view: on phones the stacked menu bar is sticky at the top of the
+   page, so scroll the panel out from under it (and never under the screen edge). */
+function revealPanel(p) {
+  const sb = document.querySelector('.sidebar'); let top = 8;
+  if (sb) { const r = sb.getBoundingClientRect(), pos = getComputedStyle(sb).position; if ((pos === 'sticky' || pos === 'fixed') && r.width >= window.innerWidth * 0.8 && r.top <= 0 + 1) top += r.bottom; }
+  const pr = p.getBoundingClientRect();
+  if (pr.top < top) { p.style.scrollMarginTop = Math.round(top) + 'px'; p.scrollIntoView({ block: 'start' }); }
 }
 function placePanels() {
   const tray = $('panelTray'); if (!tray) return;
@@ -809,10 +821,12 @@ function placePanels() {
   tray.classList.toggle('is-open', !!p); if (!p) return;
   const trig = (p.dataset.anchor && $(p.dataset.anchor)) || (p.id === 'profileMenu' ? document.querySelector('.profile-trigger') : $('notificationTrigger'));
   p.style.marginRight = '0px';
-  if (!trig || !trig.offsetParent) return;
+  p.style.maxHeight = Math.max(220, Math.min(520, Math.floor(window.innerHeight - Math.max(0, tray.getBoundingClientRect().top) - 24))) + 'px';
+  if (!trig || !trig.offsetParent) { if (p.dataset.reveal) { delete p.dataset.reveal; revealPanel(p); } return; }
   const cs = getComputedStyle(tray), tr = tray.getBoundingClientRect(), r = trig.getBoundingClientRect();
   const inner = tr.right - parseFloat(cs.paddingRight), room = inner - (tr.left + parseFloat(cs.paddingLeft)) - p.offsetWidth;
   p.style.marginRight = Math.max(0, Math.min(Math.round(inner - r.right), Math.floor(room))) + 'px';
+  if (p.dataset.reveal) { delete p.dataset.reveal; revealPanel(p); }
 }
 function toggleProfile(open, from) {
   let m = $('profileMenu'); const trig = document.querySelector('.profile-trigger');
@@ -821,7 +835,7 @@ function toggleProfile(open, from) {
   m = document.createElement('section'); m.id = 'profileMenu'; m.className = 'menu-pop'; m.setAttribute('aria-label', 'Profile and preview role');
   m.innerHTML = `<div class="menu-user"><span class="avatar">${esc(u.initials)}</span><span><b>${esc(u.name)}</b><small>${esc(u.title)} · ${esc(L.role[S.role()])}</small></span></div>${S.previewRoles().length > 1 ? `<div class="menu-label">Preview as</div><div role="radiogroup" aria-label="Preview as role">${S.previewRoles().map(r => `<button role="radio" aria-checked="${S.role() === r}" class="menu-item ${S.role() === r ? 'active' : ''}" data-role="${r}"><span>${L.role[r]}</span><small>${r === S.previewRoles()[0] ? 'Your role' : 'Preview only'}</small></button>`).join('')}</div><div class="menu-sep"></div>` : ''}${S.can('settings.view') ? '<button class="menu-item" data-view="Settings">Settings</button>' : ''}<button class="menu-item" data-view="Help & Support">Help &amp; Support</button>${S.previewRoles().length > 1 ? '<p class="menu-note">Preview hides controls only. What you can change is always decided by your PIVOT roles.</p>' : ''}`;
   const src = from && from.id === 'roleChip' ? from : trig; openPanel(m, src); src.setAttribute('aria-expanded', 'true');
-  const first = m.querySelector('.menu-item.active') || m.querySelector('.menu-item'); if (first) first.focus();
+  const first = m.querySelector('.menu-item.active') || m.querySelector('.menu-item'); if (first) first.focus({ preventScroll: true });
 }
 
 /* =====================================================================
@@ -927,7 +941,7 @@ document.addEventListener('click', e => {
   if (ds.page) { const infoKey = ds.page, current = st.pages[infoKey] || 0; if (ds.step === 'first') st.pages[infoKey] = 0; else if (ds.step === 'prev') st.pages[infoKey] = Math.max(0, current - 1); else if (ds.step === 'next') st.pages[infoKey] = current + 1; else if (ds.step === 'last') st.pages[infoKey] = 999999; render(true); return; }
   if (ds.more) { if (ds.more.startsWith('map:')) st.more[ds.more] = (st.more[ds.more] || 5) + 10; else if (ds.more.startsWith('road')) st.more[ds.more] = (st.more[ds.more] || 5) + 5; else if (ds.more === 'reportsBands') st.more.reportsBands = (st.more.reportsBands || 5) + 5; render(true); return; }
   if (ds.note && !st.read.has(ds.note)) { st.read.add(ds.note); if (S.markRead) S.markRead([ds.note]); }
-  if (t.id === 'notificationTrigger') { const d = $('notificationDrawer'), open = d.hidden; toggleProfile(false); if (open) openPanel(d, t); d.hidden = !open; placePanels(); t.setAttribute('aria-expanded', String(open)); t.classList.toggle('is-open', open); if (open) { const f = d.querySelector('button'); if (f) f.focus(); } return; }
+  if (t.id === 'notificationTrigger') { const d = $('notificationDrawer'), open = d.hidden; toggleProfile(false); if (open) openPanel(d, t); d.hidden = !open; placePanels(); t.setAttribute('aria-expanded', String(open)); t.classList.toggle('is-open', open); if (open) { const f = d.querySelector('button'); if (f) f.focus({ preventScroll: true }); } return; }
   if (t.id === 'notificationClose') { closeDrawer(); $('notificationTrigger').focus(); return; }
   if (t.id === 'markNotificationsRead') { const keys = notifications().map(x => x.k).filter(k => !st.read.has(k)); keys.forEach(k => st.read.add(k)); if (S.markRead && keys.length) S.markRead(keys); renderTopbar(); return; }
   if (t.id === 'viewAllNotifications') { go('Assessments'); return; }
