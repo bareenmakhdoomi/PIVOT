@@ -1379,6 +1379,10 @@ declare global {
                         table: 'sys_ws_operation'
                         id: '3ca5e204f6e94a5e932cca0b771d7eb1'
                     }
+                    'rest-workspace-assessment-results': {
+                        table: 'sys_ws_operation'
+                        id: '571a2ef77e4548dba2693a64680f6574'
+                    }
                     'rest-workspace-assessments': {
                         table: 'sys_ws_operation'
                         id: '4453b621a6c14a0f88ef37014ed42b0d'

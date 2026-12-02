@@ -252,6 +252,7 @@ export function createPV(first, api) {
 
     // ----- assessments -----
     assessments: () => S.assessments.slice().reverse().map(a => Object.assign(clone(a), { byName: fmt.user(a.run_by) })),
+    assessmentResults: number => api.assessmentResults(number),
     assessment(num) {
       const a = S.assessments.find(x => x.number === num); if (!a) return null; const x = clone(a);
       x.log = clone(S.logs[num] || []); x.byName = fmt.user(a.run_by);
@@ -460,6 +461,7 @@ export function createApi(base) {
   return {
     load: () => fetch(base + '/bootstrap', { method: 'GET', headers: headers(), credentials: 'same-origin' }).then(handle),
     running: () => fetch(base + '/assessments/running', { method: 'GET', headers: headers(), credentials: 'same-origin' }).then(handle),
+    assessmentResults: number => fetch(base + '/assessments/' + encodeURIComponent(number) + '/results', { method: 'GET', headers: headers(), credentials: 'same-origin' }).then(handle),
     act: body => fetch(base + '/action', { method: 'POST', headers: headers(), credentials: 'same-origin', body: JSON.stringify(body) }).then(handle)
   };
 }

@@ -30,6 +30,7 @@ Every response is wrapped by ServiceNow in `{ "result": … }`. The examples bel
 | GET `/outcomes/{id}` | id = sys_id | One outcome with its last 8 outcome results. |
 | GET `/assessments` | `page`, `size`, `status`, `trigger` | Runs, newest first, with step and last log message. |
 | GET `/assessments/{id}` | id = PVA number or sys_id | One run with its full log. |
+| GET `/assessments/{id}/results` | id = PVA number or sys_id | Readable Result records for one run, including actual, target, score, score reason, measurement status and utilization. |
 | GET `/assessments/running` | – | Live progress: `{ number, status, step, of: 10, stepName, last_message, run_date }`, or `{}` when no run is Queued or Running (PIV-063.07). |
 | GET `/reports` | – | Same figures as `/dashboard`, plus the last 8 runs and the list of CSV exports. |
 | GET `/properties` | – | Each PIVOT property with its value, default, type and `editable` (admins). |
