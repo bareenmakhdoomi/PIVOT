@@ -381,6 +381,7 @@ function createPV(first, api) {
 
     // ----- assessments -----
     assessments: () => S.assessments.slice().reverse().map(a => Object.assign(clone(a), { byName: fmt.user(a.run_by) })),
+    assessmentResults: number => api.assessmentResults(number),
     assessment(num) {
       const a = S.assessments.find(x => x.number === num); if (!a) return null; const x = clone(a);
       x.log = clone(S.logs[num] || []); x.byName = fmt.user(a.run_by);
@@ -589,6 +590,7 @@ function createApi(base) {
   return {
     load: () => fetch(base + '/bootstrap', { method: 'GET', headers: headers(), credentials: 'same-origin' }).then(handle),
     running: () => fetch(base + '/assessments/running', { method: 'GET', headers: headers(), credentials: 'same-origin' }).then(handle),
+    assessmentResults: number => fetch(base + '/assessments/' + encodeURIComponent(number) + '/results', { method: 'GET', headers: headers(), credentials: 'same-origin' }).then(handle),
     act: body => fetch(base + '/action', { method: 'POST', headers: headers(), credentials: 'same-origin', body: JSON.stringify(body) }).then(handle)
   };
 }
@@ -1047,7 +1049,27 @@ function openOutcome(id) {
 /* ----- assessment run ----- */
 function openAssessment(num) {
   if (!S.assessment(num)) { notify(S.hasRun() ? 'Assessment ' + num + ' was not found.' : 'No assessment has run yet.', 'error'); return; }
-  const m = { brief: null };
+  const m = { brief: null, results: null, resultsRequested: false, resultsLoading: false, resultsError: '', scoreDirection: 'desc', resultPage: 0 };
+  const resultsMarkup = () => {
+    if (!m.resultsRequested) return `<section class="panel" style="margin-top:12px"><div class="panelhead"><div><h3>Results</h3><div class="paneldesc">Review actual, target, score and the reason recorded for each capability.</div></div><button class="btn" data-action="loadResults">View results</button></div></section>`;
+    if (m.resultsLoading) return `<section class="panel" style="margin-top:12px"><h3>Results</h3><p class="record-desc" role="status">Loading Result records\u2026</p></section>`;
+    if (m.resultsError) return ("<section class=\"panel\" style=\"margin-top:12px\"><div class=\"panelhead\"><div><h3>Results</h3><p class=\"record-desc\" role=\"alert\">" + (esc(m.resultsError)) + "</p></div><button class=\"btn\" data-action=\"loadResults\">Retry</button></div></section>");
+    const rows = (m.results && m.results.items ? m.results.items : []).slice().sort((a, b) => {
+      const aNotMeasured = a.measurement_status === 'not_measured' || a.score == null;
+      const bNotMeasured = b.measurement_status === 'not_measured' || b.score == null;
+      if (aNotMeasured !== bNotMeasured) return aNotMeasured ? 1 : -1;
+      if (!aNotMeasured) {
+        const scoreOrder = m.scoreDirection === 'asc' ? a.score - b.score : b.score - a.score;
+        if (scoreOrder) return scoreOrder;
+      }
+      return String(a.capability).localeCompare(String(b.capability));
+    });
+    const pageSize = 25, pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+    m.resultPage = Math.min(m.resultPage, pageCount - 1);
+    const start = m.resultPage * pageSize, visible = rows.slice(start, start + pageSize);
+    const direction = m.scoreDirection === 'asc' ? 'ascending' : 'descending';
+    return ("<section class=\"panel\" style=\"margin-top:12px\"><div class=\"panelhead\"><div><h3>Results</h3><div class=\"paneldesc\">" + (rows.length) + " Result records \u00b7 Not Measured entries stay last in either score direction.</div></div></div>" + (rows.length ? ("<div class=\"table-wrap\"><table class=\"table\"><thead><tr><th scope=\"col\">Capability</th><th scope=\"col\">Actual</th><th scope=\"col\">Target</th><th scope=\"col\" aria-sort=\"" + (direction) + "\"><button class=\"linkbtn\" data-results-sort=\"score\">Score " + (m.scoreDirection === 'asc' ? '\u2191' : '\u2193') + "</button></th><th scope=\"col\">Score reason</th><th scope=\"col\">Measurement status</th><th scope=\"col\">Utilization</th></tr></thead><tbody>" + (visible.map(r => ("<tr><td><b>" + (esc(r.capability)) + "</b></td><td>" + (F.num(r.actual_value)) + "</td><td>" + (F.num(r.target_value)) + "</td><td><b>" + (F.score(r.score)) + "</b></td><td>" + (esc(r.reason || '\u2014')) + "</td><td>" + (esc(r.measurement_status === 'not_installed' ? 'Licensed, not installed' : r.measurement_status === 'not_measured' ? 'Not Measured' : 'Measured')) + "</td><td>" + (F.pct(r.utilization)) + "</td></tr>")).join('')) + "</tbody></table></div><div class=\"pager\"><div class=\"pager-info\">Showing " + (start + 1) + "\u2013" + (Math.min(start + pageSize, rows.length)) + " of " + (rows.length) + " Results</div><div class=\"pager-actions\"><button class=\"btn\" data-results-page=\"prev\" " + (m.resultPage === 0 ? 'disabled' : '') + ">Previous</button><span class=\"pager-info pager-page\">" + (m.resultPage + 1) + " / " + (pageCount) + "</span><button class=\"btn\" data-results-page=\"next\" " + (m.resultPage >= pageCount - 1 ? 'disabled' : '') + ">Next</button></div></div>") : '<p class="record-desc">This assessment has no Result records.</p>') + "</section>");
+  };
   openModal({
     wide: true, live: 'run',
     eyebrow: () => 'ASSESSMENT RUN',
@@ -1055,9 +1077,27 @@ function openAssessment(num) {
     render: () => {
       const a = S.assessment(num), steps = a.log.length ? Math.max(...a.log.map(l => l.step)) : 0;
       const warn = a.log.filter(l => l.level === 'warn').length, err = a.log.filter(l => l.level === 'error').length;
-      return ("<div class=\"pillrow\">" + (runPill(a.status)) + "<span class=\"pill\">" + (esc(a.trigger)) + "</span><span class=\"pill\">Run by " + (esc(a.byName)) + "</span></div>\n " + (a.status === 'running' || a.status === 'queued' ? ("<div class=\"run-progress\" role=\"status\" aria-live=\"polite\"><b>Step " + (steps) + " of 10</b> \u00b7 " + (esc(a.log[a.log.length - 1].message)) + "<div class=\"progressline\"><i style=\"width:" + (steps * 10) + "%\"></i></div><small>Runs in the background. You can close this window.</small></div>") : '') + "\n <div class=\"metricstrip\" style=\"margin:12px 0\">" + (miniMetric('PLATFORM VALUE SCORE', F.num(a.overall_score, 1), a.previousScore != null && a.overall_score != null ? sign(a.overall_score - a.previousScore) + ' vs previous (' + F.num(a.previousScore, 1) + ')' : a.status === 'failed' ? 'No score \u2014 the run failed' : '\u2014')) + (miniMetric('CAPABILITIES', a.counts ? a.counts.capabilities : '\u2014', a.counts ? a.counts.scored + ' scored \u00b7 ' + a.counts.notMeasured + ' not measured \u00b7 ' + a.counts.low + ' low' : 'Not calculated')) + (miniMetric('STARTED', esc(F.dateTime(a.run_date)), 'Duration ' + esc(F.dur(a.duration)) + ' \u00b7 ' + warn + ' ' + PL(warn, 'warning', 'warnings') + ' \u00b7 ' + err + ' ' + PL(err, 'error', 'errors') + '')) + "</div>\n " + (AI.enabled() && a.status === 'complete' ? (() => { const br = m.brief || a.briefing; return ("<section class=\"panel\" style=\"margin-top:12px\"><div class=\"panelhead\"><div><h3>Assessment briefing</h3><div class=\"paneldesc\">Headline, what changed, top Now items and data warnings</div></div><button class=\"btn\" data-action=\"brief\" " + (m.busy ? 'disabled' : '') + ">" + (br ? 'Refresh briefing' : 'Generate assessment briefing') + "</button></div>" + (m.busy ? aiWait('Writing the briefing\u2026') : '') + (m.err ? ("<p class=\"record-desc\" role=\"status\">" + (esc(m.err)) + "</p>") : '') + (br ? aiBlock(("<p><b>" + (esc(br.headline)) + "</b></p><p><b>What changed:</b></p><ul>" + (br.changed.map(t => ("<li>" + (esc(t)) + "</li>")).join('')) + "</ul><p><b>Top Now items:</b></p><ul>" + (br.now.map(t => ("<li>" + (esc(t)) + "</li>")).join('')) + "</ul><p><b>Data warnings:</b></p><ul>" + (br.warnings.map(t => ("<li>" + (esc(t)) + "</li>")).join('')) + "</ul>"), br.label) : m.busy ? '' : '<p class="record-desc">No briefing is stored for this run.</p>') + "</section>"); })() : '') + "\n <section class=\"panel\" style=\"margin-top:12px\"><h3>Step log</h3><div class=\"table-wrap\"><table class=\"table log\"><thead><tr><th scope=\"col\">Time</th><th scope=\"col\">Step</th><th scope=\"col\">Level</th><th scope=\"col\">Message</th></tr></thead><tbody>" + (a.log.map(l => ("<tr class=\"lvl-" + (l.level) + "\"><td>" + (esc(F.time(l.ts))) + "</td><td>" + (l.step) + "</td><td><span class=\"pill " + (l.level === 'error' ? 'bad' : l.level === 'warn' ? 'warn' : '') + "\">" + (esc(l.level)) + "</span></td><td>" + (esc(l.message)) + "</td></tr>")).join('')) + "</tbody></table></div></section>");
+      return ("<div class=\"pillrow\">" + (runPill(a.status)) + "<span class=\"pill\">" + (esc(a.trigger)) + "</span><span class=\"pill\">Run by " + (esc(a.byName)) + "</span></div>\n " + (a.status === 'running' || a.status === 'queued' ? ("<div class=\"run-progress\" role=\"status\" aria-live=\"polite\"><b>Step " + (steps) + " of 10</b> \u00b7 " + (esc(a.log[a.log.length - 1].message)) + "<div class=\"progressline\"><i style=\"width:" + (steps * 10) + "%\"></i></div><small>Runs in the background. You can close this window.</small></div>") : '') + "\n <div class=\"metricstrip\" style=\"margin:12px 0\">" + (miniMetric('PLATFORM VALUE SCORE', F.num(a.overall_score, 1), a.previousScore != null && a.overall_score != null ? sign(a.overall_score - a.previousScore) + ' vs previous (' + F.num(a.previousScore, 1) + ')' : a.status === 'failed' ? 'No score \u2014 the run failed' : '\u2014')) + (miniMetric('CAPABILITIES', a.counts ? a.counts.capabilities : '\u2014', a.counts ? a.counts.scored + ' scored \u00b7 ' + a.counts.notMeasured + ' not measured \u00b7 ' + a.counts.low + ' low' : 'Not calculated')) + (miniMetric('STARTED', esc(F.dateTime(a.run_date)), 'Duration ' + esc(F.dur(a.duration)) + ' \u00b7 ' + warn + ' ' + PL(warn, 'warning', 'warnings') + ' \u00b7 ' + err + ' ' + PL(err, 'error', 'errors') + '')) + "</div>\n " + (AI.enabled() && a.status === 'complete' ? (() => { const br = m.brief || a.briefing; return ("<section class=\"panel\" style=\"margin-top:12px\"><div class=\"panelhead\"><div><h3>Assessment briefing</h3><div class=\"paneldesc\">Headline, what changed, top Now items and data warnings</div></div><button class=\"btn\" data-action=\"brief\" " + (m.busy ? 'disabled' : '') + ">" + (br ? 'Refresh briefing' : 'Generate assessment briefing') + "</button></div>" + (m.busy ? aiWait('Writing the briefing\u2026') : '') + (m.err ? ("<p class=\"record-desc\" role=\"status\">" + (esc(m.err)) + "</p>") : '') + (br ? aiBlock(("<p><b>" + (esc(br.headline)) + "</b></p><p><b>What changed:</b></p><ul>" + (br.changed.map(t => ("<li>" + (esc(t)) + "</li>")).join('')) + "</ul><p><b>Top Now items:</b></p><ul>" + (br.now.map(t => ("<li>" + (esc(t)) + "</li>")).join('')) + "</ul><p><b>Data warnings:</b></p><ul>" + (br.warnings.map(t => ("<li>" + (esc(t)) + "</li>")).join('')) + "</ul>"), br.label) : m.busy ? '' : '<p class="record-desc">No briefing is stored for this run.</p>') + "</section>"); })() : '') + "\n " + (resultsMarkup()) + "\n <section class=\"panel\" style=\"margin-top:12px\"><h3>Step log</h3><div class=\"table-wrap\"><table class=\"table log\"><thead><tr><th scope=\"col\">Time</th><th scope=\"col\">Step</th><th scope=\"col\">Level</th><th scope=\"col\">Message</th></tr></thead><tbody>" + (a.log.map(l => ("<tr class=\"lvl-" + (l.level) + "\"><td>" + (esc(F.time(l.ts))) + "</td><td>" + (l.step) + "</td><td><span class=\"pill " + (l.level === 'error' ? 'bad' : l.level === 'warn' ? 'warn' : '') + "\">" + (esc(l.level)) + "</span></td><td>" + (esc(l.message)) + "</td></tr>")).join('')) + "</tbody></table></div></section>");
     },
-    wire: body => { body.onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.action === 'brief' && !m.busy) { m.busy = true; m.err = ''; drawModal(); AI.briefing(num).then(r => { m.busy = false; if (r.ok) { m.brief = r.briefing; notify('Briefing saved on ' + num + '.'); } else m.err = r.error || 'Briefing not created.'; if (modal && modal.live === 'run') drawModal(); }); } }; }
+    wire: body => { body.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.resultsSort) { e.stopPropagation(); m.scoreDirection = m.scoreDirection === 'desc' ? 'asc' : 'desc'; m.resultPage = 0; drawModal(); return; }
+      if (b.dataset.resultsPage) { e.stopPropagation(); m.resultPage += b.dataset.resultsPage === 'next' ? 1 : -1; drawModal(); return; }
+      if (b.dataset.action === 'loadResults' && !m.resultsLoading) {
+        e.stopPropagation(); m.resultsRequested = true; m.resultsLoading = true; m.resultsError = ''; drawModal();
+        S.assessmentResults(num).then(r => {
+          m.resultsLoading = false;
+          if (r && Array.isArray(r.items)) m.results = r;
+          else m.resultsError = 'Results could not be loaded for this assessment.';
+          if (modal && modal.live === 'run') drawModal();
+        }).catch(error => {
+          m.resultsLoading = false; m.resultsError = error && error.message ? error.message : 'Results could not be loaded.';
+          if (modal && modal.live === 'run') drawModal();
+        });
+        return;
+      }
+      if (b.dataset.action === 'brief' && !m.busy) { m.busy = true; m.err = ''; drawModal(); AI.briefing(num).then(r => { m.busy = false; if (r.ok) { m.brief = r.briefing; notify('Briefing saved on ' + num + '.'); } else m.err = r.error || 'Briefing not created.'; if (modal && modal.live === 'run') drawModal(); }); }
+    }; }
   });
 }
 function confirmRunNow() {
@@ -1649,6 +1689,6 @@ function mount(host) {
       const retry = document.getElementById('pivotRetry'); if (retry) retry.addEventListener('click', () => window.location.reload());
     });
 }
-window.x_enno_pivot_portal = { mount, version: '3525b2cd70b1' };
+window.x_enno_pivot_portal = { mount, version: 'fe73be58acff' };
 
 })();
