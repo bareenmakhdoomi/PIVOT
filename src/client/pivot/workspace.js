@@ -322,6 +322,17 @@ let modal = null; // { el, render, wire, live, opener }
 const ai = {}; // AI answers per opportunity number, kept while the page is open
 function openModal(o) {
   closeModal(true);
+  // Anchored dialogs (Ask PIVOT) open as a header panel under their top-bar icon, like notifications.
+  const anchor = o.anchor && o.anchor.offsetParent && $('panelTray') ? o.anchor : null;
+  if (anchor) {
+    closeDrawer(); toggleProfile(false);
+    const el = document.createElement('section'); el.id = 'askPanel'; el.className = 'modal-pop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'false'); el.setAttribute('aria-labelledby', 'modalTitle');
+    el.innerHTML = '<div class="modal-body"></div>';
+    modal = Object.assign({ el, opener: anchor, anchored: true }, o);
+    openPanel(el, anchor); anchor.setAttribute('aria-expanded', 'true'); anchor.classList.add('is-open');
+    drawModal(true); placePanels();
+    return;
+  }
   const wrap = document.createElement('div'); wrap.className = 'modal-backdrop'; wrap.innerHTML = `<div class="modal ${o.wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-body"></div></div>`;
   document.body.appendChild(wrap);
   // Dialogs open below the top bar, never over it.
@@ -340,11 +351,13 @@ function drawModal(first) {
   if (first) { const f = body.querySelector('[autofocus]') || body.querySelector('.modal-head + * button, .modal-head + * input, .modal-head + * select, textarea, input, select, button:not([data-action="closeModal"])') || body.querySelector('button'); if (f) f.focus(); }
   else if (active && $(active)) $(active).focus();
 }
-function closeModal(silent) { if (!modal) return; const op = modal.opener; modal.el.remove(); modal = null; if (!silent && op && document.body.contains(op)) op.focus(); }
+function closeModal(silent) { if (!modal) return; const op = modal.opener, anchored = modal.anchored; modal.el.remove(); modal = null; if (anchored) { if (op) { op.setAttribute('aria-expanded', 'false'); op.classList.remove('is-open'); } placePanels(); } if (!silent && op && document.body.contains(op)) op.focus(); }
+// An anchored panel closes on a press outside it, like the other header panels.
+document.addEventListener('mousedown', e => { if (modal && modal.anchored && !modal.el.contains(e.target) && !(modal.opener && modal.opener.contains(e.target))) closeModal(true); });
 document.addEventListener('keydown', e => {
   if (!modal) return;
   if (e.key === 'Escape') { e.preventDefault(); closeModal(); return; }
-  if (e.key === 'Tab') {
+  if (e.key === 'Tab' && !modal.anchored) {
     const f = [...modal.el.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex="0"]')].filter(x => x.offsetParent !== null);
     if (!f.length) return; const first = f[0], last = f[f.length - 1];
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
@@ -576,7 +589,10 @@ function openOwnersAll() {
 /* ----- Ask PIVOT (FR-AI) ----- */
 function openAsk() {
   let answer = null, lastQ = '', busy = false;
+  const at = $('assistantTrigger');
+  if (modal && modal.anchored && modal.live === 'ask') { closeModal(); return; }
   openModal({
+    anchor: at && !at.hidden && !at.disabled ? at : null,
     live: 'ask', eyebrow: () => 'ASK PIVOT', title: () => 'Ask a question about this instance',
     render: () => AI.enabled() ? `<form id="askForm" class="assign-row"><label class="field" style="flex:1">Question<input id="askInput" value="${esc(lastQ)}" placeholder="How are we doing?" autofocus></label><button class="btn primary" type="submit" ${busy ? 'disabled' : ''}>Ask</button></form><div class="chips">${AI.suggested.map(s => `<button class="chip" data-ask="${esc(s)}" ${busy ? 'disabled' : ''}>${esc(s)}</button>`).join('')}</div>${busy ? aiWait('Looking in PIVOT…') : ''}${answer ? (answer.ok ? aiBlock(`<p>${esc(answer.answer)}</p>${answer.items && answer.items.length ? `<div class="mini-list">${answer.items.map(i => /^view:/.test(i.ref) ? `<button data-view="${esc(i.ref.slice(5))}"><b>List</b><span>${esc(i.label)}</span></button>` : /^PVO/.test(i.ref) ? `<button data-opp="${esc(i.ref)}"><b>${esc(i.ref)}</b><span>${esc(i.label)}</span></button>` : `<button data-cap-open="${esc(i.ref)}"><b>Capability</b><span>${esc(i.label)}</span></button>`).join('')}</div>` : ''}${answer.confirm ? `<div class="actionbar"><button class="btn primary" data-ai-confirm="1">Confirm: ${esc(answer.confirm.text)}</button><button class="btn" data-ai-cancel="1">Cancel</button></div>` : ''}`, answer.label) : `<p class="record-desc" role="status">${esc(answer.answer || answer.error || 'Not available right now.')}</p>`) : ''}` : `<p class="record-desc">${esc(why('ai.use'))}</p>`,
     wire: body => {
@@ -802,6 +818,7 @@ function renderTopbar() {
 let panelAnchor = null;
 function openPanel(panel, trigger) {
   const tray = $('panelTray'); if (!tray || !panel) return;
+  if (modal && modal.anchored && modal.el !== panel) closeModal(true);
   if (panel.parentNode !== tray) tray.appendChild(panel);
   panel.dataset.anchor = trigger && trigger.id ? trigger.id : '';
   panel.dataset.reveal = '1';
