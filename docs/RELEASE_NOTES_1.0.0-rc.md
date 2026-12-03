@@ -26,7 +26,7 @@ PIVOT (Platform Investment Value and Opportunity Tracker) is a scoped ServiceNow
 
 ## Changed in this release candidate
 
-- A missing measure or KPI table is now named in the reason and the run log, for example "Measure table u_does_not_exist does not exist on this instance" (was "Measure table not found").
+- A missing measure table is recorded as "Measure table not found" on its Result, with the specific table named in the assessment log. A missing KPI table remains named in the outcome reason and log.
 
 ## Known issues
 

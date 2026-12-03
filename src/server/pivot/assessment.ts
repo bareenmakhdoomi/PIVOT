@@ -36,7 +36,7 @@ const prop = (name: string) => gs.getProperty(SCOPE + '.' + name, PROPERTIES[nam
 const now = () => new GlideDateTime().getNumericValue()
 
 export type RunSummary = { ok: boolean; number: string; sysId: string; overallScore: number | null; message: string }
-export type RunOptions = { failAt?: string } // tests only: make the named step throw (PIV-034.07)
+export type RunOptions = { failAt?: string; testFailMeasureCapabilityId?: string } // test-only failure hooks
 export const STEPS = ['discover', 'measure', 'score', 'outcomes', 'gaps', 'priority', 'roadmap', 'notify']
 export const EVENT_RUN = SCOPE + '.run_assessment'
 export const EVENT_COMPLETE = SCOPE + '.run_complete'
@@ -74,6 +74,7 @@ export type MeasureOptions = {
     startMs?: number
     limitMinutes?: number
     capabilityIds?: string[]
+    testFailCapabilityId?: string
 }
 export type MeasureSummary = { count: number; unit: string; detail: string; inactive: number; slow: number }
 
@@ -202,7 +203,12 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
         // ---- [3] measure (usage and licence utilization) – one Result per active capability
         let inactive = 0, slow = 0
         step(3, 'measure', () => {
-            const measured = _measure(sysId, { add, startMs, limitMinutes })
+            const measured = _measure(sysId, {
+                add,
+                startMs,
+                limitMinutes,
+                testFailCapabilityId: o0.testFailMeasureCapabilityId,
+            })
             inactive = measured.inactive
             slow = measured.slow
             return measured
