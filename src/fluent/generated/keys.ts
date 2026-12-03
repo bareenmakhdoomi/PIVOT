@@ -919,6 +919,14 @@ declare global {
                         table: 'sys_atf_step'
                         id: 'f578325ab57e436985380f67321f3b4a'
                     }
+                    'atf-stry0015339-one-result-per-capability': {
+                        table: 'sys_atf_test'
+                        id: '49016c968e3146638be1e830fd85cd70'
+                    }
+                    'atf-stry0015339-one-result-per-capability-check': {
+                        table: 'sys_atf_step'
+                        id: '00813645c08d4684bb3d10dfa1b861d8'
+                    }
                     'atf-stry0015350-score-formula-help': {
                         table: 'sys_atf_test'
                         id: '6f8fe08123df4c3b86a2f873051613e4'
@@ -9957,6 +9965,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_variable_value'
+                        id: '87f8b740b55244c9b6ecb479359ea20e'
+                        key: {
+                            document_key: '00813645c08d4684bb3d10dfa1b861d8'
+                            variable: '42f2564b73031300440211d8faf6a777'
+                        }
+                    },
+                    {
                         table: 'sys_ui_form'
                         id: '880c5aefbd944d0e859436b9c23e8676'
                         key: {
@@ -12296,6 +12312,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_variable_value'
+                        id: 'b1e40c7653ac41e0a6ab0f80e29fd343'
+                        key: {
+                            document_key: '00813645c08d4684bb3d10dfa1b861d8'
+                            variable: '989d9e235324220002c6435723dc3484'
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: 'b1f13ee7436646ccab0b326d5a6c066f'
                         key: {
@@ -13914,6 +13938,15 @@ declare global {
                                 }
                             }
                             element: 'phase'
+                        }
+                    },
+                    {
+                        table: 'sys_element_mapping'
+                        id: 'cad718f931574589af2cb4ebfa4b7228'
+                        key: {
+                            id: '00813645c08d4684bb3d10dfa1b861d8'
+                            table: 'var__m_atf_input_variable_41de4a935332120028bc29cac2dc349a'
+                            field: 'script'
                         }
                     },
                     {
