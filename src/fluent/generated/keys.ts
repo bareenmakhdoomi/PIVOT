@@ -885,6 +885,14 @@ declare global {
                         table: 'sys_atf_step'
                         id: '9408d380c54c4ec0b36fc9d04cdb14a6'
                     }
+                    'atf-stry0015350-score-formula-help': {
+                        table: 'sys_atf_test'
+                        id: '6f8fe08123df4c3b86a2f873051613e4'
+                    }
+                    'atf-stry0015350-score-formula-help-check': {
+                        table: 'sys_atf_step'
+                        id: '0fd42e31674a44078a15883326e4a96d'
+                    }
                     'atf-suite-pivot-full-run': {
                         table: 'sys_atf_test_suite'
                         id: 'f57f431d57c142d1a84af623b24d6ae3'
@@ -7500,6 +7508,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_variable_value'
+                        id: '602224b73f684885a230bd75baca73a7'
+                        key: {
+                            document_key: '0fd42e31674a44078a15883326e4a96d'
+                            variable: '42f2564b73031300440211d8faf6a777'
+                        }
+                    },
+                    {
                         table: 'sys_security_acl_role'
                         id: '602b934dd26f460a88e1ba23d1b7f87c'
                         key: {
@@ -8176,6 +8192,14 @@ declare global {
                                 }
                             }
                             sys_domain: 'global'
+                        }
+                    },
+                    {
+                        table: 'sys_variable_value'
+                        id: '6c877e94360b4a3093e2410d58d99087'
+                        key: {
+                            document_key: '0fd42e31674a44078a15883326e4a96d'
+                            variable: '989d9e235324220002c6435723dc3484'
                         }
                     },
                     {
@@ -13124,6 +13148,15 @@ declare global {
                             name: 'x_enno_pivot_opportunity'
                             element: 'assignment_group'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_element_mapping'
+                        id: 'c117445de7584a9e8c38a933e317502b'
+                        key: {
+                            id: '0fd42e31674a44078a15883326e4a96d'
+                            table: 'var__m_atf_input_variable_41de4a935332120028bc29cac2dc349a'
+                            field: 'script'
                         }
                     },
                     {
