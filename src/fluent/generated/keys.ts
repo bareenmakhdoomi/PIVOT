@@ -903,6 +903,14 @@ declare global {
                         table: 'sys_atf_step'
                         id: '9afbdc46017848e38362f1516e8afb77'
                     }
+                    'atf-stry0015337-glideaggregate-count': {
+                        table: 'sys_atf_test'
+                        id: 'a3b488706e6b4f42914f02ec4aad57dd'
+                    }
+                    'atf-stry0015337-glideaggregate-count-check': {
+                        table: 'sys_atf_step'
+                        id: 'e0263c79f96e44d0b629fe0805063ca5'
+                    }
                     'atf-stry0015338-lookback-window': {
                         table: 'sys_atf_test'
                         id: 'e21ceac3614649d8a76461045b713be9'
@@ -11047,6 +11055,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_variable_value'
+                        id: '9a65e6bef21243f4a803e838ab5ea968'
+                        key: {
+                            document_key: 'e0263c79f96e44d0b629fe0805063ca5'
+                            variable: '989d9e235324220002c6435723dc3484'
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: '9a7e1b8464a14ef6a3f15d9d88ddc7b7'
                         key: {
@@ -13560,6 +13576,14 @@ declare global {
                     },
                     {
                         table: 'sys_variable_value'
+                        id: 'c5a34c3a77c848c3b02b2b9eccf9599d'
+                        key: {
+                            document_key: 'e0263c79f96e44d0b629fe0805063ca5'
+                            variable: '42f2564b73031300440211d8faf6a777'
+                        }
+                    },
+                    {
+                        table: 'sys_variable_value'
                         id: 'c5b8c785a6b640cc88c69ced8ea37d7f'
                         key: {
                             document_key: 'f53ad4ac413644d6aaa62b50e02ff4b4'
@@ -13780,6 +13804,15 @@ declare global {
                         key: {
                             table: 'x_enno_pivot_business_outcome'
                             short_description: 'PIVOT – Sum or average: the field to aggregate is required; hidden for count'
+                        }
+                    },
+                    {
+                        table: 'sys_element_mapping'
+                        id: 'c91d2d54869d4baea93b4de6340d3f84'
+                        key: {
+                            id: 'e0263c79f96e44d0b629fe0805063ca5'
+                            table: 'var__m_atf_input_variable_41de4a935332120028bc29cac2dc349a'
+                            field: 'script'
                         }
                     },
                     {
