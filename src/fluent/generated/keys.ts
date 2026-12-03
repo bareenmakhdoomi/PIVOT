@@ -895,14 +895,6 @@ declare global {
                         table: 'sys_atf_step'
                         id: '9408d380c54c4ec0b36fc9d04cdb14a6'
                     }
-                    'atf-stry0015350-score-formula-help': {
-                        table: 'sys_atf_test'
-                        id: '6f8fe08123df4c3b86a2f873051613e4'
-                    }
-                    'atf-stry0015350-score-formula-help-check': {
-                        table: 'sys_atf_step'
-                        id: '0fd42e31674a44078a15883326e4a96d'
-                    }
                     'atf-stry0015338-lookback-window': {
                         table: 'sys_atf_test'
                         id: 'e21ceac3614649d8a76461045b713be9'
@@ -910,6 +902,14 @@ declare global {
                     'atf-stry0015338-lookback-window-check': {
                         table: 'sys_atf_step'
                         id: 'f578325ab57e436985380f67321f3b4a'
+                    }
+                    'atf-stry0015350-score-formula-help': {
+                        table: 'sys_atf_test'
+                        id: '6f8fe08123df4c3b86a2f873051613e4'
+                    }
+                    'atf-stry0015350-score-formula-help-check': {
+                        table: 'sys_atf_step'
+                        id: '0fd42e31674a44078a15883326e4a96d'
                     }
                     'atf-suite-pivot-full-run': {
                         table: 'sys_atf_test_suite'

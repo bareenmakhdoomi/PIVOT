@@ -17,7 +17,7 @@ Open PIVOT from the menu **PIVOT > Workspace**. Analysts also have **PIVOT > My 
 | Score (0–100) | Actual use ÷ target × 100, capped at 100. Example: 400 incidents in 30 days against a target of 500 = 80. |
 | Not Measured | No measure table or no target yet. The capability has no score and is left out of the Platform Value Score – it is not counted as 0. |
 | Licensed, not installed | Paid for but not installed. Scores 0 (shelfware). |
-| Platform Value Score | The weighted average of all scored capabilities: Σ(score × weight) ÷ Σ(weight), one decimal. |
+| Platform Value Score | The weighted average of all scored capabilities: Σ(score × weight) ÷ Σ(weight), rounded to the nearest whole number. |
 | Utilization | Allocated licences ÷ purchased licences. Above 100% means over-allocated. |
 | Business outcome | A business goal for a capability with a KPI, baseline, target and owner. Status: Improved, On target, Below target or Not measured. |
 | Opportunity | Something worth doing, raised by a gap rule (PVO number). |
