@@ -44,7 +44,7 @@ export const x_enno_pivot_capability = Table({
         measure_table: TableNameColumn({ label: 'Measure table', hint: 'The table PIVOT counts records in to measure usage (GlideAggregate COUNT).' }),
         measure_filter: ConditionsColumn({ label: 'Measure filter', dependent: 'measure_table' }),
         date_field: FieldNameColumn({ label: 'Date field', dependent: 'measure_table', default: 'sys_created_on' }),
-        days_back: IntegerColumn({ label: 'Days back', default: '30', hint: 'Look-back window in whole days (1–365). Only records whose date field falls in this window are counted.' }),
+        days_back: IntegerColumn({ label: 'Days back', hint: 'Look-back window in whole days (1–365). Leave empty to use the PIVOT default look-back setting.' }),
         target_value: DecimalColumn({ label: 'Target value', hint: 'Empty = Not Measured' }),
         weight: IntegerColumn({ label: 'Weight', default: '1' }),
         active: BooleanColumn({ label: 'Active', default: 'true' }),

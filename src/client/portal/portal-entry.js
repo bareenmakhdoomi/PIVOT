@@ -6,6 +6,8 @@ const PORTAL_CSS = `
 #x_enno_pivot_html .x-enno-pivot-page{padding:0;margin:0;width:100%;max-width:none}
 #x_enno_pivot_html .x-enno-pivot-page>.row{margin:0}
 #x_enno_pivot_html .x-enno-pivot-page [class*="col-"]{padding:0}
+#x_enno_pivot_html .x-enno-pivot-page .container-fluid,#x_enno_pivot_html .x-enno-pivot-page>main{padding-left:0;padding-right:0}
+#x_enno_pivot_html .padding-top:has(.x-enno-pivot-page){padding-top:0}
 `;
 let root = null;
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
@@ -17,7 +19,7 @@ function mount(host) {
   if (!document.getElementById('x_enno_pivot_styles')) {
     const style = document.createElement('style'); style.id = 'x_enno_pivot_styles'; style.textContent = BOOTSTRAP_RESET + CSS + PORTAL_CSS; document.head.appendChild(style);
   }
-  root = document.createElement('div'); root.className = 'x-enno-pivot-portal'; root.innerHTML = SHELL; host.appendChild(root);
+  root = document.createElement('div'); root.className = 'x-enno-pivot-portal'; watchIcons(document.body); root.innerHTML = SHELL; hydrateIcons(root); host.appendChild(root);
   const main = document.getElementById('main');
   main.innerHTML = '<section class="panel"><div class="empty-state" role="status"><b>Loading PIVOT…</b><p class="record-desc">Reading capabilities, assessments, opportunities and outcomes.</p></div></section>';
   const api = createApi(API_BASE);

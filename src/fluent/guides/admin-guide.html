@@ -25,7 +25,7 @@
 <li>In <strong>Measurement settings</strong> set:<ul>
 <li><strong>Measure table</strong> – the table that shows real use, for example <code>incident</code>.</li>
 <li><strong>Measure filter</strong> – optional conditions, for example only active records.</li>
-<li><strong>Date field</strong> and <strong>Days back</strong> – the period counted (default <code>sys_created_on</code>, 30 days).</li>
+<li><strong>Date field</strong> and <strong>Days back</strong> – the period counted (default <code>sys_created_on</code>; leave Days back empty to use the PIVOT default look-back setting, initially 90 days).</li>
 <li><strong>Target</strong> – the count that means full use (score 100).</li>
 <li><strong>Weight</strong> – how much the capability counts in the Platform Value Score (0 leaves it out).</li>
 </ul>
@@ -100,9 +100,9 @@
 <tr>
 <td>default_days_back</td>
 <td>Default look-back (days)</td>
-<td>30</td>
+<td>90</td>
 <td>whole number 1–365</td>
-<td>New capabilities</td>
+<td>Capabilities with no Days back value and new capabilities</td>
 </tr>
 <tr>
 <td>slow_capability_seconds</td>

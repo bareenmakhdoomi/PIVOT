@@ -295,6 +295,30 @@ export function assessment(request: any) {
     if (!(a.get('number', id) || a.get(id))) return null
     return Object.assign(asmRow(a), { log: parseJson(str(a, 'log'), []) })
 }
+export function assessmentResults(request: any) {
+    const id = pathParam(request, 'id')
+    const a = new GlideRecordSecure(T.assessment)
+    if (!(a.get('number', id) || a.get(id))) return null
+
+    const results: any[] = []
+    const r = new GlideRecordSecure(T.result)
+    r.addQuery('assessment', a.getUniqueValue())
+    r.orderBy('capability')
+    r.query()
+    while (r.next()) {
+        results.push({
+            id: r.getUniqueValue(),
+            capability: r.getDisplayValue('capability'),
+            actual_value: num(r, 'actual_value'),
+            target_value: num(r, 'target_value'),
+            score: num(r, 'score'),
+            reason: str(r, 'reason'),
+            measurement_status: str(r, 'measurement_status'),
+            utilization: num(r, 'utilization'),
+        })
+    }
+    return { assessment: str(a, 'number'), items: results }
+}
 
 /** PIV-063.05 – the figures the Dashboard and Reports both show (one function, so they are always identical). */
 export function summary() {

@@ -10,7 +10,7 @@ const PROP_META = [
   ['utilization_threshold', 'Idle licence threshold', '%', 'Idle licences opportunity when utilization is below this.'],
   ['low_score_threshold', 'Low adoption threshold', 'score', 'Low adoption / adoption potential when the score is below this.'],
   ['high_usage_threshold', 'High usage threshold', 'score', 'Score that counts as high usage (weak outcome rule).'],
-  ['default_days_back', 'Default look-back', 'days', 'Default look-back for new capabilities.'],
+  ['default_days_back', 'Default look-back', 'days', 'Default look-back when a capability has no Days back value and for new capabilities.'],
   ['priority_now', 'Priority for Now', '', 'Priority at or above this goes to Now.'],
   ['priority_next', 'Priority for Next', '', 'Priority at or above this (and below Now) goes to Next.'],
   ['priority_weight_value', 'Priority weight: value', '×', 'Value is multiplied by this in the priority (0–10, default 1).'],
@@ -69,7 +69,7 @@ export function createPV(first, api) {
     });
     D.properties = PROP_META.map(([n, label, unit, help]) => ({ name: SCOPE + '.' + n, label, unit, help, value: PROP_TYPES[n] === 'boolean' ? true : PROP_TYPES[n] === 'string' ? '' : 0 }));
     // PIV-071.06: the server leaves out empty / null / false capability values; put the defaults back
-    const CAP_DEFAULTS = { number: '', name: '', family: '', source: '', licensed: false, installed: false, entitled: null, allocated: null, scope: '', linked_app: '', measure_table: '', measure_filter: '', date_field: '', days_back: 30, target: null, weight: 1, active: false, not_found: false, last_discovered: null, stale: false, staleNote: '' };
+    const CAP_DEFAULTS = { number: '', name: '', family: '', source: '', licensed: false, installed: false, entitled: null, allocated: null, scope: '', linked_app: '', measure_table: '', measure_filter: '', date_field: '', days_back: null, target: null, weight: 1, active: false, not_found: false, last_discovered: null, stale: false, staleNote: '' };
     S.caps = (snap.capabilities || []).map(c => Object.assign({}, CAP_DEFAULTS, c));
     S.assessments = (snap.assessments || []).slice().sort((a, b) => (a.run_date || 0) - (b.run_date || 0));
     S.logs = snap.logs || {};
@@ -252,6 +252,7 @@ export function createPV(first, api) {
 
     // ----- assessments -----
     assessments: () => S.assessments.slice().reverse().map(a => Object.assign(clone(a), { byName: fmt.user(a.run_by) })),
+    assessmentResults: number => api.assessmentResults(number),
     assessment(num) {
       const a = S.assessments.find(x => x.number === num); if (!a) return null; const x = clone(a);
       x.log = clone(S.logs[num] || []); x.byName = fmt.user(a.run_by);
@@ -367,7 +368,7 @@ export function createPV(first, api) {
     _outRow(x, ores) {
       const y = clone(x), r = (ores || latestOutRes())[x.id] || outcomeEval(x, null);
       y.current_value = r.actual; y.improvement = r.improvement; y.status = r.status || 'not_measured'; y.statusLabel = LABELS.outcome[y.status];
-      y.capabilityName = (cap(x.capability) || {}).name || ''; y.ownerName = fmt.user(x.owner);
+      y.capabilityName = (cap(x.capability) || {}).name || ''; y.ownerName = x.ownerName || fmt.user(x.owner); y.ownerActive = x.ownerActive !== false;
       y.trend = completedRuns().slice(-8).map(a => { const rr = (S.outcomeResults[a.number] || {})[x.id]; return rr ? rr.actual : null; });
       return y;
     },
@@ -460,6 +461,7 @@ export function createApi(base) {
   return {
     load: () => fetch(base + '/bootstrap', { method: 'GET', headers: headers(), credentials: 'same-origin' }).then(handle),
     running: () => fetch(base + '/assessments/running', { method: 'GET', headers: headers(), credentials: 'same-origin' }).then(handle),
+    assessmentResults: number => fetch(base + '/assessments/' + encodeURIComponent(number) + '/results', { method: 'GET', headers: headers(), credentials: 'same-origin' }).then(handle),
     act: body => fetch(base + '/action', { method: 'POST', headers: headers(), credentials: 'same-origin', body: JSON.stringify(body) }).then(handle)
   };
 }

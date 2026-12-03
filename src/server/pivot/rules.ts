@@ -92,9 +92,9 @@ export function validateCapability(f: { [k: string]: unknown }): Errors {
     const e: Errors = {}
     if (!isBlank(f.measure_table) && !TABLE_NAME.test(String(f.measure_table))) e.measure_table = 'Use a table name such as incident or sc_req_item.'
     if (!isBlank(f.date_field) && !TABLE_NAME.test(String(f.date_field))) e.date_field = 'Use a field name such as sys_created_on.'
-    if (f.days_back !== undefined) {
+    if (!isBlank(f.days_back)) {
         const d = Number(f.days_back)
-        if (isBlank(f.days_back) || !(d >= 1 && d <= 365 && isWhole(d))) e.days_back = 'Enter 1 to 365 days.'
+        if (!(d >= 1 && d <= 365 && isWhole(d))) e.days_back = 'Enter 1 to 365 days.'
     }
     if (!isBlank(f.target) && (!isFinite(Number(f.target)) || !(Number(f.target) > 0))) e.target = 'Enter a number above 0, or leave empty for Not Measured.'
     if (f.weight !== undefined) {
@@ -126,7 +126,7 @@ export const PROPERTIES: { [name: string]: { type: 'number' | 'string' | 'boolea
     utilization_threshold: { type: 'number', def: '60' },
     low_score_threshold: { type: 'number', def: '40' },
     high_usage_threshold: { type: 'number', def: '70' },
-    default_days_back: { type: 'number', def: '30' },
+    default_days_back: { type: 'number', def: '90' },
     priority_now: { type: 'number', def: '2' },
     priority_next: { type: 'number', def: '1' },
     slow_capability_seconds: { type: 'number', def: '60' },

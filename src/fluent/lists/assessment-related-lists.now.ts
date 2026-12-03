@@ -1,3 +1,4 @@
+
 import '@servicenow/sdk/global'
 import { List, Record, default_view } from '@servicenow/sdk/core'
 

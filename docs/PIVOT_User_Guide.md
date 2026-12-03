@@ -149,7 +149,7 @@ A gap found again in the next run refreshes the same opportunity – it never du
 5. **Assign** it to a group and a person (only members of the group can be chosen). Add **notes** for everyone who can read it.
 6. Every change is written to the activity log; Export decision log in the Roadmap downloads all of them.
 
-On the Roadmap, analysts can move a card up or down with ▲ ▼ (only with no filters). The next run puts everything back in priority order; **Reset to priority order** does it at once.
+On the Roadmap, analysts can move a card up or down with the up and down arrow buttons (only with no filters). The next run puts everything back in priority order; **Reset to priority order** does it at once.
 
 # Business outcomes (business owners)
 

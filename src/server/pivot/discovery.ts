@@ -127,7 +127,7 @@ export function _getOrCreate(name: string, source: string) {
     if (['subscription', 'store_app', 'plugin', 'manual'].indexOf(sourceValue) < 0) {
         throw new Error('Unsupported Capability source: ' + source)
     }
-    const defaultDaysBack = toInt(gs.getProperty(SCOPE + '.default_days_back', PROPERTIES.default_days_back.def)) || 30
+    const defaultDaysBack = toInt(gs.getProperty(SCOPE + '.default_days_back', PROPERTIES.default_days_back.def)) || 90
     const result = findOrInitializeCapability(name, sourceValue, '', defaultDaysBack)
     if (result.found) return result.record
     const id = result.record.insert()
@@ -149,6 +149,31 @@ export function _fromPlugins(runStartedAt?: string): DiscoverySummary {
     return runDiscovery(runStartedAt, false, false, true)
 }
 
+/** Internal type of a field (e.g. glide_date_time). Some releases (Brazil) give scoped code no element
+ *  descriptor (getED() is null), so fall back to the dictionary, walking up the table's parents. */
+function fieldType(gr: any, table: string, field: string): string {
+    try {
+        const el = gr.getElement(field)
+        const ed = el && el.getED ? el.getED() : null
+        const t = ed ? String(ed.getInternalType() || '') : ''
+        if (t) return t
+    } catch (e) { /* use the dictionary below */ }
+    let name = table
+    for (let i = 0; name && i < 10; i++) {
+        const d: any = new GlideRecord('sys_dictionary')
+        d.addEncodedQuery('name=' + name + '^element=' + field)
+        d.setLimit(1)
+        d.query()
+        if (d.next()) return String(d.getValue('internal_type') || '')
+        const o: any = new GlideRecord('sys_db_object')
+        o.addEncodedQuery('name=' + name)
+        o.setLimit(1)
+        o.query()
+        name = o.next() ? String(o.super_class.name || '') : ''
+    }
+    return ''
+}
+
 export function runDiscovery(runStartedAt?: string, licensesOnly = false, appsOnly = false, pluginsOnly = false): DiscoverySummary {
     const startValue = runStartedAt || new GlideDateTime().getValue()
     const log: LogEntry[] = []
@@ -156,7 +181,7 @@ export function runDiscovery(runStartedAt?: string, licensesOnly = false, appsOn
     const zero = (): Counts => ({ read: 0, created: 0, updated: 0, skipped: 0, setInactive: 0 })
     const s: DiscoverySummary = { ok: true, licences: zero(), apps: zero(), plugins: zero(), excluded: [], notFound: 0, unlinkedLicences: 0, needsMapping: 0, log }
     const seeded: string[] = []
-    const defaultDaysBack = toInt(gs.getProperty(SCOPE + '.default_days_back', PROPERTIES.default_days_back.def)) || 30
+    const defaultDaysBack = toInt(gs.getProperty(SCOPE + '.default_days_back', PROPERTIES.default_days_back.def)) || 90
 
     /** Reuse the same source + name record when an item's source ID has changed. */
     function upsertDiscoveredCapability(source: string, key: string, name: string, data: { [f: string]: any }, family: string, counts: Counts) {
@@ -169,8 +194,7 @@ export function runDiscovery(runStartedAt?: string, licensesOnly = false, appsOn
         if (seed && str(gr, 'seed_applied') !== '1' && str(gr, 'seed_applied') !== 'true' && !str(gr, 'measure_table') && !str(gr, 'target_value')) {
             const measureTable = new GlideRecord(seed.table)
             const productFamily = str(gr, 'product_family') || family
-            const dateElement = measureTable.isValid() && measureTable.isValidField(seed.dateField) ? measureTable.getElement(seed.dateField) : null
-            const dateType = dateElement ? String(dateElement.getED().getInternalType()) : ''
+            const dateType = measureTable.isValid() && measureTable.isValidField(seed.dateField) ? fieldType(measureTable, seed.table, seed.dateField) : ''
             if (productFamily && productFamily !== seed.family) {
                 add('warn', 'Starter measurement settings for "' + name + '" were not applied: expected product family ' + seed.family + ', found ' + productFamily + '.')
             } else if (!measureTable.isValid()) {
@@ -429,6 +453,8 @@ export function runDiscovery(runStartedAt?: string, licensesOnly = false, appsOn
     let clearedLicensed = 0
     let failedLicensedClears = 0
     while (invalidLicensed.next()) {
+        // Hand-made capabilities (no source ID) are not discovery's to change: an admin may mark them licensed.
+        if (!str(invalidLicensed, 'source_id')) continue
         if (str(invalidLicensed, 'source') === 'subscription' &&
             str(invalidLicensed, 'not_found') !== '1' &&
             str(invalidLicensed, 'not_found') !== 'true' &&
