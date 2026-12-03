@@ -18,7 +18,7 @@ Record({
 List({
     table: 'x_enno_pivot_result',
     view: default_view,
-    columns: ['capability', 'score', 'utilization', 'measurement_status', 'actual_value', 'target_value'],
+    columns: ['capability', 'score', 'weight', 'utilization', 'measurement_status', 'actual_value', 'target_value'],
 })
 
 // PIV-005.04 – Outcome Results related list on the Assessment form
