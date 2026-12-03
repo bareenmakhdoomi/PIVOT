@@ -137,7 +137,7 @@ export const s7ScoringRun = Test({
     var nm = check('PIV-044.05', 'no measure table', null, 500, null, 'not_measured');
     if (nm) assertEqual({ name: 'PIV-044.05 no measure table: reason', shouldbe: 'No measure table configured', value: nm.getValue('reason') });
     var mt = check('PIV-044.05', 'missing table', null, 500, null, 'not_measured');
-    if (mt) assertEqual({ name: 'PIV-044.05 missing table: reason names the table', shouldbe: 'Measure table u_s7_missing does not exist on this instance', value: mt.getValue('reason') });
+    if (mt) assertEqual({ name: 'PIV-044.05 missing table: reason identifies missing table', shouldbe: 'Measure table not found', value: mt.getValue('reason') });
 
     var a = new GlideRecord('x_enno_pivot_assessment');
     a.get(run.sysId);
