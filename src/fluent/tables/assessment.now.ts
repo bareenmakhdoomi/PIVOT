@@ -19,7 +19,7 @@ export const x_enno_pivot_assessment = Table({
             label: 'Trigger', default: 'weekly',
             choices: { weekly: { label: 'Weekly schedule', sequence: 10 }, run_now: { label: 'Run Now', sequence: 20 } },
         }),
-        overall_score: DecimalColumn({ label: 'Overall score', hint: 'Weighted average of capability scores. Not Measured capabilities are excluded'
+        overall_score: DecimalColumn({ label: 'Overall score', hint: 'Weighted average of capability scores. Not Measured capabilities are excluded',
             scale: 0,
         }),
         run_by: ReferenceColumn({ label: 'Run by', referenceTable: 'sys_user', default: 'javascript:gs.getUserID()' }),
