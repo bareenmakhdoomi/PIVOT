@@ -36,7 +36,7 @@ const prop = (name: string) => gs.getProperty(SCOPE + '.' + name, PROPERTIES[nam
 const now = () => new GlideDateTime().getNumericValue()
 
 export type RunSummary = { ok: boolean; number: string; sysId: string; overallScore: number | null; message: string }
-export type RunOptions = { failAt?: string; capabilityIds?: string[] } // tests only
+export type RunOptions = { failAt?: string; capabilityIds?: string[]; testFailMeasureCapabilityId?: string } // tests only
 export const STEPS = ['discover', 'measure', 'score', 'outcomes', 'gaps', 'priority', 'roadmap', 'notify']
 export const EVENT_RUN = SCOPE + '.run_assessment'
 export const EVENT_COMPLETE = SCOPE + '.run_complete'
@@ -214,6 +214,7 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
                 add,
                 startMs,
                 limitMinutes,
+                capabilityIds: o0.capabilityIds,
                 testFailCapabilityId: o0.testFailMeasureCapabilityId,
             })
             inactive = measured.inactive
