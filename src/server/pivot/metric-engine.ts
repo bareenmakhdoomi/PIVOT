@@ -65,7 +65,6 @@ type ResultValues = {
     actual: number | null
     target: number | null
     score: number | null
-    utilization: number | null
     overAllocated: boolean
     status: string
     reason: string
@@ -79,6 +78,13 @@ type ResultValues = {
 }
 
 function _writeResult(assessmentId: string, values: ResultValues): void {
+    const purchased = values.entitled
+    const allocated = values.allocated !== null && values.allocated !== undefined && isFinite(values.allocated) && values.allocated > 0
+        ? values.allocated
+        : 0
+    const utilization = purchased !== null && purchased !== undefined && isFinite(purchased) && purchased > 0
+        ? Math.round((allocated / purchased) * 100)
+        : 0
     const result = new GlideRecord(T.result)
     result.addQuery('assessment', assessmentId)
     result.addQuery('capability', values.capability)
@@ -94,7 +100,7 @@ function _writeResult(assessmentId: string, values: ResultValues): void {
     result.setValue('actual_value', values.actual === null ? '' : values.actual)
     result.setValue('target_value', values.target === null ? '' : values.target)
     result.setValue('score', values.score === null ? '' : values.score)
-    result.setValue('utilization', values.utilization === null ? '' : values.utilization)
+    result.setValue('utilization', utilization)
     result.setValue('over_allocated', values.overAllocated)
     result.setValue('measurement_status', values.status)
     result.setValue('reason', values.reason)
@@ -151,7 +157,6 @@ function _measure(assessmentId: string, c: any, options: CapabilityOptions): { l
         actual,
         target: cap.target,
         score: sc.score,
-        utilization: util.utilization,
         overAllocated: util.overAllocated,
         status: sc.status,
         reason: sc.reason,
@@ -222,7 +227,6 @@ export function run(assessmentId: string, options?: MeasureOptions): MeasureSumm
                 actual: null,
                 target: cap.target,
                 score: sc.score,
-                utilization: util.utilization,
                 overAllocated: util.overAllocated,
                 status: sc.status,
                 reason: sc.reason,
