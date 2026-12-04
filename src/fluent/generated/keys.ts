@@ -975,6 +975,14 @@ declare global {
                         table: 'sys_atf_step'
                         id: '0fd42e31674a44078a15883326e4a96d'
                     }
+                    'atf-stry0015351-scoring-unit-rules': {
+                        table: 'sys_atf_test'
+                        id: 'fd6cefe4d23546ab83265c460b39ee06'
+                    }
+                    'atf-stry0015351-scoring-unit-rules-check': {
+                        table: 'sys_atf_step'
+                        id: '623b0746fe59423c97438194ebfca793'
+                    }
                     'atf-stry0015355-overall-score-help': {
                         table: 'sys_atf_test'
                         id: 'f4e5cb51c3004bcea589c16b773bce3a'
@@ -4438,6 +4446,14 @@ declare global {
                         id: '2c26c94d923b47979acb9f19c3332a40'
                         key: {
                             document_key: '686ee3f1c0b644638f56ffa0a0d80e76'
+                            variable: '42f2564b73031300440211d8faf6a777'
+                        }
+                    },
+                    {
+                        table: 'sys_variable_value'
+                        id: '2c29563de4e44ab7b9bf5f3017109c37'
+                        key: {
+                            document_key: '623b0746fe59423c97438194ebfca793'
                             variable: '42f2564b73031300440211d8faf6a777'
                         }
                     },
@@ -14559,6 +14575,15 @@ declare global {
                     },
                     {
                         table: 'sys_element_mapping'
+                        id: 'd1a5ced9bd554cfea6e71a0c74429dc4'
+                        key: {
+                            id: '623b0746fe59423c97438194ebfca793'
+                            table: 'var__m_atf_input_variable_41de4a935332120028bc29cac2dc349a'
+                            field: 'script'
+                        }
+                    },
+                    {
+                        table: 'sys_element_mapping'
                         id: 'd1b267ff9f6f411fad9cb45540807c90'
                         key: {
                             id: 'af747b2fd0ab4c429fa718e3aaf1ac7f'
@@ -16184,6 +16209,14 @@ declare global {
                         key: {
                             document_key: '6261c987437e4659b65596324b06c9bd'
                             variable: '42f2564b73031300440211d8faf6a777'
+                        }
+                    },
+                    {
+                        table: 'sys_variable_value'
+                        id: 'ef2449b3d5d742b180ec8d0a3beaf18b'
+                        key: {
+                            document_key: '623b0746fe59423c97438194ebfca793'
+                            variable: '989d9e235324220002c6435723dc3484'
                         }
                     },
                     {
