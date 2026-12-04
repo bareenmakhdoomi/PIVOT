@@ -919,6 +919,14 @@ declare global {
                         table: 'sys_atf_step'
                         id: 'f578325ab57e436985380f67321f3b4a'
                     }
+                    'atf-stry0015342-active-capabilities-only': {
+                        table: 'sys_atf_test'
+                        id: '8fb8cd5b7c834a25a493a595469c5726'
+                    }
+                    'atf-stry0015342-active-capabilities-only-check': {
+                        table: 'sys_atf_step'
+                        id: 'c7b09df82ed24d08862df0ca230f25a7'
+                    }
                     'atf-stry0015350-score-formula-help': {
                         table: 'sys_atf_test'
                         id: '6f8fe08123df4c3b86a2f873051613e4'
@@ -4527,6 +4535,14 @@ declare global {
                         id: '2e397033faff48dc82fdec2cadc65cf2'
                         key: {
                             document_key: '77c02654e664449ca166b31306f38509'
+                            variable: '42f2564b73031300440211d8faf6a777'
+                        }
+                    },
+                    {
+                        table: 'sys_variable_value'
+                        id: '2e514b6c5f144a1fbbbace7c70b96e63'
+                        key: {
+                            document_key: 'c7b09df82ed24d08862df0ca230f25a7'
                             variable: '42f2564b73031300440211d8faf6a777'
                         }
                     },
@@ -11394,6 +11410,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_element_mapping'
+                        id: 'a02db1d8d9f6427db18a086de41952cb'
+                        key: {
+                            id: 'c7b09df82ed24d08862df0ca230f25a7'
+                            table: 'var__m_atf_input_variable_41de4a935332120028bc29cac2dc349a'
+                            field: 'script'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: 'a052794198f44742817a34658d71890a'
                         key: {
@@ -15004,6 +15029,14 @@ declare global {
                             }
                             element: 'improvement_pct'
                             position: '8'
+                        }
+                    },
+                    {
+                        table: 'sys_variable_value'
+                        id: 'dbfb0151c9f4427b96025ee604e38c39'
+                        key: {
+                            document_key: 'c7b09df82ed24d08862df0ca230f25a7'
+                            variable: '989d9e235324220002c6435723dc3484'
                         }
                     },
                     {

@@ -141,6 +141,7 @@ export function run(assessmentId: string, options?: MeasureOptions): MeasureSumm
     let inactive = 0, slow = 0, limitHit = false, results = 0
     const inact = new GlideAggregate(T.capability)
     inact.addQuery('active', '=', false)
+    if (opts.capabilityIds) inact.addQuery('sys_id', 'IN', opts.capabilityIds.join(','))
     ;(inact as any).addAggregate('COUNT')
     inact.query()
     if (inact.next()) inactive = Number((inact as any).getAggregate('COUNT')) || 0

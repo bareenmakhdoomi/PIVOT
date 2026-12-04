@@ -36,7 +36,7 @@ const prop = (name: string) => gs.getProperty(SCOPE + '.' + name, PROPERTIES[nam
 const now = () => new GlideDateTime().getNumericValue()
 
 export type RunSummary = { ok: boolean; number: string; sysId: string; overallScore: number | null; message: string }
-export type RunOptions = { failAt?: string } // tests only: make the named step throw (PIV-034.07)
+export type RunOptions = { failAt?: string; capabilityIds?: string[] } // tests only
 export const STEPS = ['discover', 'measure', 'score', 'outcomes', 'gaps', 'priority', 'roadmap', 'notify']
 export const EVENT_RUN = SCOPE + '.run_assessment'
 export const EVENT_COMPLETE = SCOPE + '.run_complete'
@@ -76,6 +76,13 @@ export type MeasureOptions = {
     capabilityIds?: string[]
 }
 export type MeasureSummary = { count: number; unit: string; detail: string; inactive: number; slow: number }
+
+export function setMeasurementSummary(assessment: any, scored: number, notMeasured: number, inactive: number, slow: number) {
+    assessment.setValue('scored_count', scored)
+    assessment.setValue('not_measured_count', notMeasured)
+    assessment.setValue('inactive_count', inactive)
+    assessment.setValue('slow_count', slow)
+}
 
 /** Backward-compatible assessment helper; measurement implementation lives in PivotMetricEngine. */
 export function _measure(assessmentId: string, options?: MeasureOptions): MeasureSummary {
@@ -202,7 +209,7 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
         // ---- [3] measure (usage and licence utilization) – one Result per active capability
         let inactive = 0, slow = 0
         step(3, 'measure', () => {
-            const measured = _measure(sysId, { add, startMs, limitMinutes })
+            const measured = _measure(sysId, { add, startMs, limitMinutes, capabilityIds: o0.capabilityIds })
             inactive = measured.inactive
             slow = measured.slow
             return measured
@@ -224,10 +231,7 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
             pvs = overallScore(scores)
             add('info', 4, pvs === null ? 'Platform Value Score stays empty (Not Measured): no capability could be scored.' : 'Platform Value Score ' + pvs + ' (weighted average of ' + measured + ' scored capabilities; Not Measured are left out).')
             a.setValue('overall_score', pvs === null ? '' : pvs)
-            a.setValue('scored_count', measured)
-            a.setValue('not_measured_count', notMeasured)
-            a.setValue('inactive_count', inactive)
-            a.setValue('slow_count', slow)
+            setMeasurementSummary(a, measured, notMeasured, inactive, slow)
             return { count: measured, unit: 'capabilities scored', detail: notMeasured + ' Not Measured' }
         })
 
