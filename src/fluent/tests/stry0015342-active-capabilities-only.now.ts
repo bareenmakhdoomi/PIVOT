@@ -110,7 +110,8 @@ Test({
         var inactiveFirstResult = findResult(firstAssessmentId, initiallyInactiveId);
         assertEqual({ name: 'first run creates a Result for the active Capability', shouldbe: true, value: !!firstResult });
         assertEqual({ name: 'active Not Measured Capability still gets a Result', shouldbe: true, value: !!notMeasuredResult });
-        assertEqual({ name: 'active Not Measured Result has no score', shouldbe: '', value: notMeasuredResult ? notMeasuredResult.getValue('score') : 'missing' });
+        var notMeasuredScore = notMeasuredResult ? notMeasuredResult.getValue('score') : 'missing';
+        assertEqual({ name: 'active Not Measured Result has no score', shouldbe: true, value: !!notMeasuredResult && (notMeasuredScore === null || notMeasuredScore === '') });
         assertEqual({ name: 'first run creates no Result for the inactive Capability', shouldbe: false, value: !!inactiveFirstResult });
         if (!firstResult) return false;
 

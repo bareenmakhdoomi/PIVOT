@@ -951,14 +951,6 @@ declare global {
                         table: 'sys_atf_step'
                         id: 'af747b2fd0ab4c429fa718e3aaf1ac7f'
                     }
-                    'atf-stry0015342-active-capabilities-only': {
-                        table: 'sys_atf_test'
-                        id: '8fb8cd5b7c834a25a493a595469c5726'
-                    }
-                    'atf-stry0015342-active-capabilities-only-check': {
-                        table: 'sys_atf_step'
-                        id: 'c7b09df82ed24d08862df0ca230f25a7'
-                    }
                     'atf-stry0015350-score-formula-help': {
                         table: 'sys_atf_test'
                         id: '6f8fe08123df4c3b86a2f873051613e4'
