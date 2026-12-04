@@ -82,9 +82,7 @@ function _writeResult(assessmentId: string, values: ResultValues): void {
     const allocated = values.allocated !== null && values.allocated !== undefined && isFinite(values.allocated) && values.allocated > 0
         ? values.allocated
         : 0
-    const utilization = purchased !== null && purchased !== undefined && isFinite(purchased) && purchased > 0
-        ? Math.round((allocated / purchased) * 100)
-        : 0
+    const utilization = utilizationOf(purchased, allocated).utilization
     const result = new GlideRecord(T.result)
     result.addQuery('assessment', assessmentId)
     result.addQuery('capability', values.capability)
@@ -100,7 +98,7 @@ function _writeResult(assessmentId: string, values: ResultValues): void {
     result.setValue('actual_value', values.actual === null ? '' : values.actual)
     result.setValue('target_value', values.target === null ? '' : values.target)
     result.setValue('score', values.score === null ? '' : values.score)
-    result.setValue('utilization', utilization)
+    result.setValue('utilization', utilization === null ? '' : utilization)
     result.setValue('over_allocated', values.overAllocated)
     result.setValue('measurement_status', values.status)
     result.setValue('reason', values.reason)

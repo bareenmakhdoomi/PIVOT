@@ -967,6 +967,14 @@ declare global {
                         table: 'sys_atf_step'
                         id: '0d1ec79a7d73411aa408c1910b437bd1'
                     }
+                    'atf-stry0015358-empty-utilization-without-purchased': {
+                        table: 'sys_atf_test'
+                        id: '40f57db0ca1242f9967bb1cd7f74c370'
+                    }
+                    'atf-stry0015358-empty-utilization-without-purchased-check': {
+                        table: 'sys_atf_step'
+                        id: '46ef5739087841a1983a5f714eb1a687'
+                    }
                     'atf-suite-pivot-full-run': {
                         table: 'sys_atf_test_suite'
                         id: 'f57f431d57c142d1a84af623b24d6ae3'
@@ -2729,6 +2737,14 @@ declare global {
                             id: '686ee3f1c0b644638f56ffa0a0d80e76'
                             table: 'var__m_atf_input_variable_41de4a935332120028bc29cac2dc349a'
                             field: 'script'
+                        }
+                    },
+                    {
+                        table: 'sys_variable_value'
+                        id: '12c96bb0e2a54a219d3ea0bbb40d1c29'
+                        key: {
+                            document_key: '46ef5739087841a1983a5f714eb1a687'
+                            variable: '989d9e235324220002c6435723dc3484'
                         }
                     },
                     {
@@ -4567,6 +4583,14 @@ declare global {
                         id: '2e514b6c5f144a1fbbbace7c70b96e63'
                         key: {
                             document_key: 'c7b09df82ed24d08862df0ca230f25a7'
+                            variable: '42f2564b73031300440211d8faf6a777'
+                        }
+                    },
+                    {
+                        table: 'sys_variable_value'
+                        id: '2e585e4a23544d1b87adc376438347a2'
+                        key: {
+                            document_key: '46ef5739087841a1983a5f714eb1a687'
                             variable: '42f2564b73031300440211d8faf6a777'
                         }
                     },
@@ -14951,6 +14975,15 @@ declare global {
                         key: {
                             name: 'x_enno_pivot_security_test_log'
                             element: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_element_mapping'
+                        id: 'd99d9fe0c3bc4848b392b5b8f09c9a1c'
+                        key: {
+                            id: '46ef5739087841a1983a5f714eb1a687'
+                            table: 'var__m_atf_input_variable_41de4a935332120028bc29cac2dc349a'
+                            field: 'script'
                         }
                     },
                     {
