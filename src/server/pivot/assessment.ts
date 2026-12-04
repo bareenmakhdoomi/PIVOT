@@ -74,6 +74,7 @@ export type MeasureOptions = {
     startMs?: number
     limitMinutes?: number
     capabilityIds?: string[]
+    testFailCapabilityId?: string
 }
 export type MeasureSummary = { count: number; unit: string; detail: string; inactive: number; slow: number }
 
@@ -209,7 +210,12 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
         // ---- [3] measure (usage and licence utilization) – one Result per active capability
         let inactive = 0, slow = 0
         step(3, 'measure', () => {
-            const measured = _measure(sysId, { add, startMs, limitMinutes, capabilityIds: o0.capabilityIds })
+            const measured = _measure(sysId, {
+                add,
+                startMs,
+                limitMinutes,
+                testFailCapabilityId: o0.testFailMeasureCapabilityId,
+            })
             inactive = measured.inactive
             slow = measured.slow
             return measured

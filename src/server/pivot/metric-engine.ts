@@ -23,9 +23,9 @@ const prop = (name: string) => gs.getProperty(SCOPE + '.' + name, PROPERTIES[nam
 const now = () => new GlideDateTime().getNumericValue()
 
 /** Value of a GlideAggregate over table + encoded query + date window. Returns { value } or { reason }. */
-function aggregate(table: string, filter: string, dateField: string, daysBack: number): { value?: number; reason?: string } {
+function aggregate(table: string, filter: string, dateField: string, daysBack: number): { value?: number; reason?: string; detail?: string } {
     const probe = new GlideRecord(table)
-    if (!probe.isValid()) return { reason: 'Measure table ' + table + ' does not exist on this instance' }
+    if (!probe.isValid()) return { reason: 'Measure table not found', detail: 'Measure table ' + table + ' does not exist on this instance' }
     if (filter && !probe.isEncodedQueryValid(filter)) return { reason: 'Filter is not valid for ' + table }
     if (dateField && !probe.isValidField(dateField)) return { reason: 'Date field ' + dateField + ' not found on ' + table }
     const ga = new GlideAggregate(table)
@@ -48,6 +48,7 @@ export type MeasureOptions = {
     startMs?: number
     limitMinutes?: number
     capabilityIds?: string[]
+    testFailCapabilityId?: string // Test-only failure injection; the Script Include does not expose it.
 }
 export type MeasureSummary = { count: number; unit: string; detail: string; inactive: number; slow: number }
 type CapabilityOptions = {
@@ -56,6 +57,57 @@ type CapabilityOptions = {
     defaultDays: number
     slowSeconds: number
     timingLog: boolean
+}
+type ResultValues = {
+    capability: string
+    licensed: boolean
+    installed: boolean
+    actual: number | null
+    target: number | null
+    score: number | null
+    utilization: number | null
+    overAllocated: boolean
+    status: string
+    reason: string
+    measureTable: string
+    filter: string
+    daysBack: number
+    weight: number
+    entitled: number | null
+    allocated: number | null
+    durationMs: number
+}
+
+function _writeResult(assessmentId: string, values: ResultValues): void {
+    const result = new GlideRecord(T.result)
+    result.addQuery('assessment', assessmentId)
+    result.addQuery('capability', values.capability)
+    result.setLimit(1)
+    result.query()
+    const exists = result.next()
+    if (!exists) result.initialize()
+
+    result.setValue('assessment', assessmentId)
+    result.setValue('capability', values.capability)
+    result.setValue('licensed', values.licensed)
+    result.setValue('installed', values.installed)
+    result.setValue('actual_value', values.actual === null ? '' : values.actual)
+    result.setValue('target_value', values.target === null ? '' : values.target)
+    result.setValue('score', values.score === null ? '' : values.score)
+    result.setValue('utilization', values.utilization === null ? '' : values.utilization)
+    result.setValue('over_allocated', values.overAllocated)
+    result.setValue('measurement_status', values.status)
+    result.setValue('reason', values.reason)
+    result.setValue('measure_table', values.measureTable)
+    result.setValue('filter_used', values.filter.slice(0, 1000))
+    result.setValue('days_back', values.daysBack)
+    result.setValue('weight', values.weight)
+    result.setValue('entitled_count', values.entitled === null ? '' : values.entitled)
+    result.setValue('allocated_count', values.allocated === null ? '' : values.allocated)
+    result.setValue('duration_ms', values.durationMs)
+
+    const savedId = exists ? result.update() : result.insert()
+    if (!savedId) throw new Error('PivotMetricEngine: unable to save Result for capability ' + values.capability)
 }
 
 function _measure(assessmentId: string, c: any, options: CapabilityOptions): { limitHit: boolean; slow: boolean } {
@@ -77,7 +129,7 @@ function _measure(assessmentId: string, c: any, options: CapabilityOptions): { l
             const r = aggregate(table, filter, dateField, days)
             if (r.reason) {
                 reason = r.reason
-                options.add('warn', 3, 'Not measured: ' + str(c, 'name') + ' – ' + reason + '.')
+                options.add('warn', 3, 'Not measured: ' + str(c, 'name') + ' – ' + (r.detail || reason) + '.')
             } else actual = r.value === undefined ? null : r.value
         }
     } catch (ex) {
@@ -92,27 +144,25 @@ function _measure(assessmentId: string, c: any, options: CapabilityOptions): { l
         options.add('warn', 3, 'Slow capability: ' + str(c, 'name') + ' took ' + Math.round(ms / 1000) + ' s (' + table + ').')
     } else if (options.timingLog && actual !== null) options.add('info', 3, 'Timing: ' + str(c, 'name') + ' – ' + ms + ' ms (' + table + ').')
 
-    const r = new GlideRecord(T.result)
-    r.initialize()
-    r.setValue('assessment', assessmentId)
-    r.setValue('capability', c.getUniqueValue())
-    r.setValue('licensed', cap.licensed)
-    r.setValue('installed', cap.installed)
-    if (actual !== null) r.setValue('actual_value', actual)
-    if (cap.target !== null) r.setValue('target_value', cap.target)
-    if (sc.score !== null) r.setValue('score', sc.score)
-    if (util.utilization !== null) r.setValue('utilization', util.utilization)
-    r.setValue('over_allocated', util.overAllocated)
-    r.setValue('measurement_status', sc.status)
-    r.setValue('reason', sc.reason)
-    r.setValue('measure_table', table)
-    r.setValue('filter_used', filter.slice(0, 1000))
-    r.setValue('days_back', days)
-    r.setValue('weight', num(c, 'weight') === null ? 1 : num(c, 'weight'))
-    if (num(c, 'entitled_count') !== null) r.setValue('entitled_count', num(c, 'entitled_count'))
-    if (num(c, 'allocated_count') !== null) r.setValue('allocated_count', num(c, 'allocated_count'))
-    r.setValue('duration_ms', ms)
-    r.insert()
+    _writeResult(String(assessmentId), {
+        capability: String(c.getUniqueValue()),
+        licensed: cap.licensed,
+        installed: cap.installed,
+        actual,
+        target: cap.target,
+        score: sc.score,
+        utilization: util.utilization,
+        overAllocated: util.overAllocated,
+        status: sc.status,
+        reason: sc.reason,
+        measureTable: table,
+        filter,
+        daysBack: days,
+        weight: num(c, 'weight') === null ? 1 : Number(num(c, 'weight')),
+        entitled: num(c, 'entitled_count'),
+        allocated: num(c, 'allocated_count'),
+        durationMs: ms,
+    })
     return { limitHit, slow }
 }
 
@@ -152,9 +202,39 @@ export function run(assessmentId: string, options?: MeasureOptions): MeasureSumm
     capabilities.orderBy('name')
     capabilities.query()
     while (capabilities.next()) {
-        const measured = _measure(String(assessmentId), capabilities, settings)
-        if (measured.limitHit) limitHit = true
-        if (measured.slow) slow++
+        const capabilityId = String(capabilities.getUniqueValue())
+        try {
+            if (opts.testFailCapabilityId === capabilityId) throw new Error('Simulated measurement error')
+            const measured = _measure(String(assessmentId), capabilities, settings)
+            if (measured.limitHit) limitHit = true
+            if (measured.slow) slow++
+        } catch (ex) {
+            const name = str(capabilities, 'name')
+            add('error', 3, 'Measurement failed for ' + name + ': ' + ex)
+            const cap = { licensed: bool(capabilities, 'licensed'), installed: bool(capabilities, 'installed'), target: num(capabilities, 'target_value') }
+            const sc = scoreOf(cap, null, 'Measurement error')
+            const util = utilizationOf(num(capabilities, 'entitled_count'), num(capabilities, 'allocated_count'))
+            const configuredDays = num(capabilities, 'days_back')
+            _writeResult(String(assessmentId), {
+                capability: capabilityId,
+                licensed: cap.licensed,
+                installed: cap.installed,
+                actual: null,
+                target: cap.target,
+                score: sc.score,
+                utilization: util.utilization,
+                overAllocated: util.overAllocated,
+                status: sc.status,
+                reason: sc.reason,
+                measureTable: str(capabilities, 'measure_table'),
+                filter: str(capabilities, 'measure_filter'),
+                daysBack: configuredDays === null || configuredDays <= 0 ? settings.defaultDays : configuredDays,
+                weight: num(capabilities, 'weight') === null ? 1 : Number(num(capabilities, 'weight')),
+                entitled: num(capabilities, 'entitled_count'),
+                allocated: num(capabilities, 'allocated_count'),
+                durationMs: 0,
+            })
+        }
         results++
     }
     if (limitHit) add('warn', 3, 'Run time limit of ' + limitMinutes + ' min reached: the remaining capabilities are Not Measured.')

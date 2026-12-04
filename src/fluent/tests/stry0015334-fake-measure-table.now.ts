@@ -4,7 +4,7 @@ import { Test } from '@servicenow/sdk/core'
 Test({
     $id: Now.ID['atf-stry0015334-fake-measure-table'],
     name: 'PIVOT - Invalid measurement table reason is visible on the Result',
-    description: 'STRY0015334 / STRY0015335: verifies invalid measurement tables are Not Measured with a table-specific reason and grouped status counts.',
+    description: 'STRY0015334 / STRY0015335: verifies invalid measurement tables are Not Measured with the stable reason and table-specific assessment log details.',
     active: true,
     failOnServerError: true,
 }, (atf) => {
@@ -80,10 +80,10 @@ Test({
     var resultFound = result.next();
     assertEqual({ name: 'result exists for fake-table Capability', shouldbe: true, value: resultFound });
     if (!resultFound) return false;
-    var fakeTableReason = 'Measure table x_fake_table does not exist on this instance';
+    var fakeTableReason = 'Measure table not found';
     var notMeasured = result.getValue('measurement_status') === 'not_measured' &&
         result.getValue('reason') === fakeTableReason;
-    assertEqual({ name: 'fake-table result is Not Measured with a specific reason', shouldbe: true, value: notMeasured });
+    assertEqual({ name: 'fake-table result is Not Measured with the missing-table reason', shouldbe: true, value: notMeasured });
 
     var missingTableResult = new GlideRecord(RESULT);
     missingTableResult.addQuery('assessment', run.sysId);
@@ -93,10 +93,10 @@ Test({
     var missingTableFound = missingTableResult.next();
     assertEqual({ name: 'u_not_real result exists', shouldbe: true, value: missingTableFound });
     if (!missingTableFound) return false;
-    var exactReason = 'Measure table u_not_real does not exist on this instance';
+    var exactReason = 'Measure table not found';
     var uNotRealNotMeasured = missingTableResult.getValue('measurement_status') === 'not_measured' &&
         missingTableResult.getValue('reason') === exactReason;
-    assertEqual({ name: 'u_not_real result shows the exact Not Measured reason', shouldbe: true, value: uNotRealNotMeasured });
+    assertEqual({ name: 'u_not_real result shows the missing-table reason', shouldbe: true, value: uNotRealNotMeasured });
 
     var groupedResults = new GlideAggregate(RESULT);
     groupedResults.addQuery('assessment', run.sysId);
