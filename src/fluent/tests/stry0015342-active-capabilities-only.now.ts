@@ -92,20 +92,25 @@ Test({
         if (!logId) return false;
 
         var toDeactivateId = makeCapability('deactivate-between-runs', true, true);
+        var notMeasuredId = makeCapability('active-not-measured', true, false);
         var initiallyInactiveId = makeCapability('initially-inactive', false, false);
-        assertEqual({ name: 'active and inactive test Capabilities created', shouldbe: true, value: !!toDeactivateId && !!initiallyInactiveId });
-        if (!toDeactivateId || !initiallyInactiveId) return false;
+        assertEqual({ name: 'measured, Not Measured, and inactive test Capabilities created', shouldbe: true, value: !!toDeactivateId && !!notMeasuredId && !!initiallyInactiveId });
+        if (!toDeactivateId || !notMeasuredId || !initiallyInactiveId) return false;
 
-        var assessmentModule = require('x_enno_pivot/pivot/0.0.1/src/server/pivot/assessment.ts');
+        var assessmentModule = new x_enno_pivot.PivotAssessment();
         var firstAssessmentId = makeAssessment();
         assertEqual({ name: 'first Assessment created', shouldbe: true, value: !!firstAssessmentId });
         if (!firstAssessmentId) return false;
 
-        var firstRun = assessmentModule.run(firstAssessmentId, { capabilityIds: [toDeactivateId, initiallyInactiveId] });
+        var selectedCapabilityIds = [toDeactivateId, notMeasuredId, initiallyInactiveId];
+        var firstRun = assessmentModule.run(firstAssessmentId, { capabilityIds: selectedCapabilityIds });
         assertEqual({ name: 'first full Assessment run completes', shouldbe: true, value: firstRun.ok });
         var firstResult = findResult(firstAssessmentId, toDeactivateId);
+        var notMeasuredResult = findResult(firstAssessmentId, notMeasuredId);
         var inactiveFirstResult = findResult(firstAssessmentId, initiallyInactiveId);
         assertEqual({ name: 'first run creates a Result for the active Capability', shouldbe: true, value: !!firstResult });
+        assertEqual({ name: 'active Not Measured Capability still gets a Result', shouldbe: true, value: !!notMeasuredResult });
+        assertEqual({ name: 'active Not Measured Result has no score', shouldbe: '', value: notMeasuredResult ? notMeasuredResult.getValue('score') : 'missing' });
         assertEqual({ name: 'first run creates no Result for the inactive Capability', shouldbe: false, value: !!inactiveFirstResult });
         if (!firstResult) return false;
 
@@ -115,8 +120,10 @@ Test({
             status: firstResult.getValue('measurement_status'),
             weight: firstResult.getValue('weight')
         };
-        var measuredCount = original.score === '' ? 0 : 1;
-        var notMeasuredCount = measuredCount ? 0 : 1;
+        assertEqual({ name: 'measured fixture has expected actual value', shouldbe: '1', value: firstResult.getValue('actual_value') });
+        assertEqual({ name: 'measured fixture has expected score', shouldbe: '100', value: firstResult.getValue('score') });
+        var measuredCount = 2;
+        var notMeasuredCount = 1;
         var firstAssessment = new GlideRecord(ASM);
         firstAssessment.get(firstAssessmentId);
         var firstStatus = firstAssessment.getValue('status');
@@ -133,10 +140,14 @@ Test({
         var secondAssessmentId = makeAssessment();
         assertEqual({ name: 'second Assessment created', shouldbe: true, value: !!secondAssessmentId });
         if (!secondAssessmentId) return false;
-        var secondRun = assessmentModule.run(secondAssessmentId, { capabilityIds: [toDeactivateId, initiallyInactiveId] });
+        var secondRun = assessmentModule.run(secondAssessmentId, { capabilityIds: selectedCapabilityIds });
         assertEqual({ name: 'second full Assessment run completes', shouldbe: true, value: secondRun.ok });
         var secondResult = findResult(secondAssessmentId, toDeactivateId);
+        var secondNotMeasuredResult = findResult(secondAssessmentId, notMeasuredId);
+        var secondInitiallyInactiveResult = findResult(secondAssessmentId, initiallyInactiveId);
         assertEqual({ name: 'next run does not create a Result for newly inactive Capability', shouldbe: false, value: !!secondResult });
+        assertEqual({ name: 'still-active Not Measured Capability gets a second-run Result', shouldbe: true, value: !!secondNotMeasuredResult });
+        assertEqual({ name: 'initially inactive Capability still gets no Result', shouldbe: false, value: !!secondInitiallyInactiveResult });
 
         var historical = findResult(firstAssessmentId, toDeactivateId);
         assertEqual({ name: 'earlier Result remains present after deactivation', shouldbe: true, value: !!historical });
@@ -151,12 +162,13 @@ Test({
         secondAssessment.get(secondAssessmentId);
         var secondStatus = secondAssessment.getValue('status');
         assertEqual({ name: 'second Assessment completed', shouldbe: true, value: secondStatus === 'complete' || secondStatus === 'complete_with_warnings' });
-        assertEqual({ name: 'second Assessment stores zero measured fixture count', shouldbe: 0, value: Number(secondAssessment.getValue('scored_count')) });
+        assertEqual({ name: 'second Assessment counts active Not Measured capability as measured', shouldbe: 1, value: Number(secondAssessment.getValue('scored_count')) });
+        assertEqual({ name: 'second Assessment stores one Not Measured result', shouldbe: 1, value: Number(secondAssessment.getValue('not_measured_count')) });
         assertEqual({ name: 'second Assessment stores skipped inactive count', shouldbe: 2, value: Number(secondAssessment.getValue('inactive_count')) });
 
         stepResult.setOutputMessage('Active-only measurement, inactive summary counts, and prior Result snapshot preservation passed.');
         return firstRun.ok && secondRun.ok &&
-            !!historical && !secondResult;
+            !!historical && !secondResult && !secondInitiallyInactiveResult && !!secondNotMeasuredResult;
     } finally {
         var results = new GlideRecord(RESULT);
         if (assessmentIds.length) {

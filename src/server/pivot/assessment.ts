@@ -36,7 +36,7 @@ const prop = (name: string) => gs.getProperty(SCOPE + '.' + name, PROPERTIES[nam
 const now = () => new GlideDateTime().getNumericValue()
 
 export type RunSummary = { ok: boolean; number: string; sysId: string; overallScore: number | null; message: string }
-export type RunOptions = { failAt?: string; capabilityIds?: string[] } // tests only
+export type RunOptions = { failAt?: string; capabilityIds?: string[]; testFailMeasureCapabilityId?: string } // tests only
 export const STEPS = ['discover', 'measure', 'score', 'outcomes', 'gaps', 'priority', 'roadmap', 'notify']
 export const EVENT_RUN = SCOPE + '.run_assessment'
 export const EVENT_COMPLETE = SCOPE + '.run_complete'
@@ -78,8 +78,8 @@ export type MeasureOptions = {
 }
 export type MeasureSummary = { count: number; unit: string; detail: string; inactive: number; slow: number }
 
-export function setMeasurementSummary(assessment: any, scored: number, notMeasured: number, inactive: number, slow: number) {
-    assessment.setValue('scored_count', scored)
+export function setMeasurementSummary(assessment: any, measured: number, notMeasured: number, inactive: number, slow: number) {
+    assessment.setValue('scored_count', measured)
     assessment.setValue('not_measured_count', notMeasured)
     assessment.setValue('inactive_count', inactive)
     assessment.setValue('slow_count', slow)
@@ -214,6 +214,7 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
                 add,
                 startMs,
                 limitMinutes,
+                capabilityIds: o0.capabilityIds,
                 testFailCapabilityId: o0.testFailMeasureCapabilityId,
             })
             inactive = measured.inactive
@@ -227,6 +228,7 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
             const scores: { score: number | null; weight: number | null }[] = []
             const r = new GlideRecord(T.result)
             r.addQuery('assessment', sysId)
+            if (o0.capabilityIds) r.addQuery('capability', 'IN', o0.capabilityIds.join(','))
             r.query()
             while (r.next()) {
                 const sc = num(r, 'score')
@@ -237,7 +239,8 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
             pvs = overallScore(scores)
             add('info', 4, pvs === null ? 'Platform Value Score stays empty (Not Measured): no capability could be scored.' : 'Platform Value Score ' + pvs + ' (weighted average of ' + measured + ' scored capabilities; Not Measured are left out).')
             a.setValue('overall_score', pvs === null ? '' : pvs)
-            setMeasurementSummary(a, measured, notMeasured, inactive, slow)
+            const measuredCapabilities = measured + notMeasured
+            setMeasurementSummary(a, measuredCapabilities, notMeasured, inactive, slow)
             return { count: measured, unit: 'capabilities scored', detail: notMeasured + ' Not Measured' }
         })
 

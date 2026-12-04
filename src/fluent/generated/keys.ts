@@ -919,14 +919,6 @@ declare global {
                         table: 'sys_atf_step'
                         id: 'f578325ab57e436985380f67321f3b4a'
                     }
-                    'atf-stry0015342-active-capabilities-only': {
-                        table: 'sys_atf_test'
-                        id: '8fb8cd5b7c834a25a493a595469c5726'
-                    }
-                    'atf-stry0015342-active-capabilities-only-check': {
-                        table: 'sys_atf_step'
-                        id: 'c7b09df82ed24d08862df0ca230f25a7'
-                    }
                     'atf-stry0015339-one-result-per-capability': {
                         table: 'sys_atf_test'
                         id: '49016c968e3146638be1e830fd85cd70'
@@ -942,6 +934,14 @@ declare global {
                     'atf-stry0015341-measurement-errors-check': {
                         table: 'sys_atf_step'
                         id: '34e623d0f39049aebcb27286106e9c9c'
+                    }
+                    'atf-stry0015342-active-capabilities-only': {
+                        table: 'sys_atf_test'
+                        id: '8fb8cd5b7c834a25a493a595469c5726'
+                    }
+                    'atf-stry0015342-active-capabilities-only-check': {
+                        table: 'sys_atf_step'
+                        id: 'c7b09df82ed24d08862df0ca230f25a7'
                     }
                     'atf-stry0015350-score-formula-help': {
                         table: 'sys_atf_test'
