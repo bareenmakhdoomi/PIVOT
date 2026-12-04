@@ -61,8 +61,9 @@ Test({
         assertEqual({ name: label + ' does not save weight', shouldbe: beforeWeight, value: after.getValue('weight') });
     };
     reject('unknown measure table', { measure_table: 'incdent' }, 'measure_table', 'Table incdent does not exist on this instance');
-    reject('days back zero', { days_back: '0' }, 'days_back', 'Enter 1 to 365 days.');
-    reject('days back above maximum', { days_back: '400' }, 'days_back', 'Enter 1 to 365 days.');
+    reject('days back zero', { days_back: '0' }, 'days_back', 'Lookback days must be at least 1');
+    reject('days back negative', { days_back: '-5' }, 'days_back', 'Lookback days must be at least 1');
+    reject('days back above maximum', { days_back: '400' }, 'days_back', 'Enter 1 to 365 whole days.');
     reject('weight above maximum', { weight: '9' }, 'weight', 'Enter a weight from 1 to 5.');
     reject('zero target', { target: '0' }, 'target', 'Enter a number above 0, or leave empty for Not Measured.');
     reject('text target', { target: 'not-a-number' }, 'target', 'Enter a number above 0, or leave empty for Not Measured.');
