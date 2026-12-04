@@ -959,6 +959,14 @@ declare global {
                         table: 'sys_atf_step'
                         id: '311d028c547743439115671f30ef2906'
                     }
+                    'atf-stry0015348-not-measured-missing-data': {
+                        table: 'sys_atf_test'
+                        id: 'f571f3f1b5d84d08a12d056e24dad512'
+                    }
+                    'atf-stry0015348-not-measured-missing-data-check': {
+                        table: 'sys_atf_step'
+                        id: '218651b34ed541c490a64e8f38b01d6c'
+                    }
                     'atf-stry0015350-score-formula-help': {
                         table: 'sys_atf_test'
                         id: '6f8fe08123df4c3b86a2f873051613e4'
@@ -5804,6 +5812,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_variable_value'
+                        id: '41f3ff9f02944c409ea0d0ba4f7e97f4'
+                        key: {
+                            document_key: '218651b34ed541c490a64e8f38b01d6c'
+                            variable: '42f2564b73031300440211d8faf6a777'
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: '424ebfd941764e0ab182c9337a764afb'
                         key: {
@@ -9798,6 +9814,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_variable_value'
+                        id: '83dfb34409f44099b805f550b039cac6'
+                        key: {
+                            document_key: '218651b34ed541c490a64e8f38b01d6c'
+                            variable: '989d9e235324220002c6435723dc3484'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: '8454673867684e20b618cd197be9c0f9'
                         key: {
@@ -11013,6 +11037,15 @@ declare global {
                                 }
                             }
                             sys_domain: 'global'
+                        }
+                    },
+                    {
+                        table: 'sys_element_mapping'
+                        id: '98a7b6139f44460596f9b11b5c0a43b7'
+                        key: {
+                            id: '218651b34ed541c490a64e8f38b01d6c'
+                            table: 'var__m_atf_input_variable_41de4a935332120028bc29cac2dc349a'
+                            field: 'script'
                         }
                     },
                     {
