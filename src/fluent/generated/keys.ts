@@ -951,6 +951,14 @@ declare global {
                         table: 'sys_atf_step'
                         id: 'af747b2fd0ab4c429fa718e3aaf1ac7f'
                     }
+                    'atf-stry0015344-measurement-help': {
+                        table: 'sys_atf_test'
+                        id: 'dbfe507748d541aaaa5fd90f9e95ac7d'
+                    }
+                    'atf-stry0015344-measurement-help-check': {
+                        table: 'sys_atf_step'
+                        id: '311d028c547743439115671f30ef2906'
+                    }
                     'atf-stry0015350-score-formula-help': {
                         table: 'sys_atf_test'
                         id: '6f8fe08123df4c3b86a2f873051613e4'
@@ -4342,6 +4350,14 @@ declare global {
                     },
                     {
                         table: 'sys_variable_value'
+                        id: '2a88e1aabdd54940b91f63c0c1aee633'
+                        key: {
+                            document_key: '311d028c547743439115671f30ef2906'
+                            variable: '42f2564b73031300440211d8faf6a777'
+                        }
+                    },
+                    {
+                        table: 'sys_variable_value'
                         id: '2ad69ca42dbe49cf882b0decf0840cba'
                         key: {
                             document_key: '3535e491a402448c98395696f98baf67'
@@ -7506,6 +7522,15 @@ declare global {
                             }
                             element: 'entitled_count'
                             position: '9'
+                        }
+                    },
+                    {
+                        table: 'sys_element_mapping'
+                        id: '5d13ae7efca0479688cb47de9c5861f8'
+                        key: {
+                            id: '311d028c547743439115671f30ef2906'
+                            table: 'var__m_atf_input_variable_41de4a935332120028bc29cac2dc349a'
+                            field: 'script'
                         }
                     },
                     {
@@ -13841,6 +13866,14 @@ declare global {
                             }
                             element: 'inactive_count'
                             position: '4'
+                        }
+                    },
+                    {
+                        table: 'sys_variable_value'
+                        id: 'c7dd1b4d1fb84d989a333ad2c06402f0'
+                        key: {
+                            document_key: '311d028c547743439115671f30ef2906'
+                            variable: '989d9e235324220002c6435723dc3484'
                         }
                     },
                     {

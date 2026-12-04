@@ -94,7 +94,8 @@ export function validateCapability(f: { [k: string]: unknown }): Errors {
     if (!isBlank(f.date_field) && !TABLE_NAME.test(String(f.date_field))) e.date_field = 'Use a field name such as sys_created_on.'
     if (!isBlank(f.days_back)) {
         const d = Number(f.days_back)
-        if (!(d >= 1 && d <= 365 && isWhole(d))) e.days_back = 'Enter 1 to 365 days.'
+        if (d <= 0) e.days_back = 'Lookback days must be at least 1'
+        else if (!(d >= 1 && d <= 365 && isWhole(d))) e.days_back = 'Enter 1 to 365 whole days.'
     }
     if (!isBlank(f.target) && (!isFinite(Number(f.target)) || !(Number(f.target) > 0))) e.target = 'Enter a number above 0, or leave empty for Not Measured.'
     if (f.weight !== undefined) {
