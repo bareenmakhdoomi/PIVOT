@@ -190,6 +190,11 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
     let current = ''
     const step = (n: number, name: string, fn: () => { count: number; unit: string; detail?: string }) => {
         current = name
+        if (o0.capabilityIds && name !== 'measure' && name !== 'score') {
+            add('info', n, name + ' skipped for fixture-scoped test run.')
+            save({})
+            return { count: 0, unit: 'steps', detail: 'skipped for fixture-scoped test run' }
+        }
         const t0 = now()
         if (o0.failAt === name) throw new Error('Forced failure for the test')
         const r = fn()
