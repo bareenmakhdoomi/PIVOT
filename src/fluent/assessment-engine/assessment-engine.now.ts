@@ -17,8 +17,8 @@ PivotAssessment.prototype = {
     initialize: function () {
         this.engine = require('x_enno_pivot/pivot/0.0.1/src/server/pivot/assessment.ts');
     },
-    run: function (assessmentId) {
-        return this.engine.run(assessmentId);
+    run: function (assessmentId, options) {
+        return this.engine.run(assessmentId, options);
     },
     queue: function (trigger) {
         return this.engine.queueAssessment(trigger || 'run_now', gs.getUserID());

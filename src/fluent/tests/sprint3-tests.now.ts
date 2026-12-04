@@ -27,6 +27,7 @@ Test({
     assertEqual({ name: 'overall empty without scores', shouldbe: true, value: R.overallScore([{ score: null, weight: 1 }]) === null });
     assertEqual({ name: 'utilization 45%', shouldbe: 45, value: R.utilizationOf(100, 45).utilization });
     assertEqual({ name: 'utilization empty without purchased', shouldbe: true, value: R.utilizationOf(null, 5).utilization === null });
+    assertEqual({ name: 'utilization empty when purchased is zero', shouldbe: true, value: R.utilizationOf(0, 5).utilization === null });
     assertEqual({ name: 'utilization 120% not capped', shouldbe: 120, value: R.utilizationOf(100, 120).utilization });
     assertEqual({ name: 'over-allocated flag', shouldbe: true, value: R.utilizationOf(100, 120).overAllocated });
     stepResult.setOutputMessage('All scoring, overall score and utilization rules passed.');

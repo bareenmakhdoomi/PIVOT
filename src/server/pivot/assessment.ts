@@ -6,8 +6,9 @@
 // A step that throws stops the run: status Failed, the step name and error in the log, later steps do not run.
 // Every count is a GlideAggregate (never a row-by-row loop). Only PIVOT tables are written.
 import { gs, GlideRecord, GlideAggregate, GlideDateTime } from '@servicenow/glide'
-import { SCOPE, PROPERTIES, OPP_ACTIVE, scoreOf, utilizationOf, overallScore, outcomeStatus, periodDays, priorityOf, priorityReason, roadmapPhase } from './rules.ts'
+import { SCOPE, PROPERTIES, OPP_ACTIVE, overallScore, outcomeStatus, periodDays, priorityOf, priorityReason, roadmapPhase } from './rules.ts'
 import { runDiscovery, LogEntry } from './discovery.ts'
+import { run as runMetricEngine } from './metric-engine.ts'
 import { runGapRules } from './gaps.ts'
 import { generate as generateRoadmap } from './roadmap.ts'
 import { briefingForRun } from './ai.ts'
@@ -35,7 +36,7 @@ const prop = (name: string) => gs.getProperty(SCOPE + '.' + name, PROPERTIES[nam
 const now = () => new GlideDateTime().getNumericValue()
 
 export type RunSummary = { ok: boolean; number: string; sysId: string; overallScore: number | null; message: string }
-export type RunOptions = { failAt?: string } // tests only: make the named step throw (PIV-034.07)
+export type RunOptions = { failAt?: string; capabilityIds?: string[]; testFailMeasureCapabilityId?: string } // tests only
 export const STEPS = ['discover', 'measure', 'score', 'outcomes', 'gaps', 'priority', 'roadmap', 'notify']
 export const EVENT_RUN = SCOPE + '.run_assessment'
 export const EVENT_COMPLETE = SCOPE + '.run_complete'
@@ -73,117 +74,20 @@ export type MeasureOptions = {
     startMs?: number
     limitMinutes?: number
     capabilityIds?: string[]
+    testFailCapabilityId?: string
 }
 export type MeasureSummary = { count: number; unit: string; detail: string; inactive: number; slow: number }
 
-/** Measure active capabilities for one assessment. The optional capability list supports focused ATF verification. */
+export function setMeasurementSummary(assessment: any, measured: number, notMeasured: number, inactive: number, slow: number) {
+    assessment.setValue('scored_count', measured)
+    assessment.setValue('not_measured_count', notMeasured)
+    assessment.setValue('inactive_count', inactive)
+    assessment.setValue('slow_count', slow)
+}
+
+/** Backward-compatible assessment helper; measurement implementation lives in PivotMetricEngine. */
 export function _measure(assessmentId: string, options?: MeasureOptions): MeasureSummary {
-    const opts = options || {}
-    const assessment = new GlideRecord(T.assessment)
-    if (!assessmentId || !assessment.get(String(assessmentId))) throw new Error('Cannot measure: assessment not found (' + assessmentId + ').')
-
-    const entries: LogEntry[] = []
-    const add: (level: LogEntry['level'], step: number, message: string) => void =
-        opts.add || ((level, step, message) => entries.push({ ts: now(), level, step, message }))
-    const startMs = opts.startMs === undefined ? now() : opts.startMs
-    const limitMinutes = opts.limitMinutes === undefined ? Number(prop('max_run_minutes')) || 0 : opts.limitMinutes
-    const deadline = limitMinutes ? startMs + limitMinutes * 60000 : 0
-    const slowSeconds = Number(prop('slow_capability_seconds')) || 60
-    const timingLog = String(prop('timing_log')) === 'true'
-    const defaultDays = Number(prop('default_days_back')) || 90
-    let inactive = 0, slow = 0, limitHit = false, results = 0
-
-    const inact = new GlideAggregate(T.capability)
-    inact.addQuery('active', '=', false)
-    ;(inact as any).addAggregate('COUNT')
-    inact.query()
-    if (inact.next()) inactive = Number((inact as any).getAggregate('COUNT')) || 0
-    const c = new GlideRecord(T.capability)
-    c.addQuery('active', true)
-    if (opts.capabilityIds) c.addQuery('sys_id', 'IN', opts.capabilityIds.join(','))
-    c.orderBy('name')
-    c.query()
-    while (c.next()) {
-        const t0 = now()
-        const cap = { licensed: bool(c, 'licensed'), installed: bool(c, 'installed'), target: num(c, 'target_value') }
-        const table = str(c, 'measure_table'), filter = str(c, 'measure_filter'), dateField = str(c, 'date_field') || 'sys_created_on'
-        const configuredDays = num(c, 'days_back')
-        const usingDefaultDays = configuredDays === null || configuredDays <= 0
-        const days = usingDefaultDays ? defaultDays : configuredDays
-        let actual: number | null = null, reason = ''
-        try {
-            if (cap.licensed && !cap.installed) reason = ''
-            else if (deadline && now() > deadline) {
-                reason = 'Run time limit reached'
-                limitHit = true
-            } else if (!table) reason = 'No measure table configured'
-            else {
-                if (usingDefaultDays) add('info', 3, 'Using default look-back of ' + days + ' days from ' + SCOPE + '.default_days_back for ' + str(c, 'name') + '.')
-                const r = aggregate(table, filter, dateField, days, 'count', '')
-                if (r.reason) {
-                    reason = r.reason === 'Measure table not found'
-                        ? 'Measure table ' + table + ' does not exist on this instance'
-                        : r.reason
-                    add('warn', 3, 'Not measured: ' + str(c, 'name') + ' – ' + reason + '.')
-                } else actual = r.value === undefined ? null : r.value
-            }
-        } catch (ex) {
-            reason = 'Measurement error'
-            add('error', 3, 'Measurement failed for ' + str(c, 'name') + ': ' + ex)
-        }
-        const sc = scoreOf(cap, actual, reason || undefined)
-        const util = utilizationOf(num(c, 'entitled_count'), num(c, 'allocated_count'))
-        const ms = now() - t0
-        if (ms > slowSeconds * 1000) {
-            slow++
-            add('warn', 3, 'Slow capability: ' + str(c, 'name') + ' took ' + Math.round(ms / 1000) + ' s (' + table + ').')
-        } else if (timingLog && actual !== null) add('info', 3, 'Timing: ' + str(c, 'name') + ' – ' + ms + ' ms (' + table + ').')
-        const r = new GlideRecord(T.result)
-        r.initialize()
-        r.setValue('assessment', assessmentId)
-        r.setValue('capability', c.getUniqueValue())
-        r.setValue('licensed', cap.licensed)
-        r.setValue('installed', cap.installed)
-        if (actual !== null) r.setValue('actual_value', actual)
-        if (cap.target !== null) r.setValue('target_value', cap.target)
-        if (sc.score !== null) r.setValue('score', sc.score)
-        if (util.utilization !== null) r.setValue('utilization', util.utilization)
-        r.setValue('over_allocated', util.overAllocated)
-        r.setValue('measurement_status', sc.status)
-        r.setValue('reason', sc.reason)
-        r.setValue('measure_table', table)
-        r.setValue('filter_used', filter.slice(0, 1000))
-        r.setValue('days_back', days)
-        r.setValue('weight', num(c, 'weight') === null ? 1 : num(c, 'weight'))
-        if (num(c, 'entitled_count') !== null) r.setValue('entitled_count', num(c, 'entitled_count'))
-        if (num(c, 'allocated_count') !== null) r.setValue('allocated_count', num(c, 'allocated_count'))
-        r.setValue('duration_ms', ms)
-        r.insert()
-        results++
-    }
-    if (limitHit) add('warn', 3, 'Run time limit of ' + limitMinutes + ' min reached: the remaining capabilities are Not Measured.')
-
-    const summary: MeasureSummary = {
-        count: results,
-        unit: 'results',
-        detail: inactive + ' inactive skipped' + (slow ? ', ' + slow + ' slow' : ''),
-        inactive,
-        slow,
-    }
-    if (!opts.add) {
-        add('info', 3, 'measure: ' + summary.count + ' ' + summary.unit + ' (' + summary.detail + ').')
-        const log: LogEntry[] = str(assessment, 'log') ? JSON.parse(str(assessment, 'log')) : []
-        if (!Array.isArray(log)) throw new Error('Cannot save measurement log: assessment log is not an array.')
-        log.push.apply(log, entries)
-        let text = JSON.stringify(log)
-        while (text.length > MAX_LOG_CHARS && log.length > 20) {
-            log.splice(10, 1)
-            text = JSON.stringify(log)
-        }
-        assessment.setValue('log', text)
-        assessment.update()
-    }
-    return summary
+    return runMetricEngine(assessmentId, options)
 }
 
 /** The run that blocks a new one (Queued or Running), or null. A run older than 2 × the time limit
@@ -286,6 +190,11 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
     let current = ''
     const step = (n: number, name: string, fn: () => { count: number; unit: string; detail?: string }) => {
         current = name
+        if (o0.capabilityIds && name !== 'measure' && name !== 'score') {
+            add('info', n, name + ' skipped for fixture-scoped test run.')
+            save({})
+            return { count: 0, unit: 'steps', detail: 'skipped for fixture-scoped test run' }
+        }
         const t0 = now()
         if (o0.failAt === name) throw new Error('Forced failure for the test')
         const r = fn()
@@ -306,7 +215,13 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
         // ---- [3] measure (usage and licence utilization) – one Result per active capability
         let inactive = 0, slow = 0
         step(3, 'measure', () => {
-            const measured = _measure(sysId, { add, startMs, limitMinutes })
+            const measured = _measure(sysId, {
+                add,
+                startMs,
+                limitMinutes,
+                capabilityIds: o0.capabilityIds,
+                testFailCapabilityId: o0.testFailMeasureCapabilityId,
+            })
             inactive = measured.inactive
             slow = measured.slow
             return measured
@@ -318,6 +233,7 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
             const scores: { score: number | null; weight: number | null }[] = []
             const r = new GlideRecord(T.result)
             r.addQuery('assessment', sysId)
+            if (o0.capabilityIds) r.addQuery('capability', 'IN', o0.capabilityIds.join(','))
             r.query()
             while (r.next()) {
                 const sc = num(r, 'score')
@@ -328,10 +244,8 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
             pvs = overallScore(scores)
             add('info', 4, pvs === null ? 'Platform Value Score stays empty (Not Measured): no capability could be scored.' : 'Platform Value Score ' + pvs + ' (weighted average of ' + measured + ' scored capabilities; Not Measured are left out).')
             a.setValue('overall_score', pvs === null ? '' : pvs)
-            a.setValue('scored_count', measured)
-            a.setValue('not_measured_count', notMeasured)
-            a.setValue('inactive_count', inactive)
-            a.setValue('slow_count', slow)
+            const measuredCapabilities = measured + notMeasured
+            setMeasurementSummary(a, measuredCapabilities, notMeasured, inactive, slow)
             return { count: measured, unit: 'capabilities scored', detail: notMeasured + ' Not Measured' }
         })
 

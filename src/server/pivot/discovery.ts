@@ -149,6 +149,31 @@ export function _fromPlugins(runStartedAt?: string): DiscoverySummary {
     return runDiscovery(runStartedAt, false, false, true)
 }
 
+/** Internal type of a field (e.g. glide_date_time). Some releases (Brazil) give scoped code no element
+ *  descriptor (getED() is null), so fall back to the dictionary, walking up the table's parents. */
+function fieldType(gr: any, table: string, field: string): string {
+    try {
+        const el = gr.getElement(field)
+        const ed = el && el.getED ? el.getED() : null
+        const t = ed ? String(ed.getInternalType() || '') : ''
+        if (t) return t
+    } catch (e) { /* use the dictionary below */ }
+    let name = table
+    for (let i = 0; name && i < 10; i++) {
+        const d: any = new GlideRecord('sys_dictionary')
+        d.addEncodedQuery('name=' + name + '^element=' + field)
+        d.setLimit(1)
+        d.query()
+        if (d.next()) return String(d.getValue('internal_type') || '')
+        const o: any = new GlideRecord('sys_db_object')
+        o.addEncodedQuery('name=' + name)
+        o.setLimit(1)
+        o.query()
+        name = o.next() ? String(o.super_class.name || '') : ''
+    }
+    return ''
+}
+
 export function runDiscovery(runStartedAt?: string, licensesOnly = false, appsOnly = false, pluginsOnly = false): DiscoverySummary {
     const startValue = runStartedAt || new GlideDateTime().getValue()
     const log: LogEntry[] = []
@@ -169,8 +194,7 @@ export function runDiscovery(runStartedAt?: string, licensesOnly = false, appsOn
         if (seed && str(gr, 'seed_applied') !== '1' && str(gr, 'seed_applied') !== 'true' && !str(gr, 'measure_table') && !str(gr, 'target_value')) {
             const measureTable = new GlideRecord(seed.table)
             const productFamily = str(gr, 'product_family') || family
-            const dateElement = measureTable.isValid() && measureTable.isValidField(seed.dateField) ? measureTable.getElement(seed.dateField) : null
-            const dateType = dateElement ? String(dateElement.getED().getInternalType()) : ''
+            const dateType = measureTable.isValid() && measureTable.isValidField(seed.dateField) ? fieldType(measureTable, seed.table, seed.dateField) : ''
             if (productFamily && productFamily !== seed.family) {
                 add('warn', 'Starter measurement settings for "' + name + '" were not applied: expected product family ' + seed.family + ', found ' + productFamily + '.')
             } else if (!measureTable.isValid()) {

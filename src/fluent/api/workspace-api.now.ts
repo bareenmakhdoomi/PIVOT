@@ -4,13 +4,13 @@ import { viewer } from '../roles/roles.now'
 import { bootstrap, action } from '../../server/pivot/workspace-api'
 import {
     getDashboard, getAnalytics, getCapabilities, getCapability, getOpportunities, getOpportunity, getRoadmap, getOutcomes, getOutcome,
-    getAssessments, getAssessment, getReports, getProperties, getSearch, getNotifications, getExport,
+    getAssessments, getAssessment, assessmentResults, getReports, getProperties, getSearch, getNotifications, getExport,
 } from '../../server/pivot/api-read'
 
 // PIV-063 – the PIVOT workspace reads and writes through this Scripted REST API only.
 // URIs: GET /api/x_enno_pivot/v1/workspace/bootstrap · POST /api/x_enno_pivot/v1/workspace/action
 // PIV-063 resources (contract: docs/PIVOT_API_contract.md): GET /dashboard, /analytics, /capabilities, /capabilities/{id},
-// /opportunities, /opportunities/{id}, /roadmap, /outcomes, /outcomes/{id}, /assessments, /assessments/{id} (running = progress),
+// /opportunities, /opportunities/{id}, /roadmap, /outcomes, /outcomes/{id}, /assessments, /assessments/{id}, /assessments/{id}/results (running = progress),
 // /reports, /properties, /search, /notifications, /export/{name} (CSV).
 // Every PIVOT role contains viewer; what each user may change is decided by the table/field ACLs
 // (GlideRecordSecure) and the role checks in the handler.
@@ -164,6 +164,16 @@ RestApi({
             version: 1,
             enforceAcl: [workspaceApiAcl],
             shortDescription: 'One run (PVA number or sys_id) with its log; id "running" returns the live progress.',
+        },
+        {
+            $id: Now.ID['rest-workspace-assessment-results'],
+            name: 'assessmentResults',
+            method: 'GET',
+            path: '/assessments/{id}/results',
+            script: assessmentResults,
+            version: 1,
+            enforceAcl: [workspaceApiAcl],
+            shortDescription: 'Read-only Result records for one assessment, including score inputs and measurement reason.',
         },
         {
             $id: Now.ID['rest-workspace-reports'],
