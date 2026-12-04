@@ -389,7 +389,11 @@ export function runDiscovery(runStartedAt?: string, licensesOnly = false, appsOn
                     // Same product when the plugin's scope or its exact name matches an active Store app (some plugins have no scope in v_plugin).
                     const appTwin = (!!pluginScope && pluginScope !== 'global' && !!appScopes[pluginScope]) || !!appNames[name.trim().toLowerCase()]
                     if (appTwin) appTwins++
-                    upsertDiscoveredCapability('plugin', id, name, { active: !appTwin, licensed: false, installed: true, app_scope: pluginScope === 'global' ? '' : pluginScope, version: str(p, 'version').slice(0, 40) }, familyFromLob(feeById[id] || ''), s.plugins)
+                    // Only switch twins off; never switch a plugin back on – an admin may have set it inactive on purpose
+                    // (new records are created active in findOrInitializeCapability).
+                    const pluginData: { [f: string]: any } = { licensed: false, installed: true, app_scope: pluginScope === 'global' ? '' : pluginScope, version: str(p, 'version').slice(0, 40) }
+                    if (appTwin) pluginData.active = false
+                    upsertDiscoveredCapability('plugin', id, name, pluginData, familyFromLob(feeById[id] || ''), s.plugins)
                 } catch (ex) {
                     s.plugins.skipped++
                     add('error', 'Plugin ' + id + ' could not be saved: ' + ex)
