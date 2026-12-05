@@ -967,6 +967,14 @@ declare global {
                         table: 'sys_atf_step'
                         id: 'effdb769a27d40c6b81182f426a6eff0'
                     }
+                    'atf-stry0015347-licensed-not-installed-zero-score': {
+                        table: 'sys_atf_test'
+                        id: '87ace5fe16894bae8b1fd753155f5399'
+                    }
+                    'atf-stry0015347-licensed-not-installed-zero-score-check': {
+                        table: 'sys_atf_step'
+                        id: '2786a7806a454a0aa65f777090f0aa16'
+                    }
                     'atf-stry0015348-not-measured-missing-data': {
                         table: 'sys_atf_test'
                         id: 'f571f3f1b5d84d08a12d056e24dad512'
@@ -3191,6 +3199,14 @@ declare global {
                                     name: 'x_enno_pivot.admin'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_variable_value'
+                        id: '194b6df5d8bb451e8038079bf43d1301'
+                        key: {
+                            document_key: '2786a7806a454a0aa65f777090f0aa16'
+                            variable: '989d9e235324220002c6435723dc3484'
                         }
                     },
                     {
@@ -13331,6 +13347,14 @@ declare global {
                     },
                     {
                         table: 'sys_variable_value'
+                        id: 'b82f93d5cafc42d195c6feb7ca984856'
+                        key: {
+                            document_key: '2786a7806a454a0aa65f777090f0aa16'
+                            variable: '42f2564b73031300440211d8faf6a777'
+                        }
+                    },
+                    {
+                        table: 'sys_variable_value'
                         id: 'b897ab36f5b64857965bfd33610117c0'
                         key: {
                             document_key: '0276054b9d16424ea928b1929473d46d'
@@ -13981,6 +14005,15 @@ declare global {
                             value: 'on_target'
                             language: 'en'
                             dependent_value: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_element_mapping'
+                        id: 'c43f2f0a977a481996e275cfe449a4bc'
+                        key: {
+                            id: '2786a7806a454a0aa65f777090f0aa16'
+                            table: 'var__m_atf_input_variable_41de4a935332120028bc29cac2dc349a'
+                            field: 'script'
                         }
                     },
                     {
