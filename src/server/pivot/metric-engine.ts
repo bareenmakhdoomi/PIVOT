@@ -22,6 +22,15 @@ const bool = (gr: any, f: string) => str(gr, f) === '1' || str(gr, f) === 'true'
 const prop = (name: string) => gs.getProperty(SCOPE + '.' + name, PROPERTIES[name] ? PROPERTIES[name].def : '')
 const now = () => new GlideDateTime().getNumericValue()
 
+function aggregateCount(table: string, filter: string): number {
+    const ga = new GlideAggregate(table)
+    if (filter) ga.addEncodedQuery(filter)
+    ;(ga as any).addAggregate('COUNT')
+    ga.setGroup(false)
+    ga.query()
+    return ga.next() ? Number((ga as any).getAggregate('COUNT') || 0) : 0
+}
+
 /** Value of a GlideAggregate over table + encoded query + date window. Returns { value } or { reason }. */
 function aggregate(table: string, filter: string, dateField: string, daysBack: number): { value?: number; reason?: string; detail?: string } {
     const probe = new GlideRecord(table)
@@ -193,7 +202,7 @@ export function run(assessmentId: string, options?: MeasureOptions): MeasureSumm
         timingLog: String(prop('timing_log')) === 'true',
         logLevel: String(prop('log_level') || 'info').trim().toLowerCase(),
     }
-    let inactive = 0, slow = 0, limitHit = false, results = 0
+    let inactive = 0, slow = 0, limitHit = false
     const inact = new GlideAggregate(T.capability)
     inact.addQuery('active', '=', false)
     if (opts.capabilityIds) inact.addQuery('sys_id', 'IN', opts.capabilityIds.join(','))
@@ -212,7 +221,6 @@ export function run(assessmentId: string, options?: MeasureOptions): MeasureSumm
             if (opts.testFailCapabilityId === capabilityId) throw new Error('Simulated measurement error')
             const measured = _measure(String(assessmentId), capabilities, settings)
             if (measured.limitHit) limitHit = true
-            if (measured.slow) slow++
         } catch (ex) {
             const name = str(capabilities, 'name')
             add('error', 3, 'Measurement failed for ' + name + ': ' + ex)
@@ -239,12 +247,16 @@ export function run(assessmentId: string, options?: MeasureOptions): MeasureSumm
                 durationMs: 0,
             })
         }
-        results++
     }
     if (limitHit) add('warn', 3, 'Run time limit of ' + limitMinutes + ' min reached: the remaining capabilities are Not Measured.')
 
+    const activeCount = aggregateCount(T.capability, 'active=true')
+    const scopedCount = opts.capabilityIds
+        ? aggregateCount(T.capability, 'active=true^sys_idIN' + opts.capabilityIds.join(','))
+        : activeCount
+    slow = aggregateCount(T.result, 'assessment=' + assessmentId + '^duration_ms>60000')
     const summary: MeasureSummary = {
-        count: results,
+        count: scopedCount,
         unit: 'results',
         detail: inactive + ' inactive skipped' + (slow ? ', ' + slow + ' slow' : ''),
         inactive,

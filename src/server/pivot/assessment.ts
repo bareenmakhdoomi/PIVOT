@@ -69,6 +69,16 @@ function aggregate(table: string, filter: string, dateField: string, daysBack: n
     return { value: agg === 'avg' ? Math.round(value * 100) / 100 : value }
 }
 
+/** Aggregate count helper for summary totals; never counts records by iterating Result rows. */
+function aggregateCount(table: string, filter: string): number {
+    const ga = new GlideAggregate(table)
+    if (filter) ga.addEncodedQuery(filter)
+    ;(ga as any).addAggregate('COUNT')
+    ga.setGroup(false)
+    ga.query()
+    return ga.next() ? Number((ga as any).getAggregate('COUNT') || 0) : 0
+}
+
 export type MeasureOptions = {
     add?: (level: LogEntry['level'], step: number, message: string) => void
     startMs?: number
@@ -238,10 +248,12 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
             r.query()
             while (r.next()) {
                 const sc = num(r, 'score')
-                if (sc === null) notMeasured++
-                else measured++
                 scores.push({ score: sc, weight: num(r, 'weight') })
             }
+            let resultFilter = 'assessment=' + sysId
+            if (o0.capabilityIds) resultFilter += '^capabilityIN' + o0.capabilityIds.join(',')
+            measured = aggregateCount(T.result, resultFilter + '^scoreISNOTEMPTY')
+            notMeasured = aggregateCount(T.result, resultFilter + '^scoreISEMPTY')
             pvs = overallScore(scores)
             add('info', 4, pvs === null ? 'Platform Value Score stays empty (Not Measured): no capability could be scored.' : 'Platform Value Score ' + pvs + ' (weighted average of ' + measured + ' scored capabilities; Not Measured are left out).')
             a.setValue('overall_score', pvs === null ? '' : pvs)
@@ -253,6 +265,7 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
         // ---- [5] outcomes – business outcome KPIs (baseline captured on the first measurement)
         step(5, 'outcomes', () => {
             let outMeasured = 0, outNot = 0, baselines = 0, outInactive = 0
+            const baselineCapturedIds: string[] = []
             const inactOut = new GlideAggregate(T.outcome)
             inactOut.addQuery('active', '=', false)
             ;(inactOut as any).addAggregate('COUNT')
@@ -293,7 +306,7 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
                     if (actual !== null && num(o, 'baseline') === null) {
                         o.setValue('baseline', actual)
                         o.setValue('baseline_date', new GlideDateTime().getValue().split(' ')[0])
-                        baselines++
+                        baselineCapturedIds.push(o.getUniqueValue())
                     }
                     const st = outcomeStatus({ baseline: num(o, 'baseline'), target: num(o, 'target'), direction: str(o, 'direction') }, actual)
                     if (st.reason === 'Target equals baseline') add('warn', 5, 'Outcome "' + str(o, 'kpi') + '": target equals baseline – improvement cannot be calculated.')
@@ -323,13 +336,15 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
                     }
                     o.setValue('status', st.status) // PIV-027.06 – latest status on the outcome (audited)
                     o.update()
-                    if (st.status === 'not_measured') outNot++
-                    else outMeasured++
                 } catch (ex) {
-                    outNot++
                     add('error', 5, 'Outcome "' + str(o, 'kpi') + '" could not be measured: ' + ex)
                 }
             }
+            outNot = aggregateCount(T.outcomeResult, 'assessment=' + sysId + '^outcome_status=not_measured')
+            outMeasured = aggregateCount(T.outcomeResult, 'assessment=' + sysId + '^outcome_statusISNOTEMPTY^outcome_status!=not_measured')
+            baselines = baselineCapturedIds.length
+                ? aggregateCount(T.outcome, 'sys_idIN' + baselineCapturedIds.join(',') + '^baselineISNOTEMPTY')
+                : 0
             return { count: outMeasured + outNot, unit: 'outcomes', detail: outMeasured + ' measured, ' + outNot + ' Not Measured' + (baselines ? ', ' + baselines + ' baseline(s) captured' : '') + (outInactive ? ', ' + outInactive + ' inactive skipped' : '') }
         })
 
