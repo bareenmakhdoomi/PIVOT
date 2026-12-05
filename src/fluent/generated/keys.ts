@@ -959,6 +959,14 @@ declare global {
                         table: 'sys_atf_step'
                         id: '311d028c547743439115671f30ef2906'
                     }
+                    'atf-stry0015345-actual-over-target-score': {
+                        table: 'sys_atf_test'
+                        id: 'f1589a5bf84e45269ccce312e3d72605'
+                    }
+                    'atf-stry0015345-actual-over-target-score-check': {
+                        table: 'sys_atf_step'
+                        id: 'effdb769a27d40c6b81182f426a6eff0'
+                    }
                     'atf-stry0015348-not-measured-missing-data': {
                         table: 'sys_atf_test'
                         id: 'f571f3f1b5d84d08a12d056e24dad512'
@@ -12389,6 +12397,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_variable_value'
+                        id: 'aa0dee4d4e034b37940f8e7162850edc'
+                        key: {
+                            document_key: 'effdb769a27d40c6b81182f426a6eff0'
+                            variable: '42f2564b73031300440211d8faf6a777'
+                        }
+                    },
+                    {
                         table: 'sys_user_role'
                         id: 'aa502e01a77446478b412e566f7c8214'
                         key: {
@@ -12864,6 +12880,14 @@ declare global {
                         key: {
                             name: 'x_enno_pivot_ai_log'
                             element: 'channel'
+                        }
+                    },
+                    {
+                        table: 'sys_variable_value'
+                        id: 'b32486aac02e492aa14da302c0243c46'
+                        key: {
+                            document_key: 'effdb769a27d40c6b81182f426a6eff0'
+                            variable: '989d9e235324220002c6435723dc3484'
                         }
                     },
                     {
@@ -16147,6 +16171,15 @@ declare global {
                         key: {
                             document_key: 'c2bd2a8186c544999ad928fa28c51258'
                             variable: '98c44875ffa033008d3f5d9ad53bf1fa'
+                        }
+                    },
+                    {
+                        table: 'sys_element_mapping'
+                        id: 'e76a3302efad4a55a9ec740bdf5a27c7'
+                        key: {
+                            id: 'effdb769a27d40c6b81182f426a6eff0'
+                            table: 'var__m_atf_input_variable_41de4a935332120028bc29cac2dc349a'
+                            field: 'script'
                         }
                     },
                     {

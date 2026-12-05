@@ -203,7 +203,7 @@ export type ScoreResult = { status: 'measured' | 'not_measured' | 'not_installed
 export function scoreOf(c: { licensed: boolean; installed: boolean; target: number | null }, actual: number | null, notMeasuredReason?: string): ScoreResult {
     if (c.licensed && !c.installed) return { status: 'not_installed', score: 0, reason: 'Licensed but not installed' }
     if (notMeasuredReason) return { status: 'not_measured', score: null, reason: notMeasuredReason }
-    if (actual === null || actual === undefined || isNaN(actual)) return { status: 'not_measured', score: null, reason: 'No measured value' }
+    if (actual === null || actual === undefined || !isFinite(actual)) return { status: 'not_measured', score: null, reason: 'No measured value' }
     if (c.target === null || c.target === undefined || !(c.target > 0)) return { status: 'not_measured', score: null, reason: 'No target set' }
     const raw = (actual / c.target) * 100
     return { status: 'measured', score: Math.round(Math.min(100, raw)), reason: raw >= 100 ? 'At or above target (capped at 100)' : 'Actual ÷ target × 100' }
