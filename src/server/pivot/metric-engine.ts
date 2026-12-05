@@ -55,7 +55,6 @@ type CapabilityOptions = {
     add: (level: LogEntry['level'], step: number, message: string) => void
     deadline: number
     defaultDays: number
-    slowSeconds: number
     timingLog: boolean
     logLevel: string
 }
@@ -144,9 +143,9 @@ function _measure(assessmentId: string, c: any, options: CapabilityOptions): { l
     const sc = scoreOf(cap, actual, reason || undefined)
     const util = utilizationOf(num(c, 'entitled_count'), num(c, 'allocated_count'))
     const ms = now() - t0
-    const slow = ms > options.slowSeconds * 1000
+    const slow = ms > 60000
     if (slow && options.logLevel !== 'error') {
-        options.add('warn', 3, 'Slow capability: ' + str(c, 'name') + ' took ' + Math.round(ms / 1000) + ' s (' + table + ').')
+        options.add('warn', 3, 'Slow capability: took ' + Math.round(ms / 1000) + ' s')
     } else if (options.timingLog && options.logLevel !== 'error') {
         options.add('info', 3, 'Timing: ' + str(c, 'name') + ' – measure table ' + (table || 'none') + ' – ' + ms + ' ms.')
     }
@@ -191,7 +190,6 @@ export function run(assessmentId: string, options?: MeasureOptions): MeasureSumm
         add,
         deadline,
         defaultDays: Number(prop('default_days_back')) || 90,
-        slowSeconds: Number(prop('slow_capability_seconds')) || 60,
         timingLog: String(prop('timing_log')) === 'true',
         logLevel: String(prop('log_level') || 'info').trim().toLowerCase(),
     }
