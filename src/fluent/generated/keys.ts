@@ -1023,6 +1023,14 @@ declare global {
                         table: 'sys_atf_step'
                         id: '46ef5739087841a1983a5f714eb1a687'
                     }
+                    'atf-stry0015361-utilization-calculation': {
+                        table: 'sys_atf_test'
+                        id: 'f27f9ef74e154175873f444314f83365'
+                    }
+                    'atf-stry0015361-utilization-calculation-check': {
+                        table: 'sys_atf_step'
+                        id: '4934c09cdd60448f9bd4b49708fbd99f'
+                    }
                     'atf-suite-pivot-full-run': {
                         table: 'sys_atf_test_suite'
                         id: 'f57f431d57c142d1a84af623b24d6ae3'
@@ -2115,6 +2123,14 @@ declare global {
                             }
                             element: 'duration_ms'
                             position: '4'
+                        }
+                    },
+                    {
+                        table: 'sys_variable_value'
+                        id: '0629d735840c4ea18de534d14c4cd381'
+                        key: {
+                            document_key: '4934c09cdd60448f9bd4b49708fbd99f'
+                            variable: '989d9e235324220002c6435723dc3484'
                         }
                     },
                     {
@@ -3807,6 +3823,14 @@ declare global {
                             }
                             element: '.begin_split'
                             position: '0'
+                        }
+                    },
+                    {
+                        table: 'sys_variable_value'
+                        id: '212f01a19b1243a89594b7b48805b483'
+                        key: {
+                            document_key: '4934c09cdd60448f9bd4b49708fbd99f'
+                            variable: '42f2564b73031300440211d8faf6a777'
                         }
                     },
                     {
@@ -16270,6 +16294,15 @@ declare global {
                         key: {
                             document_key: '16b20825250f4cb2bfb999636602fa54'
                             variable: '8c07aba5ff6033008d3f5d9ad53bf13b'
+                        }
+                    },
+                    {
+                        table: 'sys_element_mapping'
+                        id: 'e8a5dd856d1f419996bc60f33935ea1f'
+                        key: {
+                            id: '4934c09cdd60448f9bd4b49708fbd99f'
+                            table: 'var__m_atf_input_variable_41de4a935332120028bc29cac2dc349a'
+                            field: 'script'
                         }
                     },
                     {
