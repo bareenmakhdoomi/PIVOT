@@ -146,10 +146,11 @@ const PROP_META = [
   ['priority_weight_impact', 'Priority weight: business impact', '\u00d7', 'Business impact is multiplied by this in the priority (0\u201310, default 1).'],
   ['gap_rule_config', 'Gap rule texts and defaults', 'JSON', 'Optional JSON per gap type: title, text, value, effort. Leave empty for the built-in defaults.'],
   ['slow_capability_seconds', 'Slow capability warning', 's', 'Log a warning when one capability takes longer.'],
+  ['log_level', 'Assessment log level', '', 'Controls PIVOT assessment log detail. Error skips per-capability timing entries.'],
   ['admin_group', 'Run email recipients', '', 'Group whose active members also get the run complete / failed emails. Every active PIVOT admin always gets them.'],
   ['ai_enabled', 'AI features (Now Assist)', '', 'Turns all PIVOT AI features on or off. PIVOT works fully without them (NFR-AI-02).']
 ];
-const PROP_TYPES = { admin_group: 'string', ai_enabled: 'boolean', gap_rule_config: 'string' };
+const PROP_TYPES = { admin_group: 'string', ai_enabled: 'boolean', gap_rule_config: 'string', log_level: 'string' };
 // PIV-032.01 \u2013 active opportunity states (the gap rules refresh these; Done/Rejected are closed)
 const ACTIVE = ['open', 'accepted', 'in_progress'];
 const ROLE_RANK = ['viewer', 'business_owner', 'analyst', 'admin'];
@@ -1689,6 +1690,6 @@ function mount(host) {
       const retry = document.getElementById('pivotRetry'); if (retry) retry.addEventListener('click', () => window.location.reload());
     });
 }
-window.x_enno_pivot_portal = { mount, version: '3d4c52a0899f' };
+window.x_enno_pivot_portal = { mount, version: 'a172ddf1df52' };
 
 })();

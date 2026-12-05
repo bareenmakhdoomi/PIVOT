@@ -57,6 +57,7 @@ type CapabilityOptions = {
     defaultDays: number
     slowSeconds: number
     timingLog: boolean
+    logLevel: string
 }
 type ResultValues = {
     capability: string
@@ -144,9 +145,11 @@ function _measure(assessmentId: string, c: any, options: CapabilityOptions): { l
     const util = utilizationOf(num(c, 'entitled_count'), num(c, 'allocated_count'))
     const ms = now() - t0
     const slow = ms > options.slowSeconds * 1000
-    if (slow) {
+    if (slow && options.logLevel !== 'error') {
         options.add('warn', 3, 'Slow capability: ' + str(c, 'name') + ' took ' + Math.round(ms / 1000) + ' s (' + table + ').')
-    } else if (options.timingLog && actual !== null) options.add('info', 3, 'Timing: ' + str(c, 'name') + ' – ' + ms + ' ms (' + table + ').')
+    } else if (options.timingLog && options.logLevel !== 'error') {
+        options.add('info', 3, 'Timing: ' + str(c, 'name') + ' – measure table ' + (table || 'none') + ' – ' + ms + ' ms.')
+    }
 
     _writeResult(String(assessmentId), {
         capability: String(c.getUniqueValue()),
@@ -190,6 +193,7 @@ export function run(assessmentId: string, options?: MeasureOptions): MeasureSumm
         defaultDays: Number(prop('default_days_back')) || 90,
         slowSeconds: Number(prop('slow_capability_seconds')) || 60,
         timingLog: String(prop('timing_log')) === 'true',
+        logLevel: String(prop('log_level') || 'info').trim().toLowerCase(),
     }
     let inactive = 0, slow = 0, limitHit = false, results = 0
     const inact = new GlideAggregate(T.capability)

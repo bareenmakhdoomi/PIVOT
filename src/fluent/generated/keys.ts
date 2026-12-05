@@ -1431,6 +1431,10 @@ declare global {
                         table: 'sys_properties'
                         id: 'fd33216e85e843428ad3b841477afc22'
                     }
+                    'prop-log-level': {
+                        table: 'sys_properties'
+                        id: '079e914927a24e30996fff38c781e30a'
+                    }
                     'prop-low-score-threshold': {
                         table: 'sys_properties'
                         id: 'ea412c0a31a242f5a275d91fdadd4d6d'
@@ -2918,6 +2922,28 @@ declare global {
                         key: {
                             document_key: 'f578325ab57e436985380f67321f3b4a'
                             variable: '42f2564b73031300440211d8faf6a777'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_element'
+                        id: '155d4faee6e04356abc9e0053ce8d9c4'
+                        key: {
+                            sys_ui_section: {
+                                id: '5a8c6a83e3c145c5916a2044d0c6fa69'
+                                key: {
+                                    name: 'x_enno_pivot_assessment'
+                                    caption: 'Assessment'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'sys_domain'
+                            position: '10'
                         }
                     },
                     {
@@ -7966,6 +7992,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: '61856eb732a74cf1aeb7667e610dbd4a'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '5a8c6a83e3c145c5916a2044d0c6fa69'
@@ -9088,6 +9115,28 @@ declare global {
                         key: {
                             document_key: '37890fb9faad49499ae85bcf50705b4b'
                             variable: '42f2564b73031300440211d8faf6a777'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_element'
+                        id: '721b2204dc1d4aac95e22c236dff6a14'
+                        key: {
+                            sys_ui_section: {
+                                id: '5a8c6a83e3c145c5916a2044d0c6fa69'
+                                key: {
+                                    name: 'x_enno_pivot_assessment'
+                                    caption: 'Assessment'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'duration_seconds'
+                            position: '9'
                         }
                     },
                     {
@@ -13824,6 +13873,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: 'c2ff700be3a74e9da4f608ab3acdb70f'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '5a8c6a83e3c145c5916a2044d0c6fa69'
@@ -15585,6 +15635,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: 'dde5f900787c4622aad213504320f60d'
+                        key: {
+                            name: 'x_enno_pivot_assessment'
+                            element: 'duration_seconds'
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: 'ddf27b650a0249468b8e79d8f094a828'
                         key: {
@@ -16305,6 +16363,15 @@ declare global {
                         key: {
                             document_key: '9afbdc46017848e38362f1516e8afb77'
                             variable: '42f2564b73031300440211d8faf6a777'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: 'ea9b85fe92244dc4950f0cb821887610'
+                        key: {
+                            name: 'x_enno_pivot_assessment'
+                            element: 'duration_seconds'
+                            language: 'en'
                         }
                     },
                     {
@@ -17403,6 +17470,28 @@ declare global {
                             }
                             element: '.begin_split'
                             position: '0'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_element'
+                        id: 'fc7a1ba1805f432c89360ad05484ff04'
+                        key: {
+                            sys_ui_section: {
+                                id: '5a8c6a83e3c145c5916a2044d0c6fa69'
+                                key: {
+                                    name: 'x_enno_pivot_assessment'
+                                    caption: 'Assessment'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: '.end_split'
+                            position: '11'
                         }
                     },
                     {

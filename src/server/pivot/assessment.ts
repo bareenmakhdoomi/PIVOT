@@ -180,6 +180,7 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
         d.add(Math.max(1000, now() - startMs)) // PIV-034.05 – never 0
         return d.getValue()
     }
+    const durationSeconds = () => Math.max(1, Math.round((now() - startMs) / 1000))
     // PIV-034.03 / .05 – Running, with run date and run by (the scheduled job's user for weekly runs)
     if (!str(a, 'run_by')) a.setValue('run_by', gs.getUserID())
     const trigger = str(a, 'trigger')
@@ -390,14 +391,14 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
         // ---- [10] complete
         const warn = log.some((l) => l.level !== 'info'), err = log.some((l) => l.level === 'error')
         add(err ? 'warn' : 'info', 10, 'Complete in ' + secs(now() - startMs) + ' s' + (warn ? ' with warnings – see the log.' : '.'))
-        save({ status: err ? 'complete_with_warnings' : 'complete', duration: duration() }) // PIV-026.01 AC 3
+        save({ status: err ? 'complete_with_warnings' : 'complete', duration: duration(), duration_seconds: durationSeconds() }) // PIV-026.01 AC 3
         return { ok: true, number, sysId, overallScore: pvs, message: number + ' complete. Platform Value Score ' + (pvs === null ? 'Not Measured' : pvs) + '.' }
     } catch (ex) {
         // PIV-034.04 – Failed, with the step name and the error; later steps do not run
         const msg = ex && (ex as any).message ? (ex as any).message : String(ex)
         add('error', 10, 'Step ' + (current || 'start') + ' failed: ' + msg)
         gs.error('PIVOT assessment ' + number + ' failed in step ' + current + ': ' + msg)
-        save({ status: 'failed', duration: duration() })
+        save({ status: 'failed', duration: duration(), duration_seconds: durationSeconds() })
         try { gs.eventQueue(EVENT_FAILED, a, sysId, adminRecipients()) } catch (e2) { /* the failure is already logged */ }
         return { ok: false, number, sysId, overallScore: null, message: number + ' failed in step ' + current + ': ' + msg }
     }

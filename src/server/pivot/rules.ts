@@ -135,6 +135,7 @@ export const PROPERTIES: { [name: string]: { type: 'number' | 'string' | 'boolea
     ai_enabled: { type: 'boolean', def: 'true' },
     max_run_minutes: { type: 'number', def: '30' },
     timing_log: { type: 'boolean', def: 'false' },
+    log_level: { type: 'string', def: 'info' },
     priority_weight_value: { type: 'number', def: '1' },
     priority_weight_impact: { type: 'number', def: '1' },
     gap_rule_config: { type: 'string', def: '' },
@@ -145,6 +146,11 @@ export function validateProperty(short: string, value: unknown, current: { [k: s
     const p = PROPERTIES[short]
     if (!p) return { error: 'Unknown property.' }
     if (p.type === 'boolean') return { value: value === true || value === 'true' ? 'true' : 'false' }
+    if (short === 'log_level') {
+        const level = String(value || '').trim().toLowerCase()
+        if (['info', 'warn', 'error'].indexOf(level) < 0) return { error: 'Choose info, warn or error.' }
+        return { value: level }
+    }
     if (short === 'gap_rule_config') { try { if (!isBlank(value)) JSON.parse(String(value)) } catch (ex) { return { error: 'Enter valid JSON.' } } return { value: String(value || '').trim().slice(0, 8000) } }
     if (p.type === 'string') return isBlank(value) ? { error: 'Enter a value.' } : { value: String(value).trim().slice(0, 100) }
     const n = Number(value)

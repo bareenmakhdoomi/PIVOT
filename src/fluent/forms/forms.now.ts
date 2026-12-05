@@ -17,7 +17,7 @@ Form({
     table: 'x_enno_pivot_assessment',
     view: default_view,
     sections: [
-        { caption: 'Assessment', content: [{ layout: 'two-column', leftElements: [{ field: 'number', type: 'table_field' }, { field: 'run_date', type: 'table_field' }, { field: 'trigger', type: 'table_field' }, { field: 'run_by', type: 'table_field' }], rightElements: [{ field: 'status', type: 'table_field' }, { field: 'overall_score', type: 'table_field' }, { field: 'duration', type: 'table_field' }, { field: 'sys_domain', type: 'table_field' }] }] },
+        { caption: 'Assessment', content: [{ layout: 'two-column', leftElements: [{ field: 'number', type: 'table_field' }, { field: 'run_date', type: 'table_field' }, { field: 'trigger', type: 'table_field' }, { field: 'run_by', type: 'table_field' }], rightElements: [{ field: 'status', type: 'table_field' }, { field: 'overall_score', type: 'table_field' }, { field: 'duration', type: 'table_field' }, { field: 'duration_seconds', type: 'table_field' }, { field: 'sys_domain', type: 'table_field' }] }] },
         { caption: 'Run summary', content: [{ layout: 'two-column', leftElements: [{ field: 'scored_count', type: 'table_field' }, { field: 'not_measured_count', type: 'table_field' }], rightElements: [{ field: 'inactive_count', type: 'table_field' }, { field: 'slow_count', type: 'table_field' }] }] },
         { caption: 'Log', content: [{ layout: 'one-column', elements: [{ field: 'log', type: 'table_field' }] }] },
     ],
