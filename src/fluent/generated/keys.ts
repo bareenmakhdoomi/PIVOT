@@ -3043,6 +3043,28 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_element'
+                        id: '166394e17603447799997671c7501966'
+                        key: {
+                            sys_ui_section: {
+                                id: '57ad26c622684961a809d06ca522dfff'
+                                key: {
+                                    name: 'x_enno_pivot_assessment'
+                                    caption: 'Timed run test'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'timed_test_threshold_seconds'
+                            position: '1'
+                        }
+                    },
+                    {
                         table: 'sys_choice'
                         id: '16a39b49756d47098724d172771b9e06'
                         key: {
@@ -4240,6 +4262,28 @@ declare global {
                         key: {
                             name: 'x_enno_pivot_opportunity'
                             element: 'priority_reason'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_element'
+                        id: '26f54a5e60fb4749b5b7abd5d7d3699a'
+                        key: {
+                            sys_ui_section: {
+                                id: '57ad26c622684961a809d06ca522dfff'
+                                key: {
+                                    name: 'x_enno_pivot_assessment'
+                                    caption: 'Timed run test'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'timed_test_status'
+                            position: '0'
                         }
                     },
                     {
@@ -6445,6 +6489,28 @@ declare global {
                             name: 'x_enno_pivot_result'
                             element: 'duration_ms'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_element'
+                        id: '496145ba68074a9e844d38dba6a7d3e9'
+                        key: {
+                            sys_ui_section: {
+                                id: '57ad26c622684961a809d06ca522dfff'
+                                key: {
+                                    name: 'x_enno_pivot_assessment'
+                                    caption: 'Timed run test'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'timed_test_slow_capabilities'
+                            position: '2'
                         }
                     },
                     {
@@ -9981,6 +10047,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: '7fc21589fb5d4d598082520cdaa6cdfc'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '57ad26c622684961a809d06ca522dfff'
@@ -11021,6 +11088,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: '924bee15773e488c9e28b36eda9398f3'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '57ad26c622684961a809d06ca522dfff'
@@ -12425,6 +12493,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: 'a7c511d80ac841c8983cb4397dc9e886'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '57ad26c622684961a809d06ca522dfff'
@@ -12791,6 +12860,28 @@ declare global {
                         key: {
                             name: 'x_enno_pivot_business_outcome'
                             element: 'kpi'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_element'
+                        id: 'acd3e00e35d34876b14a2615e44a6ee6'
+                        key: {
+                            sys_ui_section: {
+                                id: '57ad26c622684961a809d06ca522dfff'
+                                key: {
+                                    name: 'x_enno_pivot_assessment'
+                                    caption: 'Timed run test'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'timed_test_slowest3'
+                            position: '3'
                         }
                     },
                     {
@@ -15880,6 +15971,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: 'dc3dd6fc6db4409fb36aeef6f9bcf5da'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '57ad26c622684961a809d06ca522dfff'
@@ -15931,6 +16023,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: 'dd1ae8c0e29d4583a2cb9b8b480096d2'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '57ad26c622684961a809d06ca522dfff'
@@ -15961,6 +16054,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: 'dd457f501c7a46848299def8fc8c0653'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '57ad26c622684961a809d06ca522dfff'
@@ -17316,6 +17410,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: 'f500fabff1e146bea9413adeb10d4802'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '57ad26c622684961a809d06ca522dfff'
