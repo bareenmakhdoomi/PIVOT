@@ -20,6 +20,9 @@ PivotAssessment.prototype = {
     run: function (assessmentId, options) {
         return this.engine.run(assessmentId, options);
     },
+    runTimedTest: function (options) {
+        return this.engine.runTimedTest(gs.getUserID(), options);
+    },
     queue: function (trigger) {
         return this.engine.queueAssessment(trigger || 'run_now', gs.getUserID());
     },

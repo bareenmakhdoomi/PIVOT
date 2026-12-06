@@ -34,6 +34,14 @@ const num = (gr: any, f: string): number | null => {
 const bool = (gr: any, f: string) => str(gr, f) === '1' || str(gr, f) === 'true'
 const prop = (name: string) => gs.getProperty(SCOPE + '.' + name, PROPERTIES[name] ? PROPERTIES[name].def : '')
 const now = () => new GlideDateTime().getNumericValue()
+const parseJson = (value: string, fallback: any) => {
+    if (!value) return fallback
+    try {
+        return JSON.parse(value)
+    } catch (ex) {
+        return fallback
+    }
+}
 
 export type RunSummary = { ok: boolean; number: string; sysId: string; overallScore: number | null; message: string }
 export type RunOptions = { failAt?: string; capabilityIds?: string[]; testFailMeasureCapabilityId?: string } // tests only
@@ -149,6 +157,103 @@ export function runAssessment(trigger: 'weekly' | 'run_now', runBy: string, opts
     const q = queueAssessment(trigger, runBy)
     if (!q.ok) return { ok: false, number: q.number, sysId: '', overallScore: null, message: 'Assessment ' + q.number + ' is already running. Only one assessment can run at a time.' }
     return run(q.sysId, opts)
+}
+
+export type TimedTestSummary = {
+    ok: boolean
+    passed: boolean
+    number: string
+    sysId: string
+    durationSeconds: number
+    thresholdSeconds: number
+    slowCapabilities: string[]
+    slowest3: string[]
+    message: string
+}
+
+/** Run a full assessment and save the timed-test result on the Assessment record. */
+export function runTimedTest(runBy: string, opts?: RunOptions & { thresholdMinutes?: number }): TimedTestSummary {
+    const run = runAssessment('run_now', runBy, opts)
+    if (!run.sysId) {
+        return {
+            ok: false, passed: false, number: run.number, sysId: '', durationSeconds: 0,
+            thresholdSeconds: 0, slowCapabilities: [], slowest3: [],
+            message: run.message,
+        }
+    }
+
+    const thresholdMinutes = opts && opts.thresholdMinutes !== undefined
+        ? Number(opts.thresholdMinutes)
+        : Number(prop('timed_run_threshold_minutes'))
+    const thresholdSeconds = Number.isFinite(thresholdMinutes) && thresholdMinutes > 0
+        ? Math.round(thresholdMinutes * 60)
+        : 0
+
+    const a = new GlideRecord(T.assessment)
+    if (!a.get(run.sysId)) {
+        return {
+            ok: false, passed: false, number: run.number, sysId: run.sysId, durationSeconds: 0,
+            thresholdSeconds, slowCapabilities: [], slowest3: [],
+            message: 'Timed test Assessment record was not found.',
+        }
+    }
+
+    const rawDuration = num(a, 'duration_seconds')
+    const durationSeconds = rawDuration === null ? 0 : rawDuration
+    const slow: string[] = []
+    const slowest: Array<{ name: string; ms: number }> = []
+    const r = new GlideRecord(T.result)
+    r.addQuery('assessment', run.sysId)
+    r.addQuery('duration_ms', '>', 60000)
+    r.orderByDesc('duration_ms')
+    r.query()
+    while (r.next()) {
+        const ms = num(r, 'duration_ms')
+        const name = r.getDisplayValue('capability') || str(r, 'capability')
+        if (ms === null) continue
+        slow.push(name + ': ' + ms + ' ms')
+    }
+
+    const top3 = new GlideRecord(T.result)
+    top3.addQuery('assessment', run.sysId)
+    top3.orderByDesc('duration_ms')
+    top3.setLimit(3)
+    top3.query()
+    while (top3.next()) {
+        const ms = num(top3, 'duration_ms')
+        const name = top3.getDisplayValue('capability') || str(top3, 'capability')
+        if (ms !== null) slowest.push({ name, ms })
+    }
+
+    const failedByThreshold = thresholdSeconds > 0 && durationSeconds > thresholdSeconds
+    const passed = run.ok && !failedByThreshold
+    const slowest3 = slowest.map((x) => x.name + ': ' + x.ms + ' ms')
+    const timedStatus = passed ? 'pass' : 'fail'
+    a.setValue('timed_test_status', timedStatus)
+    a.setValue('timed_test_threshold_seconds', thresholdSeconds)
+    a.setValue('timed_test_slow_capabilities', slow.join('\n') || 'None')
+    a.setValue('timed_test_slowest3', slowest3.join('\n') || 'None')
+
+    const log: LogEntry[] = parseJson(str(a, 'log'), [])
+    const message = passed
+        ? 'Timed run test passed: ' + durationSeconds + ' s; threshold ' + thresholdSeconds + ' s.'
+        : 'Timed run test failed: ' + durationSeconds + ' s exceeds threshold ' + thresholdSeconds + ' s.'
+    log.push({ ts: now(), level: passed ? 'info' : 'error', step: 10, message })
+    a.setValue('log', JSON.stringify(log).slice(0, 65000))
+    if (failedByThreshold) a.setValue('status', 'failed')
+    a.update()
+
+    return {
+        ok: run.ok,
+        passed,
+        number: run.number,
+        sysId: run.sysId,
+        durationSeconds,
+        thresholdSeconds,
+        slowCapabilities: slow,
+        slowest3,
+        message,
+    }
 }
 
 /** PIV-034.01 – the orchestrator. Runs one Queued assessment through every step. */
