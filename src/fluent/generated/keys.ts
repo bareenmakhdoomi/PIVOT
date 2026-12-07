@@ -1211,6 +1211,10 @@ declare global {
                         table: 'sysauto_script'
                         id: '77843af778b5490eb3f20d46c4b09c5d'
                     }
+                    'pivot-login-widget': {
+                        table: 'sp_widget'
+                        id: '55e6dbb73789459f950194b0c760a49c'
+                    }
                     'pivot-menu': {
                         table: 'sys_app_application'
                         id: 'b8acb94ad60b40e4b42fffad35af63d2'
@@ -1316,6 +1320,22 @@ declare global {
                         table: 'sp_js_include'
                         id: '84560a97bd294bf4ac9f669705444cf1'
                         deleted: true
+                    }
+                    'pivot-portal-login-column': {
+                        table: 'sp_column'
+                        id: 'a87395ec695c451998c5ab93b47190e1'
+                    }
+                    'pivot-portal-login-container': {
+                        table: 'sp_container'
+                        id: 'dc040cefccd24e799ba7825207692bee'
+                    }
+                    'pivot-portal-login-instance': {
+                        table: 'sp_instance'
+                        id: '390a09f6557f41488b473f67eeb582c6'
+                    }
+                    'pivot-portal-login-row': {
+                        table: 'sp_row'
+                        id: '34b64c39798a4b0a9b9e4859f82c0efd'
                     }
                     'pivot-portal-theme': {
                         table: 'sp_theme'
@@ -8236,6 +8256,13 @@ declare global {
                             id: 'e7102c7ef21f48bd99edb84320c43874'
                             table: 'var__m_atf_input_variable_41de4a935332120028bc29cac2dc349a'
                             field: 'script'
+                        }
+                    },
+                    {
+                        table: 'sp_page'
+                        id: '61f2021830d2488ba810701a9ea0bfad'
+                        key: {
+                            id: 'x_enno_pivot_login'
                         }
                     },
                     {

@@ -75,11 +75,58 @@ export const pivotHome = SPPage({
     ],
 })
 
+// PIVOT login page (design: Element Map backdrop). Public, so a visitor who is not signed in can reach it.
+// Sign-in uses the platform's own login call, so passwords, lockout, MFA and SSO stay with the instance.
+export const loginWidget = SPWidget({
+    $id: Now.ID['pivot-login-widget'],
+    name: 'PIVOT Login',
+    id: 'x_enno_pivot_login',
+    description: 'PIVOT sign-in page: Element Map backdrop with a sign-in card. Uses the platform login; shows company SSO when multi-provider SSO is on.',
+    htmlTemplate: Now.include('./login/template.html'),
+    clientScript: Now.include('./login/client.js'),
+    serverScript: Now.include('./login/server.js'),
+    customCss: Now.include('./login/styles.scss'),
+    hasPreview: false,
+})
+
+export const pivotLogin = SPPage({
+    pageId: 'x_enno_pivot_login',
+    title: 'Sign in – PIVOT',
+    shortDescription: 'PIVOT sign-in page (public).',
+    public: true,
+    css: '.x-enno-pivot-page{padding:0!important;margin:0!important;width:100%;max-width:none}\n.x-enno-pivot-page .row{margin:0}\n.x-enno-pivot-page [class*="col-"]{padding:0}',
+    containers: [
+        {
+            $id: Now.ID['pivot-portal-login-container'],
+            name: 'PIVOT login',
+            width: 'container-fluid',
+            cssClass: 'x-enno-pivot-page',
+            semanticTag: 'main',
+            order: 1,
+            rows: [
+                {
+                    $id: Now.ID['pivot-portal-login-row'],
+                    order: 1,
+                    columns: [
+                        {
+                            $id: Now.ID['pivot-portal-login-column'],
+                            size: 12,
+                            order: 1,
+                            instances: [{ $id: Now.ID['pivot-portal-login-instance'], widget: loginWidget, order: 1 }],
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+})
+
 export const pivotPortal = ServicePortal({
     $id: Now.ID['pivot-portal'],
     title: 'PIVOT',
     urlSuffix: 'x_enno_pivot',
     homePage: pivotHome,
+    loginPage: pivotLogin,
     theme: pivotTheme,
     hidePortalName: false,
 })
