@@ -1711,6 +1711,10 @@ declare global {
                         table: 'sys_script_include'
                         id: '6482c3bb764a45dea15eab947e3f6559'
                     }
+                    'si-pivot-outcome-engine': {
+                        table: 'sys_script_include'
+                        id: 'c4a528f8b6054cec9810c449f5310a0f'
+                    }
                     'si-pivot-roadmap': {
                         table: 'sys_script_include'
                         id: '48846a59fc7c4fbba6869ace581507fb'
@@ -1742,6 +1746,10 @@ declare global {
                     'src_server_pivot_metric-engine_ts': {
                         table: 'sys_module'
                         id: 'a41e94399a104e2badab0f0b5a288164'
+                    }
+                    'src_server_pivot_outcome-engine_ts': {
+                        table: 'sys_module'
+                        id: 'e77c2cb62d5649e79f0acb4d2e0adc1c'
                     }
                     src_server_pivot_roadmap_ts: {
                         table: 'sys_module'

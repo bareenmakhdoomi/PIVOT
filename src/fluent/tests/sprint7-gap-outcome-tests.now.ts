@@ -205,6 +205,8 @@ export const s7OutcomeRun = Test({
         script: `(function(outputs, steps, params, stepResult, assertEqual) {
     var A = require('x_enno_pivot/pivot/0.0.1/src/server/pivot/assessment.ts');
     var TAG = 'ATFS7-kpi-', TABLE = 'x_enno_pivot_security_test_log';
+    var outcomeEngine = new x_enno_pivot.PivotOutcomeEngine();
+    assertEqual({ name: 'STRY0015378 Script Include exposes run and calculateKpi', shouldbe: true, value: typeof outcomeEngine.run === 'function' && typeof outcomeEngine.calculateKpi === 'function' });
     var row = new GlideRecord(TABLE);
     for (var i = 1; i <= 250; i++) {
         row.initialize();
@@ -240,6 +242,10 @@ export const s7OutcomeRun = Test({
     outcome('higher 50 to 100, actual 100', { direction: 'higher_better', measurement_type: 'manual', baseline: 50, target: 100, manual_value: 100, manual_value_date: today });
     outcome('higher 50 to 100, actual 40', { direction: 'higher_better', measurement_type: 'manual', baseline: 50, target: 100, manual_value: 40, manual_value_date: today });
     outcome('calculated 50 to 450, actual 250', { direction: 'higher_better', measurement_type: 'calculated', kpi_table: TABLE, kpi_filter: 'check_nameSTARTSWITH' + TAG, kpi_aggregate: 'count', baseline: 50, target: 450 });
+    var calculatedOutcome = new GlideRecord('x_enno_pivot_business_outcome');
+    calculatedOutcome.get(outs['calculated 50 to 450, actual 250']);
+    var calculatedKpi = outcomeEngine.calculateKpi(calculatedOutcome);
+    assertEqual({ name: 'STRY0015378 calculateKpi returns 250 for the fixture', shouldbe: 250, value: calculatedKpi.value });
     outcome('manual without a value', { direction: 'higher_better', measurement_type: 'manual', baseline: 50, target: 100 });
     outcome('invalid KPI filter', { direction: 'higher_better', measurement_type: 'calculated', kpi_table: TABLE, kpi_filter: 'no_such_field=bad', kpi_aggregate: 'count', baseline: 50, target: 100 });
     outcome('missing KPI table', { direction: 'higher_better', measurement_type: 'calculated', kpi_table: 'u_s7_missing_kpi', kpi_aggregate: 'count', baseline: 50, target: 100 });
@@ -282,7 +288,7 @@ export const s7OutcomeRun = Test({
     var outcomeNumber = missingOutcome.getValue('number');
     assertEqual({ name: 'STRY0015380 outcome has an auto-number', shouldbe: true, value: !!outcomeNumber });
     assertEqual({ name: 'STRY0015380 log identifies the missing KPI table and outcome number', shouldbe: true, value: logText.indexOf('KPI table not found: u_s7_missing_kpi') > -1 && logText.indexOf(outcomeNumber) > -1 && logText.indexOf(run.number) > -1 });
-    stepResult.setOutputMessage('PIV-045.06–.07 outcomes in ' + run.number + ': all Outcome Results match.');
+    stepResult.setOutputMessage('STRY0015378 PivotOutcomeEngine measured outcomes for ' + run.number + '; all Outcome Results match.');
     return true;
 })(outputs, steps, params, stepResult, assertEqual);`,
     })
