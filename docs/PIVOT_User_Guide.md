@@ -155,6 +155,13 @@ On the Roadmap, analysts can move a card up or down with the up and down arrow b
 
 Open **Value & Opportunities > Outcome register** and click **+ New outcome**: choose the capability, write the objective and KPI, the direction (higher or lower is better), the target and how it is measured (calculated from a table, or a manual value with its date). You can set the first baseline; after that it is locked and only an admin can change it, with a reason.
 
+| Capability | Objective | KPI | Direction | Example target | Period |
+|---|---|---|---|---|---|
+| Virtual Agent | Reduce service-desk workload through self-service | Service-desk cases deflected by Virtual Agent | Higher is better | 500 cases | Monthly |
+| Service Catalog | Increase use of the catalog for service requests | Share of service requests raised through the catalog | Higher is better | 80% | Monthly |
+
+**Note:** Customers define the KPIs and targets that fit their goals and data. These examples and target values are illustrative, not fixed PIVOT values.
+
 ![Outcome dialog](img/outcome_dialog.jpg){width=100%}
 
 # AI features (Now Assist)
