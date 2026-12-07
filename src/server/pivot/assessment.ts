@@ -9,15 +9,10 @@ import { gs, GlideRecord, GlideAggregate, GlideDateTime } from '@servicenow/glid
 import { SCOPE, PROPERTIES, OPP_ACTIVE, overallScore, priorityOf, priorityReason, roadmapPhase } from './rules.ts'
 import { runDiscovery, LogEntry } from './discovery.ts'
 import { run as runMetricEngine } from './metric-engine.ts'
+import { PivotOutcomeEngine } from './outcome-engine.ts'
 import { runGapRules } from './gaps.ts'
 import { generate as generateRoadmap } from './roadmap.ts'
 import { briefingForRun } from './ai.ts'
-
-declare const x_enno_pivot: {
-    PivotOutcomeEngine: new () => {
-        run(assessmentId: string, options?: { add: (level: LogEntry['level'], step: number, message: string) => void }): { count: number; unit: string; detail: string }
-    }
-}
 
 const T = {
     capability: SCOPE + '_capability',
@@ -346,7 +341,7 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
         })
 
         // ---- [5] outcomes – delegated to PivotOutcomeEngine for independent KPI logic.
-        const outcomeEngine = new x_enno_pivot.PivotOutcomeEngine()
+        const outcomeEngine = new PivotOutcomeEngine()
         step(5, 'outcomes', () => outcomeEngine.run(sysId, { add }))
 
         // ---- [6] gaps (PIV-028–030)
