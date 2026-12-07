@@ -17,8 +17,9 @@ Form({
     table: 'x_enno_pivot_assessment',
     view: default_view,
     sections: [
-        { caption: 'Assessment', content: [{ layout: 'two-column', leftElements: [{ field: 'number', type: 'table_field' }, { field: 'run_date', type: 'table_field' }, { field: 'trigger', type: 'table_field' }, { field: 'run_by', type: 'table_field' }], rightElements: [{ field: 'status', type: 'table_field' }, { field: 'overall_score', type: 'table_field' }, { field: 'duration', type: 'table_field' }, { field: 'sys_domain', type: 'table_field' }] }] },
+        { caption: 'Assessment', content: [{ layout: 'two-column', leftElements: [{ field: 'number', type: 'table_field' }, { field: 'run_date', type: 'table_field' }, { field: 'trigger', type: 'table_field' }, { field: 'run_by', type: 'table_field' }], rightElements: [{ field: 'status', type: 'table_field' }, { field: 'overall_score', type: 'table_field' }, { field: 'duration', type: 'table_field' }, { field: 'duration_seconds', type: 'table_field' }, { field: 'sys_domain', type: 'table_field' }] }] },
         { caption: 'Run summary', content: [{ layout: 'two-column', leftElements: [{ field: 'scored_count', type: 'table_field' }, { field: 'not_measured_count', type: 'table_field' }], rightElements: [{ field: 'inactive_count', type: 'table_field' }, { field: 'slow_count', type: 'table_field' }] }] },
+        { caption: 'Timed run test', content: [{ layout: 'one-column', elements: [{ field: 'timed_test_status', type: 'table_field' }, { field: 'timed_test_threshold_seconds', type: 'table_field' }, { field: 'timed_test_slow_capabilities', type: 'table_field' }, { field: 'timed_test_slowest3', type: 'table_field' }] }] },
         { caption: 'Log', content: [{ layout: 'one-column', elements: [{ field: 'log', type: 'table_field' }] }] },
     ],
 })
@@ -27,8 +28,8 @@ Form({
     table: 'x_enno_pivot_result',
     view: default_view,
     sections: [
-        { caption: 'Result', content: [{ layout: 'two-column', leftElements: [{ field: 'assessment', type: 'table_field' }, { field: 'capability', type: 'table_field' }, { field: 'licensed', type: 'table_field' }, { field: 'installed', type: 'table_field' }, { field: 'weight', type: 'table_field' }], rightElements: [{ field: 'score', type: 'table_field' }, { field: 'utilization', type: 'table_field' }, { field: 'measurement_status', type: 'table_field' }, { field: 'actual_value', type: 'table_field' }, { field: 'target_value', type: 'table_field' }, { field: 'reason', type: 'table_field' }, { field: 'sys_domain', type: 'table_field' }] }] }, // PIV-003.07: assessment, capability, then score and utilization
-        { caption: 'Measurement', content: [{ layout: 'two-column', leftElements: [{ field: 'measure_table', type: 'table_field' }, { field: 'filter_used', type: 'table_field' }, { field: 'days_back', type: 'table_field' }, { field: 'duration_ms', type: 'table_field' }], rightElements: [{ field: 'entitled_count', type: 'table_field' }, { field: 'allocated_count', type: 'table_field' }, { field: 'over_allocated', type: 'table_field' }] }] },
+        { caption: 'Result', content: [{ layout: 'two-column', leftElements: [{ field: 'assessment', type: 'table_field' }, { field: 'capability', type: 'table_field' }, { field: 'licensed', type: 'table_field' }, { field: 'installed', type: 'table_field' }, { field: 'weight', type: 'table_field' }], rightElements: [{ field: 'score', type: 'table_field' }, { field: 'utilization', type: 'table_field' }, { field: 'entitled_count', type: 'table_field' }, { field: 'allocated_count', type: 'table_field' }, { field: 'measurement_status', type: 'table_field' }, { field: 'actual_value', type: 'table_field' }, { field: 'target_value', type: 'table_field' }, { field: 'reason', type: 'table_field' }, { field: 'sys_domain', type: 'table_field' }] }] }, // PIV-003.07: assessment, capability, then score and utilization
+        { caption: 'Measurement', content: [{ layout: 'two-column', leftElements: [{ field: 'measure_table', type: 'table_field' }, { field: 'filter_used', type: 'table_field' }, { field: 'days_back', type: 'table_field' }, { field: 'duration_ms', type: 'table_field' }], rightElements: [{ field: 'over_allocated', type: 'table_field' }] }] },
     ],
 })
 

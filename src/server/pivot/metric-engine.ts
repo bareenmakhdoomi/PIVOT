@@ -22,6 +22,15 @@ const bool = (gr: any, f: string) => str(gr, f) === '1' || str(gr, f) === 'true'
 const prop = (name: string) => gs.getProperty(SCOPE + '.' + name, PROPERTIES[name] ? PROPERTIES[name].def : '')
 const now = () => new GlideDateTime().getNumericValue()
 
+function aggregateCount(table: string, filter: string): number {
+    const ga = new GlideAggregate(table)
+    if (filter) ga.addEncodedQuery(filter)
+    ;(ga as any).addAggregate('COUNT')
+    ga.setGroup(false)
+    ga.query()
+    return ga.next() ? Number((ga as any).getAggregate('COUNT') || 0) : 0
+}
+
 /** Value of a GlideAggregate over table + encoded query + date window. Returns { value } or { reason }. */
 function aggregate(table: string, filter: string, dateField: string, daysBack: number): { value?: number; reason?: string; detail?: string } {
     const probe = new GlideRecord(table)
@@ -55,8 +64,8 @@ type CapabilityOptions = {
     add: (level: LogEntry['level'], step: number, message: string) => void
     deadline: number
     defaultDays: number
-    slowSeconds: number
     timingLog: boolean
+    logLevel: string
 }
 type ResultValues = {
     capability: string
@@ -143,10 +152,12 @@ function _measure(assessmentId: string, c: any, options: CapabilityOptions): { l
     const sc = scoreOf(cap, actual, reason || undefined)
     const util = utilizationOf(num(c, 'entitled_count'), num(c, 'allocated_count'))
     const ms = now() - t0
-    const slow = ms > options.slowSeconds * 1000
-    if (slow) {
-        options.add('warn', 3, 'Slow capability: ' + str(c, 'name') + ' took ' + Math.round(ms / 1000) + ' s (' + table + ').')
-    } else if (options.timingLog && actual !== null) options.add('info', 3, 'Timing: ' + str(c, 'name') + ' – ' + ms + ' ms (' + table + ').')
+    const slow = ms > 60000
+    if (slow && options.logLevel !== 'error') {
+        options.add('warn', 3, 'Slow capability: took ' + Math.round(ms / 1000) + ' s')
+    } else if (options.timingLog && options.logLevel !== 'error') {
+        options.add('info', 3, 'Timing: ' + str(c, 'name') + ' – measure table ' + (table || 'none') + ' – ' + ms + ' ms.')
+    }
 
     _writeResult(String(assessmentId), {
         capability: String(c.getUniqueValue()),
@@ -188,10 +199,10 @@ export function run(assessmentId: string, options?: MeasureOptions): MeasureSumm
         add,
         deadline,
         defaultDays: Number(prop('default_days_back')) || 90,
-        slowSeconds: Number(prop('slow_capability_seconds')) || 60,
         timingLog: String(prop('timing_log')) === 'true',
+        logLevel: String(prop('log_level') || 'info').trim().toLowerCase(),
     }
-    let inactive = 0, slow = 0, limitHit = false, results = 0
+    let inactive = 0, slow = 0, limitHit = false
     const inact = new GlideAggregate(T.capability)
     inact.addQuery('active', '=', false)
     if (opts.capabilityIds) inact.addQuery('sys_id', 'IN', opts.capabilityIds.join(','))
@@ -210,7 +221,6 @@ export function run(assessmentId: string, options?: MeasureOptions): MeasureSumm
             if (opts.testFailCapabilityId === capabilityId) throw new Error('Simulated measurement error')
             const measured = _measure(String(assessmentId), capabilities, settings)
             if (measured.limitHit) limitHit = true
-            if (measured.slow) slow++
         } catch (ex) {
             const name = str(capabilities, 'name')
             add('error', 3, 'Measurement failed for ' + name + ': ' + ex)
@@ -237,12 +247,16 @@ export function run(assessmentId: string, options?: MeasureOptions): MeasureSumm
                 durationMs: 0,
             })
         }
-        results++
     }
     if (limitHit) add('warn', 3, 'Run time limit of ' + limitMinutes + ' min reached: the remaining capabilities are Not Measured.')
 
+    const activeCount = aggregateCount(T.capability, 'active=true')
+    const scopedCount = opts.capabilityIds
+        ? aggregateCount(T.capability, 'active=true^sys_idIN' + opts.capabilityIds.join(','))
+        : activeCount
+    slow = aggregateCount(T.result, 'assessment=' + assessmentId + '^duration_ms>60000')
     const summary: MeasureSummary = {
-        count: results,
+        count: scopedCount,
         unit: 'results',
         detail: inactive + ' inactive skipped' + (slow ? ', ' + slow + ' slow' : ''),
         inactive,

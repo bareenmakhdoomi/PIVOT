@@ -167,6 +167,7 @@ export const s7OutcomeRules = Test({
         $id: Now.ID['atf-s7-outcome-rules-step'],
         script: `(function(outputs, steps, params, stepResult, assertEqual) {
     var R = require('x_enno_pivot/pivot/0.0.1/src/server/pivot/rules.ts');
+    assertEqual({ name: 'STRY0015380 calculated KPI requires a table', shouldbe: 'KPI table is required for calculated KPIs', value: R.validateOutcome({ measurement_type: 'calculated', kpi_table: '' }).kpi_table });
     var lower = R.outcomeStatus({ baseline: 100, target: 60, direction: 'lower_better' }, 80);
     assertEqual({ name: 'PIV-045.06 lower is better 100 to 60, actual 80: 50%', shouldbe: 50, value: lower.improvement });
     assertEqual({ name: 'PIV-045.06 lower is better: Improved', shouldbe: 'improved', value: lower.status });
@@ -232,7 +233,9 @@ export const s7OutcomeRun = Test({
     outcome('higher 50 to 100, actual 40', { direction: 'higher_better', measurement_type: 'manual', baseline: 50, target: 100, manual_value: 40, manual_value_date: today });
     outcome('calculated 50 to 450, actual 250', { direction: 'higher_better', measurement_type: 'calculated', kpi_table: TABLE, kpi_filter: 'check_nameSTARTSWITH' + TAG, kpi_aggregate: 'count', baseline: 50, target: 450 });
     outcome('manual without a value', { direction: 'higher_better', measurement_type: 'manual', baseline: 50, target: 100 });
+    outcome('invalid KPI filter', { direction: 'higher_better', measurement_type: 'calculated', kpi_table: TABLE, kpi_filter: 'no_such_field=bad', kpi_aggregate: 'count', baseline: 50, target: 100 });
     outcome('missing KPI table', { direction: 'higher_better', measurement_type: 'calculated', kpi_table: 'u_s7_missing_kpi', kpi_aggregate: 'count', baseline: 50, target: 100 });
+    outcome('valid KPI after bad configuration', { direction: 'higher_better', measurement_type: 'manual', baseline: 50, target: 100, manual_value: 75, manual_value_date: today });
 
     var run = A.runAssessment('run_now', gs.getUserID());
     assertEqual({ name: 'PIV-045.07 the run completes: ' + run.message, shouldbe: true, value: run.ok });
@@ -257,8 +260,20 @@ export const s7OutcomeRun = Test({
     check('PIV-045.06', 'calculated 50 to 450, actual 250', 250, 50, 'improved');
     var nv = check('PIV-045.07', 'manual without a value', null, null, 'not_measured');
     if (nv) assertEqual({ name: 'PIV-045.07 missing KPI value: reason', shouldbe: 'No manual value entered', value: nv.getValue('reason') });
+    var bf = check('STRY0015380', 'invalid KPI filter', null, null, 'not_measured');
+    if (bf) assertEqual({ name: 'STRY0015380 invalid filter reason', shouldbe: 'Filter is not valid for ' + TABLE, value: bf.getValue('reason') });
     var mt = check('PIV-045.07', 'missing KPI table', null, null, 'not_measured');
-    if (mt) assertEqual({ name: 'PIV-045.07 missing KPI table: reason names the table', shouldbe: 'KPI table u_s7_missing_kpi does not exist on this instance', value: mt.getValue('reason') });
+    if (mt) assertEqual({ name: 'STRY0015380 missing KPI table reason', shouldbe: 'KPI table not found: u_s7_missing_kpi', value: mt.getValue('reason') });
+    check('STRY0015380', 'valid KPI after bad configuration', 75, 50, 'improved');
+    var assessment = new GlideRecord('x_enno_pivot_assessment');
+    assessment.get(run.sysId);
+    var log = JSON.parse(assessment.getValue('log') || '[]');
+    var logText = JSON.stringify(log);
+    var missingOutcome = new GlideRecord('x_enno_pivot_business_outcome');
+    missingOutcome.get(outs['missing KPI table']);
+    var outcomeNumber = missingOutcome.getValue('number');
+    assertEqual({ name: 'STRY0015380 outcome has an auto-number', shouldbe: true, value: !!outcomeNumber });
+    assertEqual({ name: 'STRY0015380 log identifies the missing KPI table and outcome number', shouldbe: true, value: logText.indexOf('KPI table not found: u_s7_missing_kpi') > -1 && logText.indexOf(outcomeNumber) > -1 && logText.indexOf(run.number) > -1 });
     stepResult.setOutputMessage('PIV-045.06–.07 outcomes in ' + run.number + ': all Outcome Results match.');
     return true;
 })(outputs, steps, params, stepResult, assertEqual);`,

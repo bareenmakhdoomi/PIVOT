@@ -25,8 +25,12 @@ Property({ $id: Now.ID['prop-ai-enabled'], name: 'x_enno_pivot.ai_enabled', type
     description: 'Turns all PIVOT AI features (Now Assist) on or off. PIVOT works fully without them.' })
 Property({ $id: Now.ID['prop-max-run-minutes'], name: 'x_enno_pivot.max_run_minutes', type: 'integer', value: 30, roles: access,
     description: 'Maximum assessment run time in minutes (PIV-022). Capabilities not measured when the limit is reached are Not Measured with reason "Run time limit reached". 0 = no limit.' })
+Property({ $id: Now.ID['prop-timed-run-threshold-minutes'], name: 'x_enno_pivot.timed_run_threshold_minutes', type: 'integer', value: 30, roles: access,
+    description: 'Architect-agreed full timed assessment threshold in minutes. A timed test result is failed when elapsed seconds exceed this threshold. 0 = no threshold.' })
 Property({ $id: Now.ID['prop-timing-log'], name: 'x_enno_pivot.timing_log', type: 'boolean', value: false, roles: access,
     description: 'When true, the assessment run log shows how long each measured capability took (PIV-022.02). Slow capabilities are always logged.' })
+Property({ $id: Now.ID['prop-log-level'], name: 'x_enno_pivot.log_level', type: 'string', value: 'info', roles: access,
+    description: 'PIVOT assessment log level: info, warn or error. When set to error, per-capability timing entries are skipped.' })
 Property({ $id: Now.ID['prop-priority-weight-value'], name: 'x_enno_pivot.priority_weight_value', type: 'string', value: '1', roles: access,
     description: 'Weight of Value in Priority = (value × weight + business impact × weight) ÷ effort (PIV-031.06). 1 = the simple formula.' })
 Property({ $id: Now.ID['prop-priority-weight-impact'], name: 'x_enno_pivot.priority_weight_impact', type: 'string', value: '1', roles: access,

@@ -34,6 +34,14 @@ const num = (gr: any, f: string): number | null => {
 const bool = (gr: any, f: string) => str(gr, f) === '1' || str(gr, f) === 'true'
 const prop = (name: string) => gs.getProperty(SCOPE + '.' + name, PROPERTIES[name] ? PROPERTIES[name].def : '')
 const now = () => new GlideDateTime().getNumericValue()
+const parseJson = (value: string, fallback: any) => {
+    if (!value) return fallback
+    try {
+        return JSON.parse(value)
+    } catch (ex) {
+        return fallback
+    }
+}
 
 export type RunSummary = { ok: boolean; number: string; sysId: string; overallScore: number | null; message: string }
 export type RunOptions = { failAt?: string; capabilityIds?: string[]; testFailMeasureCapabilityId?: string } // tests only
@@ -67,6 +75,16 @@ function aggregate(table: string, filter: string, dateField: string, daysBack: n
     const raw = agg === 'count' ? (ga as any).getAggregate('COUNT') : ga.getAggregate(fn, field)
     const value = Number(raw || 0)
     return { value: agg === 'avg' ? Math.round(value * 100) / 100 : value }
+}
+
+/** Aggregate count helper for summary totals; never counts records by iterating Result rows. */
+function aggregateCount(table: string, filter: string): number {
+    const ga = new GlideAggregate(table)
+    if (filter) ga.addEncodedQuery(filter)
+    ;(ga as any).addAggregate('COUNT')
+    ga.setGroup(false)
+    ga.query()
+    return ga.next() ? Number((ga as any).getAggregate('COUNT') || 0) : 0
 }
 
 export type MeasureOptions = {
@@ -141,6 +159,103 @@ export function runAssessment(trigger: 'weekly' | 'run_now', runBy: string, opts
     return run(q.sysId, opts)
 }
 
+export type TimedTestSummary = {
+    ok: boolean
+    passed: boolean
+    number: string
+    sysId: string
+    durationSeconds: number
+    thresholdSeconds: number
+    slowCapabilities: string[]
+    slowest3: string[]
+    message: string
+}
+
+/** Run a full assessment and save the timed-test result on the Assessment record. */
+export function runTimedTest(runBy: string, opts?: RunOptions & { thresholdMinutes?: number }): TimedTestSummary {
+    const run = runAssessment('run_now', runBy, opts)
+    if (!run.sysId) {
+        return {
+            ok: false, passed: false, number: run.number, sysId: '', durationSeconds: 0,
+            thresholdSeconds: 0, slowCapabilities: [], slowest3: [],
+            message: run.message,
+        }
+    }
+
+    const thresholdMinutes = opts && opts.thresholdMinutes !== undefined
+        ? Number(opts.thresholdMinutes)
+        : Number(prop('timed_run_threshold_minutes'))
+    const thresholdSeconds = Number.isFinite(thresholdMinutes) && thresholdMinutes > 0
+        ? Math.round(thresholdMinutes * 60)
+        : 0
+
+    const a = new GlideRecord(T.assessment)
+    if (!a.get(run.sysId)) {
+        return {
+            ok: false, passed: false, number: run.number, sysId: run.sysId, durationSeconds: 0,
+            thresholdSeconds, slowCapabilities: [], slowest3: [],
+            message: 'Timed test Assessment record was not found.',
+        }
+    }
+
+    const rawDuration = num(a, 'duration_seconds')
+    const durationSeconds = rawDuration === null ? 0 : rawDuration
+    const slow: string[] = []
+    const slowest: Array<{ name: string; ms: number }> = []
+    const r = new GlideRecord(T.result)
+    r.addQuery('assessment', run.sysId)
+    r.addQuery('duration_ms', '>', 60000)
+    r.orderByDesc('duration_ms')
+    r.query()
+    while (r.next()) {
+        const ms = num(r, 'duration_ms')
+        const name = r.getDisplayValue('capability') || str(r, 'capability')
+        if (ms === null) continue
+        slow.push(name + ': ' + ms + ' ms')
+    }
+
+    const top3 = new GlideRecord(T.result)
+    top3.addQuery('assessment', run.sysId)
+    top3.orderByDesc('duration_ms')
+    top3.setLimit(3)
+    top3.query()
+    while (top3.next()) {
+        const ms = num(top3, 'duration_ms')
+        const name = top3.getDisplayValue('capability') || str(top3, 'capability')
+        if (ms !== null) slowest.push({ name, ms })
+    }
+
+    const failedByThreshold = thresholdSeconds > 0 && durationSeconds > thresholdSeconds
+    const passed = run.ok && !failedByThreshold
+    const slowest3 = slowest.map((x) => x.name + ': ' + x.ms + ' ms')
+    const timedStatus = passed ? 'pass' : 'fail'
+    a.setValue('timed_test_status', timedStatus)
+    a.setValue('timed_test_threshold_seconds', thresholdSeconds)
+    a.setValue('timed_test_slow_capabilities', slow.join('\n') || 'None')
+    a.setValue('timed_test_slowest3', slowest3.join('\n') || 'None')
+
+    const log: LogEntry[] = parseJson(str(a, 'log'), [])
+    const message = passed
+        ? 'Timed run test passed: ' + durationSeconds + ' s; threshold ' + thresholdSeconds + ' s.'
+        : 'Timed run test failed: ' + durationSeconds + ' s exceeds threshold ' + thresholdSeconds + ' s.'
+    log.push({ ts: now(), level: passed ? 'info' : 'error', step: 10, message })
+    a.setValue('log', JSON.stringify(log).slice(0, 65000))
+    if (failedByThreshold) a.setValue('status', 'failed')
+    a.update()
+
+    return {
+        ok: run.ok,
+        passed,
+        number: run.number,
+        sysId: run.sysId,
+        durationSeconds,
+        thresholdSeconds,
+        slowCapabilities: slow,
+        slowest3,
+        message,
+    }
+}
+
 /** PIV-034.01 – the orchestrator. Runs one Queued assessment through every step. */
 export function run(assessmentId: string, opts?: RunOptions): RunSummary {
     const o0: RunOptions = opts || {}
@@ -180,6 +295,7 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
         d.add(Math.max(1000, now() - startMs)) // PIV-034.05 – never 0
         return d.getValue()
     }
+    const durationSeconds = () => Math.max(1, Math.round((now() - startMs) / 1000))
     // PIV-034.03 / .05 – Running, with run date and run by (the scheduled job's user for weekly runs)
     if (!str(a, 'run_by')) a.setValue('run_by', gs.getUserID())
     const trigger = str(a, 'trigger')
@@ -237,10 +353,12 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
             r.query()
             while (r.next()) {
                 const sc = num(r, 'score')
-                if (sc === null) notMeasured++
-                else measured++
                 scores.push({ score: sc, weight: num(r, 'weight') })
             }
+            let resultFilter = 'assessment=' + sysId
+            if (o0.capabilityIds) resultFilter += '^capabilityIN' + o0.capabilityIds.join(',')
+            measured = aggregateCount(T.result, resultFilter + '^scoreISNOTEMPTY')
+            notMeasured = aggregateCount(T.result, resultFilter + '^scoreISEMPTY')
             pvs = overallScore(scores)
             add('info', 4, pvs === null ? 'Platform Value Score stays empty (Not Measured): no capability could be scored.' : 'Platform Value Score ' + pvs + ' (weighted average of ' + measured + ' scored capabilities; Not Measured are left out).')
             a.setValue('overall_score', pvs === null ? '' : pvs)
@@ -252,6 +370,7 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
         // ---- [5] outcomes – business outcome KPIs (baseline captured on the first measurement)
         step(5, 'outcomes', () => {
             let outMeasured = 0, outNot = 0, baselines = 0, outInactive = 0
+            const baselineCapturedIds: string[] = []
             const inactOut = new GlideAggregate(T.outcome)
             inactOut.addQuery('active', '=', false)
             ;(inactOut as any).addAggregate('COUNT')
@@ -278,13 +397,16 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
                         }
                     } else {
                         const kt = str(o, 'kpi_table')
-                        if (!kt) reason = 'KPI table is required for calculated KPIs'
+                        if (!kt) {
+                            reason = 'KPI table is required for calculated KPIs'
+                            add('warn', 5, 'Outcome ' + (str(o, 'number') || o.getUniqueValue()) + ' ("' + str(o, 'kpi') + '") in assessment ' + number + ': ' + reason + '.')
+                        }
                         else {
                             const agg = (str(o, 'kpi_aggregate') || 'count') as 'count' | 'sum' | 'avg'
                             const r = aggregate(kt, str(o, 'kpi_filter'), 'sys_created_on', periodDays(str(o, 'period')), agg, str(o, 'kpi_field'))
                             if (r.reason) {
-                                reason = r.missing ? 'KPI table ' + kt + ' does not exist on this instance' : r.reason
-                                add('warn', 5, 'Outcome "' + str(o, 'kpi') + '": ' + reason + '.')
+                                reason = r.missing ? 'KPI table not found: ' + kt : r.reason
+                                add('warn', 5, 'Outcome ' + (str(o, 'number') || o.getUniqueValue()) + ' ("' + str(o, 'kpi') + '") in assessment ' + number + ': ' + reason + '.')
                             } else actual = r.value === undefined ? null : r.value
                         }
                     }
@@ -292,7 +414,7 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
                     if (actual !== null && num(o, 'baseline') === null) {
                         o.setValue('baseline', actual)
                         o.setValue('baseline_date', new GlideDateTime().getValue().split(' ')[0])
-                        baselines++
+                        baselineCapturedIds.push(o.getUniqueValue())
                     }
                     const st = outcomeStatus({ baseline: num(o, 'baseline'), target: num(o, 'target'), direction: str(o, 'direction') }, actual)
                     if (st.reason === 'Target equals baseline') add('warn', 5, 'Outcome "' + str(o, 'kpi') + '": target equals baseline – improvement cannot be calculated.')
@@ -322,13 +444,15 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
                     }
                     o.setValue('status', st.status) // PIV-027.06 – latest status on the outcome (audited)
                     o.update()
-                    if (st.status === 'not_measured') outNot++
-                    else outMeasured++
                 } catch (ex) {
-                    outNot++
-                    add('error', 5, 'Outcome "' + str(o, 'kpi') + '" could not be measured: ' + ex)
+                    add('error', 5, 'Outcome ' + (str(o, 'number') || o.getUniqueValue()) + ' ("' + str(o, 'kpi') + '") in assessment ' + number + ' could not be measured: ' + ex)
                 }
             }
+            outNot = aggregateCount(T.outcomeResult, 'assessment=' + sysId + '^outcome_status=not_measured')
+            outMeasured = aggregateCount(T.outcomeResult, 'assessment=' + sysId + '^outcome_statusISNOTEMPTY^outcome_status!=not_measured')
+            baselines = baselineCapturedIds.length
+                ? aggregateCount(T.outcome, 'sys_idIN' + baselineCapturedIds.join(',') + '^baselineISNOTEMPTY')
+                : 0
             return { count: outMeasured + outNot, unit: 'outcomes', detail: outMeasured + ' measured, ' + outNot + ' Not Measured' + (baselines ? ', ' + baselines + ' baseline(s) captured' : '') + (outInactive ? ', ' + outInactive + ' inactive skipped' : '') }
         })
 
@@ -390,14 +514,14 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
         // ---- [10] complete
         const warn = log.some((l) => l.level !== 'info'), err = log.some((l) => l.level === 'error')
         add(err ? 'warn' : 'info', 10, 'Complete in ' + secs(now() - startMs) + ' s' + (warn ? ' with warnings – see the log.' : '.'))
-        save({ status: err ? 'complete_with_warnings' : 'complete', duration: duration() }) // PIV-026.01 AC 3
+        save({ status: err ? 'complete_with_warnings' : 'complete', duration: duration(), duration_seconds: durationSeconds() }) // PIV-026.01 AC 3
         return { ok: true, number, sysId, overallScore: pvs, message: number + ' complete. Platform Value Score ' + (pvs === null ? 'Not Measured' : pvs) + '.' }
     } catch (ex) {
         // PIV-034.04 – Failed, with the step name and the error; later steps do not run
         const msg = ex && (ex as any).message ? (ex as any).message : String(ex)
         add('error', 10, 'Step ' + (current || 'start') + ' failed: ' + msg)
         gs.error('PIVOT assessment ' + number + ' failed in step ' + current + ': ' + msg)
-        save({ status: 'failed', duration: duration() })
+        save({ status: 'failed', duration: duration(), duration_seconds: durationSeconds() })
         try { gs.eventQueue(EVENT_FAILED, a, sysId, adminRecipients()) } catch (e2) { /* the failure is already logged */ }
         return { ok: false, number, sysId, overallScore: null, message: number + ' failed in step ' + current + ': ' + msg }
     }

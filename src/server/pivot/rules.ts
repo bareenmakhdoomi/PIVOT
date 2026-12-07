@@ -94,7 +94,8 @@ export function validateCapability(f: { [k: string]: unknown }): Errors {
     if (!isBlank(f.date_field) && !TABLE_NAME.test(String(f.date_field))) e.date_field = 'Use a field name such as sys_created_on.'
     if (!isBlank(f.days_back)) {
         const d = Number(f.days_back)
-        if (!(d >= 1 && d <= 365 && isWhole(d))) e.days_back = 'Enter 1 to 365 days.'
+        if (d <= 0) e.days_back = 'Lookback days must be at least 1'
+        else if (!(d >= 1 && d <= 365 && isWhole(d))) e.days_back = 'Enter 1 to 365 whole days.'
     }
     if (!isBlank(f.target) && (!isFinite(Number(f.target)) || !(Number(f.target) > 0))) e.target = 'Enter a number above 0, or leave empty for Not Measured.'
     if (f.weight !== undefined) {
@@ -112,7 +113,7 @@ export function validateOutcome(f: { [k: string]: unknown }): Errors {
     if (isBlank(f.kpi)) e.kpi = 'Name the KPI, for example "Average days to resolve".'
     if (isBlank(f.target) || isNaN(Number(f.target))) e.target = 'Enter a numeric target.'
     if (f.measurement_type === 'calculated' && (isBlank(f.kpi_table) || !TABLE_NAME.test(String(f.kpi_table))))
-        e.kpi_table = 'Calculated KPIs need a table name, e.g. incident.'
+        e.kpi_table = 'KPI table is required for calculated KPIs'
     if (!isBlank(f.baseline) && isNaN(Number(f.baseline))) e.baseline = 'Enter a number.'
     if (!isBlank(f.direction) && f.direction !== 'higher_better' && f.direction !== 'lower_better') e.direction = 'Choose a direction.'
     if (!isBlank(f.measurement_type) && f.measurement_type !== 'calculated' && f.measurement_type !== 'manual') e.measurement_type = 'Choose a measurement type.'
@@ -133,7 +134,9 @@ export const PROPERTIES: { [name: string]: { type: 'number' | 'string' | 'boolea
     admin_group: { type: 'string', def: 'PIVOT Admins' },
     ai_enabled: { type: 'boolean', def: 'true' },
     max_run_minutes: { type: 'number', def: '30' },
+    timed_run_threshold_minutes: { type: 'number', def: '30' },
     timing_log: { type: 'boolean', def: 'false' },
+    log_level: { type: 'string', def: 'info' },
     priority_weight_value: { type: 'number', def: '1' },
     priority_weight_impact: { type: 'number', def: '1' },
     gap_rule_config: { type: 'string', def: '' },
@@ -144,15 +147,21 @@ export function validateProperty(short: string, value: unknown, current: { [k: s
     const p = PROPERTIES[short]
     if (!p) return { error: 'Unknown property.' }
     if (p.type === 'boolean') return { value: value === true || value === 'true' ? 'true' : 'false' }
+    if (short === 'log_level') {
+        const level = String(value || '').trim().toLowerCase()
+        if (['info', 'warn', 'error'].indexOf(level) < 0) return { error: 'Choose info, warn or error.' }
+        return { value: level }
+    }
     if (short === 'gap_rule_config') { try { if (!isBlank(value)) JSON.parse(String(value)) } catch (ex) { return { error: 'Enter valid JSON.' } } return { value: String(value || '').trim().slice(0, 8000) } }
     if (p.type === 'string') return isBlank(value) ? { error: 'Enter a value.' } : { value: String(value).trim().slice(0, 100) }
     const n = Number(value)
     if (isBlank(value) || isNaN(n)) return { error: 'Enter a number.' }
-    if (/threshold/.test(short) && !(n >= 0 && n <= 100 && isWhole(n))) return { error: 'Threshold must be a whole number from 0 to 100' }
+    if (short !== 'timed_run_threshold_minutes' && /threshold/.test(short) && !(n >= 0 && n <= 100 && isWhole(n))) return { error: 'Threshold must be a whole number from 0 to 100' }
     if (/^priority_weight_/.test(short) && !(n >= 0 && n <= 10)) return { error: 'Enter a weight from 0 to 10.' }
     if ((short === 'default_days_back') && !(n >= 1 && n <= 365 && isWhole(n))) return { error: 'Enter 1 to 365 days.' }
     if ((short === 'slow_capability_seconds') && !(n >= 1 && n <= 3600 && isWhole(n))) return { error: 'Enter 1 to 3600 seconds.' }
     if ((short === 'max_run_minutes') && !(n >= 0 && n <= 1440 && isWhole(n))) return { error: 'Enter 0 to 1440 minutes (0 = no limit).' }
+    if ((short === 'timed_run_threshold_minutes') && !(n >= 0 && n <= 1440 && isWhole(n))) return { error: 'Enter 0 to 1440 minutes (0 = no threshold).' }
     if (short === 'priority_next' && !(n > 0)) return { error: 'Enter a number above 0.' }
     if (short === 'priority_next' && n >= Number(current.priority_now)) return { error: 'Must be lower than "Priority for Now" (' + current.priority_now + ').' }
     if (short === 'priority_now' && n <= Number(current.priority_next)) return { error: 'Must be higher than "Priority for Next" (' + current.priority_next + ').' }
@@ -196,7 +205,7 @@ export type ScoreResult = { status: 'measured' | 'not_measured' | 'not_installed
 export function scoreOf(c: { licensed: boolean; installed: boolean; target: number | null }, actual: number | null, notMeasuredReason?: string): ScoreResult {
     if (c.licensed && !c.installed) return { status: 'not_installed', score: 0, reason: 'Licensed but not installed' }
     if (notMeasuredReason) return { status: 'not_measured', score: null, reason: notMeasuredReason }
-    if (actual === null || actual === undefined || isNaN(actual)) return { status: 'not_measured', score: null, reason: 'No measured value' }
+    if (actual === null || actual === undefined || !isFinite(actual)) return { status: 'not_measured', score: null, reason: 'No measured value' }
     if (c.target === null || c.target === undefined || !(c.target > 0)) return { status: 'not_measured', score: null, reason: 'No target set' }
     const raw = (actual / c.target) * 100
     return { status: 'measured', score: Math.round(Math.min(100, raw)), reason: raw >= 100 ? 'At or above target (capped at 100)' : 'Actual ÷ target × 100' }

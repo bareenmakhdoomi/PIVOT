@@ -17,10 +17,12 @@ const PROP_META = [
   ['priority_weight_impact', 'Priority weight: business impact', '×', 'Business impact is multiplied by this in the priority (0–10, default 1).'],
   ['gap_rule_config', 'Gap rule texts and defaults', 'JSON', 'Optional JSON per gap type: title, text, value, effort. Leave empty for the built-in defaults.'],
   ['slow_capability_seconds', 'Slow capability warning', 's', 'Log a warning when one capability takes longer.'],
+  ['log_level', 'Assessment log level', '', 'Controls PIVOT assessment log detail. Error skips per-capability timing entries.'],
+  ['timed_run_threshold_minutes', 'Timed run threshold', 'minutes', 'Architect-agreed full assessment time limit; 0 disables the threshold.'],
   ['admin_group', 'Run email recipients', '', 'Group whose active members also get the run complete / failed emails. Every active PIVOT admin always gets them.'],
   ['ai_enabled', 'AI features (Now Assist)', '', 'Turns all PIVOT AI features on or off. PIVOT works fully without them (NFR-AI-02).']
 ];
-const PROP_TYPES = { admin_group: 'string', ai_enabled: 'boolean', gap_rule_config: 'string' };
+const PROP_TYPES = { admin_group: 'string', ai_enabled: 'boolean', gap_rule_config: 'string', log_level: 'string' };
 // PIV-032.01 – active opportunity states (the gap rules refresh these; Done/Rejected are closed)
 const ACTIVE = ['open', 'accepted', 'in_progress'];
 const ROLE_RANK = ['viewer', 'business_owner', 'analyst', 'admin'];

@@ -13,7 +13,7 @@ export const x_enno_pivot_result = Table({
         actual_value: DecimalColumn({ label: 'Actual value' }),
         target_value: DecimalColumn({ label: 'Target value' }),
         score: DecimalColumn({ label: 'Score', hint: 'Score = actual / target x 100, capped at 100. Licensed but not installed: score 0. Missing data: Not Measured (score is empty, not 0).' }),
-        utilization: DecimalColumn({ label: 'Utilization %', scale: 0, hint: 'Utilization = allocated / purchased x 100, rounded to a whole percent. Empty when purchased count is missing or nonpositive.' }),
+        utilization: DecimalColumn({ label: 'Utilization %', scale: 0, hint: 'Utilization = allocated / purchased x 100. Empty when no purchased count exists' }),
         measurement_status: ChoiceColumn({ dropdown: 'dropdown_without_none',
             label: 'Measurement status', default: 'not_measured',
             choices: { measured: { label: 'Measured', sequence: 10 }, not_measured: { label: 'Not Measured', sequence: 20 }, not_installed: { label: 'Licensed, not installed', sequence: 30 } },

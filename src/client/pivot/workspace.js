@@ -271,9 +271,9 @@ function capabilityLibrary() {
  <div class="detail-grid" style="margin-top:18px"><section class="panel"><div class="panelhead"><div><h3>Score</h3><div class="paneldesc">actual ÷ target × 100, capped at 100</div></div></div><div class="bigscore">${F.score(c.score)}<span>${c.score == null ? (b === 'notinst' ? '' : ' not measured') : ' / 100'}</span></div><div class="progressline"><i style="width:${c.score || 0}%;background:${BAND_SOLID[b]}"></i></div><p class="record-desc">${esc(bandText(c))}. ${c.measured ? 'Actual ' + F.num(c.actual) + ' against a target of ' + F.num(c.target) + ' in the last ' + c.days_back + ' days.' : ''}</p><div class="sparkline-row"><span>Last 8 runs</span>${trendBars(c.trend)}</div></section>
  <section class="panel"><div class="panelhead"><div><h3>Licence &amp; discovery</h3><div class="paneldesc">Discovery fields are read-only; administrators manage mappings below.</div></div><span class="pill">Read-only</span></div><div class="detailfacts"><span>Source</span><b>${esc(c.sourceLabel)}</b><span>Licensed</span><b>${c.licensed ? 'Yes' : 'No'}</b><span>Installed</span><b>${c.installed ? 'Yes' : 'No'}</b><span>Linked app</span><b>${esc(c.linkedName || '—')}</b><span>Licences</span><b>${c.entitled ? c.allocated + ' allocated of ' + c.entitled : '—'}</b><span>Utilization</span><b>${F.pct(c.utilization)}${c.utilization != null && c.utilization < S.prop('utilization_threshold') ? ' · below ' + S.prop('utilization_threshold') + '%' : ''}</b><span>Last discovered</span><b>${esc(F.dateTime(c.last_discovered))}</b></div></section></div>
  <div class="detail-grid" style="margin-top:12px"><section class="panel"><div class="panelhead"><div><h3>Capability settings</h3><div class="paneldesc">${admin ? 'Changes to measurement settings are used from the next assessment run.' : esc(why('capability.edit'))}</div></div>${admin ? '' : '<span class="pill">Read-only</span>'}</div><form id="capForm" data-cap="${c.id}" class="formgrid" novalidate>
- ${inField('Measure table', 'measure_table', c.measure_table, l.errors, { disabled: !admin, ph: 'e.g. incident' })}${inField('Date field', 'date_field', c.date_field, l.errors, { disabled: !admin })}
- ${inField('Filter (encoded query)', 'measure_filter', c.measure_filter, l.errors, { disabled: !admin, wide: true })}
- ${inField('Days back', 'days_back', c.days_back, l.errors, { disabled: !admin, type: 'number', help: 'Leave empty to use the PIVOT default look-back setting.' })}${inField('Target', 'target', c.target, l.errors, { disabled: !admin, type: 'text', inputmode: 'decimal', help: 'Empty = Not Measured' })}
+ ${inField('Measure table', 'measure_table', c.measure_table, l.errors, { disabled: !admin, ph: 'e.g. incident', help: 'The table PIVOT counts records in to measure usage.' })}${inField('Date field', 'date_field', c.date_field, l.errors, { disabled: !admin, help: 'Date field used to limit records to the lookback window.' })}
+ ${inField('Filter (encoded query)', 'measure_filter', c.measure_filter, l.errors, { disabled: !admin, wide: true, help: 'Optional encoded ServiceNow filter used to include only matching records.' })}
+ ${inField('Days back', 'days_back', c.days_back, l.errors, { disabled: !admin, type: 'number', help: 'Default is 90 days. Enter only whole days from 1–365, or leave empty to use the PIVOT default.' })}${inField('Target', 'target', c.target, l.errors, { disabled: !admin, type: 'text', inputmode: 'decimal', help: 'Empty = Not Measured' })}
  ${inField('Weight (1–5)', 'weight', c.weight, l.errors, { disabled: !admin, type: 'number' })}${inField('Product family', 'family', c.family || '', l.errors, { disabled: !admin, select: fam })}
  ${c.source === 'subscription' ? inField('Linked installed app', 'linked_app', c.linked_app || '', l.errors, { disabled: !admin, select: [['', '— No linked app —']].concat(S.capabilities({ view: 'installed_apps' }).filter(app => app.id !== c.id).map(app => [app.id, app.name + (app.scope ? ' · ' + app.scope : '')])), help: 'Link to the installed Store app or plugin that matches this license.' }) : ''}
  ${admin ? `<div class="formactions wide"><button class="btn primary" type="submit">Save measurement settings</button>${l.note ? `<span class="formnote" role="status">${esc(l.note)}</span>` : ''}</div>` : ''}</form></section>
@@ -885,12 +885,21 @@ function placePanels() {
   if (p.dataset.reveal) { delete p.dataset.reveal; revealPanel(p); }
 }
 function toggleProfile(open, from) {
+  // Two menus share one panel: the avatar opens the profile menu (name, role, sign out);
+  // the "Preview as" chip opens the role preview menu.
   let m = $('profileMenu'); const trig = document.querySelector('.profile-trigger');
   if (open === false || (m && open === undefined)) { if (m) { m.remove(); trig.setAttribute('aria-expanded', 'false'); const rc = $('roleChip'); if (rc) rc.setAttribute('aria-expanded', 'false'); placePanels(); } return; }
-  const u = S.user();
-  m = document.createElement('section'); m.id = 'profileMenu'; m.className = 'menu-pop'; m.setAttribute('aria-label', 'Profile and preview role');
-  m.innerHTML = `<div class="menu-user"><span class="avatar">${esc(u.initials)}</span><span><b>${esc(u.name)}</b><small>${esc(u.title)} · ${esc(L.role[S.role()])}</small></span></div>${S.previewRoles().length > 1 ? `<div class="menu-label">Preview as</div><div role="radiogroup" aria-label="Preview as role">${S.previewRoles().map(r => `<button role="radio" aria-checked="${S.role() === r}" class="menu-item ${S.role() === r ? 'active' : ''}" data-role="${r}"><span>${L.role[r]}</span><small>${r === S.previewRoles()[0] ? 'Your role' : 'Preview only'}</small></button>`).join('')}</div><div class="menu-sep"></div>` : ''}${S.can('settings.view') ? '<button class="menu-item" data-view="Settings">Settings</button>' : ''}<button class="menu-item" data-view="Help & Support">Help &amp; Support</button>${S.previewRoles().length > 1 ? '<p class="menu-note">Preview hides controls only. What you can change is always decided by your PIVOT roles.</p>' : ''}`;
-  const src = from && from.id === 'roleChip' ? from : trig; openPanel(m, src); src.setAttribute('aria-expanded', 'true');
+  const u = S.user(), roles = S.previewRoles(), myRole = roles[0] || S.role(), previewing = S.role() !== myRole;
+  const preview = !!(from && (from.id === 'roleChip' || from.dataset.previewMenu)) && roles.length > 1;
+  m = document.createElement('section'); m.id = 'profileMenu'; m.className = 'menu-pop' + (preview ? ' menu-preview' : ' menu-profile');
+  m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', preview ? 'Preview as role' : 'Profile');
+  if (preview) {
+    m.innerHTML = `<div class="menu-label">Preview as</div><div role="radiogroup" aria-label="Preview as role">${roles.map(r => `<button role="radio" aria-checked="${S.role() === r}" class="menu-item ${S.role() === r ? 'active' : ''}" data-role="${r}"><span>${L.role[r]}</span><small>${r === roles[0] ? 'Your role' : 'Preview only'}</small></button>`).join('')}</div><p class="menu-note">Preview hides controls only. What you can change is always decided by your PIVOT roles.</p>`;
+  } else {
+    const back = /^\/x_enno_pivot(\/|$|\?)/.test(location.pathname + location.search) ? '/x_enno_pivot' : '/x_enno_pivot_workspace.do';
+    m.innerHTML = `<div class="menu-user"><span class="avatar">${esc(u.initials)}</span><span><b>${esc(u.name)}</b><small>${esc(u.title)} · ${esc(L.role[myRole])}</small></span></div>${previewing ? `<p class="menu-note">Previewing as ${esc(L.role[S.role()])}. <button type="button" class="menu-link" data-role="${myRole}">Back to ${esc(L.role[myRole])}</button></p>` : ''}${roles.length > 1 ? '<button class="menu-item" data-preview-menu="1"><span>Preview as another role</span><small>›</small></button>' : ''}${S.can('settings.view') ? '<button class="menu-item" data-view="Settings">Settings</button>' : ''}<button class="menu-item" data-view="Help &amp; Support">Help &amp; Support</button><div class="menu-sep"></div><a class="menu-item menu-signout" href="/logout.do?sysparm_goto_url=${encodeURIComponent(back)}"><span>Sign out</span><i class="ic" data-icon="log-out" data-size="16" aria-hidden="true"></i></a>`;
+  }
+  const src = preview && $('roleChip') && $('roleChip').offsetParent ? $('roleChip') : trig; openPanel(m, src); src.setAttribute('aria-expanded', 'true');
   const first = m.querySelector('.menu-item.active') || m.querySelector('.menu-item'); if (first) first.focus({ preventScroll: true });
 }
 
@@ -1001,8 +1010,9 @@ document.addEventListener('click', e => {
   if (t.id === 'notificationClose') { closeDrawer(); $('notificationTrigger').focus(); return; }
   if (t.id === 'markNotificationsRead') { const keys = notifications().map(x => x.k).filter(k => !st.read.has(k)); keys.forEach(k => st.read.add(k)); if (S.markRead && keys.length) S.markRead(keys); renderTopbar(); return; }
   if (t.id === 'viewAllNotifications') { go('Assessments'); return; }
-  if (t.classList.contains('profile-trigger') || t.id === 'roleChip') { closeDrawer(); const pm = $('profileMenu'); if (pm && pm.dataset.anchor !== (t.id === 'roleChip' ? 'roleChip' : '')) toggleProfile(false); toggleProfile(undefined, t); return; }
-  if (ds.role) { S.setRole(ds.role); toggleProfile(false); notify('Previewing as ' + L.role[ds.role] + '.'); return; }
+  if (t.classList.contains('profile-trigger') || t.id === 'roleChip') { closeDrawer(); const pm = $('profileMenu'); if (pm && (pm.classList.contains('menu-preview') !== (t.id === 'roleChip'))) toggleProfile(false); toggleProfile(undefined, t); return; }
+  if (t.dataset.previewMenu) { toggleProfile(false); toggleProfile(true, t); return; }
+  if (ds.role) { S.setRole(ds.role); toggleProfile(false); notify(ds.role === S.previewRoles()[0] ? 'Back to your own role.' : 'Previewing as ' + L.role[ds.role] + '.'); return; }
   if (ds.view) { go(ds.view); return; }
   if (ds.opp) { toggleProfile(false); closeDrawer(); openOpp(ds.opp); return; }
   if (ds.out) { toggleProfile(false); closeDrawer(); if (ds.out === 'new' && !S.can('outcome.create')) return; openOutcome(ds.out); return; }

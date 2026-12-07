@@ -170,6 +170,20 @@ export function assessmentBefore(current: any) {
 export function resultBefore(current: any) {
     try {
         if (outOfRange(current, 'score', 0, 100)) return stop(current, 'Score must be between 0 and 100.')
+        const purchasedValue = current.getValue('entitled_count')
+        const allocatedValue = current.getValue('allocated_count')
+        const purchased = purchasedValue === null || purchasedValue === '' ? NaN : Number(purchasedValue)
+        const allocated = allocatedValue === null || allocatedValue === '' ? 0 : Number(allocatedValue)
+        const utilizationValue = current.getValue('utilization')
+        let utilization = utilizationValue === null || utilizationValue === '' ? NaN : Number(utilizationValue)
+
+        // Direct inserts/updates and imports can change purchased or allocated counts. Recalculate
+        // the saved percentage from those counts so the Result stays consistent.
+        if (!isNaN(purchased) && purchased > 0) {
+            utilization = Math.round((!isNaN(allocated) ? allocated : 0) / purchased * 100)
+            current.setValue('utilization', utilization)
+        }
+        current.setValue('over_allocated', !isNaN(utilization) && utilization > 100)
     } catch (ex) {
         gs.error('PIVOT result rule failed: ' + ex)
     }
