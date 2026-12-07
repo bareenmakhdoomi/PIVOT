@@ -1209,7 +1209,7 @@ document.addEventListener('input', e => {
   if (e.target.form && e.target.form.id === 'supportForm' && e.target.name) { const sp = supportState(); sp.draft[e.target.name] = v; if (sp.errors[e.target.name]) { delete sp.errors[e.target.name]; e.target.removeAttribute('aria-invalid'); const er = $('err-' + e.target.name); if (er) er.remove(); } return; }
   if (id === 'mapSearch') { st.map.q = v; render(true); }
   else if (id === 'librarySearchInput') { st.lib.q = v; st.lib.page = 0; render(true); }
-  else if (id === 'voSearch') { st.vo.q = v; render(true); }
+  else if (id === 'voSearch') { st.vo.q = v; st.pages.voOpps = 0; st.pages.voOutcomes = 0; render(true); }
   else if (e.target.dataset.prop && e.target.type !== 'checkbox') { st.settings.pending[e.target.dataset.prop] = v; delete st.settings.errors[e.target.dataset.prop]; const btns = document.querySelectorAll('[data-action="saveSettings"],[data-action="discardSettings"]'); btns.forEach(b => b.disabled = false); const sb = document.querySelector('[data-action="saveSettings"]'); if (sb) sb.textContent = 'Save settings (' + Object.keys(st.settings.pending).length + ')'; }
 });
 document.addEventListener('change', e => {
@@ -1217,7 +1217,7 @@ document.addEventListener('change', e => {
   if (id === 'supportFiles') { readSupportFiles(e.target.files); e.target.value = ''; return; }
   if (e.target.form && e.target.form.id === 'supportForm' && e.target.name) { const sp = supportState(); sp.draft[e.target.name] = v; if (sp.errors[e.target.name]) { delete sp.errors[e.target.name]; render(true); } return; }
   const map = { studioRun: () => st.studio.run = +v, studioFamily: () => st.studio.family = v, studioBand: () => st.studio.band = v, libraryView: () => { st.lib.view = v; st.lib.page = 0; }, libraryFamily: () => { st.lib.family = v; st.lib.page = 0; }, voFamily: () => st.vo.family = v, voPhase: () => st.vo.phase = v, voState: () => st.vo.state = v, voType: () => st.vo.type = v, voAssigned: () => st.vo.assigned = v, voOutStatus: () => st.vo.outStatus = v, roadOwner: () => st.road.owner = v, roadFamily: () => st.road.family = v, roadState: () => st.road.state = v, repFamily: () => { st.reports.family = v; ['reportsHeat', 'reportsInsights', 'reportsOutcomes'].forEach(k => st.pages[k] = 0); st.more.reportsBands = 5; } };
-  if (map[id]) { map[id](); render(true); return; }
+  if (map[id]) { map[id](); if (/^vo/.test(id)) { st.pages.voOpps = 0; st.pages.voOutcomes = 0; } else if (/^road/.test(id)) ['roadNow', 'roadNext', 'roadLater', 'roadDone'].forEach(k => st.more[k] = 5); render(true); return; } // PIV-064.01: a filter change returns to page 1
   if (id === 'roleSelect') { S.setRole(v); notify('Previewing as ' + L.role[v] + '.'); return; }
   if (e.target.dataset.prop && e.target.type === 'checkbox') { st.settings.pending[e.target.dataset.prop] = e.target.checked; render(true); }
 });
