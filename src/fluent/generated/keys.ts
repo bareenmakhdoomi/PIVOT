@@ -3959,7 +3959,7 @@ declare global {
                     {
                         table: 'sys_ui_list_element'
                         id: '1eac493824014964a627391371107d74'
-                        deleted: true
+                        deleted: false
                         key: {
                             list_id: {
                                 id: 'e48c60cc2751480bb903419efcbbedf5'
@@ -5742,6 +5742,20 @@ declare global {
                         key: {
                             document_key: '37890fb9faad49499ae85bcf50705b4b'
                             variable: '989d9e235324220002c6435723dc3484'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_policy_action'
+                        id: '35133f4ad90549229980855adfff4d3f'
+                        key: {
+                            ui_policy: {
+                                id: 'becea799583a4850b6228de6f0bc7063'
+                                key: {
+                                    table: 'x_enno_pivot_business_outcome'
+                                    short_description: 'PIVOT – Calculated KPI: table required, manual value hidden'
+                                }
+                            }
+                            field: 'manual_value_by'
                         }
                     },
                     {
@@ -9340,6 +9354,20 @@ declare global {
                         key: {
                             document_key: 'a3d714cc26e8497bba59a4f4fe91dab5'
                             variable: '42f2564b73031300440211d8faf6a777'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_policy_action'
+                        id: '6933e03897674839a57b9688d126f2bc'
+                        key: {
+                            ui_policy: {
+                                id: 'a58b49ef735f4d71a304e5ab270490bb'
+                                key: {
+                                    table: 'x_enno_pivot_business_outcome'
+                                    short_description: 'PIVOT – Manual KPI: value and date are required, calculation fields hidden'
+                                }
+                            }
+                            field: 'manual_value_by'
                         }
                     },
                     {
@@ -14090,6 +14118,7 @@ declare global {
                     {
                         table: 'sys_ui_list_element'
                         id: 'b14e9dff570445bb9e712a67a33b7351'
+                        deleted: true
                         key: {
                             list_id: {
                                 id: 'e48c60cc2751480bb903419efcbbedf5'

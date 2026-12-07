@@ -1837,6 +1837,6 @@ function mount(host) {
       const retry = document.getElementById('pivotRetry'); if (retry) retry.addEventListener('click', () => window.location.reload());
     });
 }
-window.x_enno_pivot_portal = { mount, version: 'd1254485fe63' };
+window.x_enno_pivot_portal = { mount, version: '0e26dc15453b' };
 
 })();
