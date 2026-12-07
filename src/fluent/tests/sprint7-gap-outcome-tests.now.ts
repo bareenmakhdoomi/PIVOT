@@ -158,8 +158,8 @@ export const s7GapRecords = Test({
 
 export const s7OutcomeRules = Test({
     $id: Now.ID['atf-s7-outcome-rules'],
-    name: 'PIVOT S7 – Outcome improvement % (PIV-045.06)',
-    description: 'Lower is better 100 → 60, actual 80 = 50% Improved; higher is better 50 → 100, actual 100 = 100% On Target; actual 40 = Below Target; no value = Not Measured.',
+    name: 'PIVOT S7 – Outcome and KPI aggregate rules (STRY0015377, PIV-045.06)',
+    description: 'Count, Sum and Average are valid calculated KPI aggregates; Sum and Average require a field, Count does not. Also verifies direction-aware improvement and outcome status rules.',
     active: true,
     failOnServerError: true,
 }, (atf) => {
@@ -168,6 +168,14 @@ export const s7OutcomeRules = Test({
         script: `(function(outputs, steps, params, stepResult, assertEqual) {
     var R = require('x_enno_pivot/pivot/0.0.1/src/server/pivot/rules.ts');
     assertEqual({ name: 'STRY0015380 calculated KPI requires a table', shouldbe: 'KPI table is required for calculated KPIs', value: R.validateOutcome({ measurement_type: 'calculated', kpi_table: '' }).kpi_table });
+    var aggregateBase = { capability: 'capability-id', objective: 'Reduce handling time', kpi: 'ATF aggregate KPI', target: 100, measurement_type: 'calculated', kpi_table: 'incident', direction: 'higher_better', period: 'monthly' };
+    ['count', 'sum', 'avg'].forEach(function (aggregate) {
+        var result = R.validateOutcome(Object.assign({}, aggregateBase, { kpi_aggregate: aggregate, kpi_field: aggregate === 'count' ? '' : 'number' }));
+        assertEqual({ name: 'STRY0015377 aggregate type offered: ' + aggregate, shouldbe: undefined, value: result.kpi_aggregate });
+    });
+    assertEqual({ name: 'STRY0015377 Count does not require an aggregate field', shouldbe: undefined, value: R.validateOutcome(Object.assign({}, aggregateBase, { kpi_aggregate: 'count', kpi_field: '' })).kpi_field });
+    assertEqual({ name: 'STRY0015377 Sum requires an aggregate field', shouldbe: 'Choose a field to sum or average.', value: R.validateOutcome(Object.assign({}, aggregateBase, { kpi_aggregate: 'sum', kpi_field: '' })).kpi_field });
+    assertEqual({ name: 'STRY0015377 Average requires an aggregate field', shouldbe: 'Choose a field to sum or average.', value: R.validateOutcome(Object.assign({}, aggregateBase, { kpi_aggregate: 'avg', kpi_field: '' })).kpi_field });
     var lower = R.outcomeStatus({ baseline: 100, target: 60, direction: 'lower_better' }, 80);
     assertEqual({ name: 'PIV-045.06 lower is better 100 to 60, actual 80: 50%', shouldbe: 50, value: lower.improvement });
     assertEqual({ name: 'PIV-045.06 lower is better: Improved', shouldbe: 'improved', value: lower.status });

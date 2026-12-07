@@ -107,14 +107,11 @@ export function outcomeBefore(current: any, previous: any) {
         const err = firstError(validateOutcome({
             capability: current.getValue('capability'), objective: current.getValue('objective'), kpi: current.getValue('kpi'),
             target: current.getValue('target'), measurement_type: current.getValue('measurement_type'), kpi_table: current.getValue('kpi_table'),
-            baseline: current.getValue('baseline'), direction: current.getValue('direction'), kpi_aggregate: current.getValue('kpi_aggregate'),
+            baseline: current.getValue('baseline'), direction: current.getValue('direction'), kpi_aggregate: current.getValue('kpi_aggregate'), kpi_field: current.getValue('kpi_field'),
             period: current.getValue('period'),
         }))
         if (err) return stop(current, err)
-        // PIV-024.02 / .06 – a sum or average needs a field; a manual value cannot be dated in the future
-        const aggType = current.getValue('kpi_aggregate')
-        if (current.getValue('measurement_type') === 'calculated' && (aggType === 'sum' || aggType === 'avg') && !current.getValue('kpi_field'))
-            return stop(current, 'Choose a field to sum or average.')
+        // PIV-024.02 / .06 – a manual value cannot be dated in the future
         const valueDate = current.getValue('manual_value_date')
         if (valueDate && valueDate > new GlideDateTime().getValue().split(' ')[0]) return stop(current, 'Value date cannot be in the future.')
         // PIV-024.08 – remember who entered a manual value

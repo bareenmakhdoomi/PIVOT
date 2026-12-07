@@ -488,8 +488,7 @@ function saveOutcome(f: any): Result {
     const isCalc = f.measurement_type !== 'manual'
     if (isCalc && (f.kpi_aggregate === 'sum' || f.kpi_aggregate === 'avg')) {
         const field = String(f.kpi_field || '').trim()
-        if (!field) e.kpi_field = 'Choose a field to sum or average.'
-        else if (!e.kpi_table && f.kpi_table && new GlideRecord(String(f.kpi_table)).isValid() && !new GlideRecord(String(f.kpi_table)).isValidField(field)) e.kpi_field = 'Field ' + field + ' does not exist on ' + f.kpi_table + '.'
+        if (field && !e.kpi_table && f.kpi_table && new GlideRecord(String(f.kpi_table)).isValid() && !new GlideRecord(String(f.kpi_table)).isValidField(field)) e.kpi_field = 'Field ' + field + ' does not exist on ' + f.kpi_table + '.'
     }
     if (isCalc && !e.kpi_table && f.kpi_table && !new GlideRecord(String(f.kpi_table)).isValid()) e.kpi_table = 'Table ' + f.kpi_table + ' does not exist on this instance.'
     // PIV-024.06 – manual value and date
