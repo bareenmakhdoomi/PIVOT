@@ -9,6 +9,7 @@ import {
 } from './rules.ts'
 import { startRunNow } from './assessment.ts'
 import * as AI from './ai.ts'
+import { submitSupport } from './support.ts'
 
 const T = {
     capability: SCOPE + '_capability',
@@ -263,7 +264,7 @@ function buildSnapshot() {
     return {
         now: nowMs(),
         instance: { name: gs.getProperty('instance_name', ''), company: gs.getProperty('glide.product.description', '') },
-        me: { id: me, role: myRoles[0] || 'viewer', roles: myRoles.length ? myRoles : ['viewer'], readNotifications: readNotifications() },
+        me: { id: me, role: myRoles[0] || 'viewer', roles: myRoles.length ? myRoles : ['viewer'], readNotifications: readNotifications(), email: String(gs.getUser().getEmail() || '') }, // email: only the signed-in user's own, to fill in Contact Support
         users, families: FAMILIES, properties: p,
         capabilities, assessments, logs, results, outcomeResults, opportunities, roadmap, outcomes,
         version: appVersion(), // PIV-043.06 – the guides show the same version
@@ -638,6 +639,7 @@ function runAction(b: any, internal?: boolean): Result {
         case 'setProp': return setProp(b)
         case 'markRead': return markRead(b)
         case 'ai': return aiAction(b)
+        case 'supportRequest': return submitSupport(b.fields || {})
     }
     return { ok: false, error: 'Unknown action.' }
 }
