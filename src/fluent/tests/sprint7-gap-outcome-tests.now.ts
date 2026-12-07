@@ -158,8 +158,8 @@ export const s7GapRecords = Test({
 
 export const s7OutcomeRules = Test({
     $id: Now.ID['atf-s7-outcome-rules'],
-    name: 'PIVOT S7 – Outcome improvement % (PIV-045.06)',
-    description: 'Lower is better 100 → 60, actual 80 = 50% Improved; higher is better 50 → 100, actual 100 = 100% On Target; actual 40 = Below Target; no value = Not Measured.',
+    name: 'PIVOT S7 – Outcome and KPI aggregate rules (STRY0015377, PIV-045.06)',
+    description: 'Count, Sum and Average are valid calculated KPI aggregates; Sum and Average require a field, Count does not. Also verifies direction-aware improvement and outcome status rules.',
     active: true,
     failOnServerError: true,
 }, (atf) => {
@@ -168,6 +168,18 @@ export const s7OutcomeRules = Test({
         script: `(function(outputs, steps, params, stepResult, assertEqual) {
     var R = require('x_enno_pivot/pivot/0.0.1/src/server/pivot/rules.ts');
     assertEqual({ name: 'STRY0015380 calculated KPI requires a table', shouldbe: 'KPI table is required for calculated KPIs', value: R.validateOutcome({ measurement_type: 'calculated', kpi_table: '' }).kpi_table });
+    var today = new GlideDateTime().getValue().split(' ')[0], future = new GlideDateTime();
+    future.addDaysUTC(1);
+    assertEqual({ name: 'STRY0015381 future manual value date message', shouldbe: 'Value date cannot be in the future', value: R.validateManualValueDate(future.getValue().split(' ')[0], today) });
+    assertEqual({ name: 'STRY0015381 today is accepted for manual value date', shouldbe: '', value: R.validateManualValueDate(today, today) });
+    var aggregateBase = { capability: 'capability-id', objective: 'Reduce handling time', kpi: 'ATF aggregate KPI', target: 100, measurement_type: 'calculated', kpi_table: 'incident', direction: 'higher_better', period: 'monthly' };
+    ['count', 'sum', 'avg'].forEach(function (aggregate) {
+        var result = R.validateOutcome(Object.assign({}, aggregateBase, { kpi_aggregate: aggregate, kpi_field: aggregate === 'count' ? '' : 'number' }));
+        assertEqual({ name: 'STRY0015377 aggregate type offered: ' + aggregate, shouldbe: undefined, value: result.kpi_aggregate });
+    });
+    assertEqual({ name: 'STRY0015377 Count does not require an aggregate field', shouldbe: undefined, value: R.validateOutcome(Object.assign({}, aggregateBase, { kpi_aggregate: 'count', kpi_field: '' })).kpi_field });
+    assertEqual({ name: 'STRY0015377 Sum requires an aggregate field', shouldbe: 'Choose a field to sum or average.', value: R.validateOutcome(Object.assign({}, aggregateBase, { kpi_aggregate: 'sum', kpi_field: '' })).kpi_field });
+    assertEqual({ name: 'STRY0015377 Average requires an aggregate field', shouldbe: 'Choose a field to sum or average.', value: R.validateOutcome(Object.assign({}, aggregateBase, { kpi_aggregate: 'avg', kpi_field: '' })).kpi_field });
     var lower = R.outcomeStatus({ baseline: 100, target: 60, direction: 'lower_better' }, 80);
     assertEqual({ name: 'PIV-045.06 lower is better 100 to 60, actual 80: 50%', shouldbe: 50, value: lower.improvement });
     assertEqual({ name: 'PIV-045.06 lower is better: Improved', shouldbe: 'improved', value: lower.status });
@@ -197,6 +209,8 @@ export const s7OutcomeRun = Test({
         script: `(function(outputs, steps, params, stepResult, assertEqual) {
     var A = require('x_enno_pivot/pivot/0.0.1/src/server/pivot/assessment.ts');
     var TAG = 'ATFS7-kpi-', TABLE = 'x_enno_pivot_security_test_log';
+    var outcomeEngine = new x_enno_pivot.PivotOutcomeEngine();
+    assertEqual({ name: 'STRY0015378 Script Include exposes run and calculateKpi', shouldbe: true, value: typeof outcomeEngine.run === 'function' && typeof outcomeEngine.calculateKpi === 'function' });
     var row = new GlideRecord(TABLE);
     for (var i = 1; i <= 250; i++) {
         row.initialize();
@@ -215,6 +229,20 @@ export const s7OutcomeRun = Test({
     c.setValue('installed', true);
     var capId = c.insert();
     var today = new GlideDateTime().getValue().split(' ')[0];
+    var futureDate = new GlideDateTime();
+    futureDate.addDaysUTC(1);
+    var futureOutcome = new GlideRecord('x_enno_pivot_business_outcome');
+    futureOutcome.initialize();
+    futureOutcome.setValue('capability', capId);
+    futureOutcome.setValue('objective', 'ATF future manual KPI date check');
+    futureOutcome.setValue('kpi', '[ATF S7] future manual date must be refused');
+    futureOutcome.setValue('measurement_type', 'manual');
+    futureOutcome.setValue('manual_value', 10);
+    futureOutcome.setValue('manual_value_date', futureDate.getValue().split(' ')[0]);
+    futureOutcome.setValue('target', 20);
+    futureOutcome.setValue('owner', gs.getUserID());
+    var futureOutcomeId = futureOutcome.insert();
+    assertEqual({ name: 'STRY0015381 platform save blocks future manual value date', shouldbe: false, value: !!futureOutcomeId });
     var outs = {};
     var outcome = function (key, f) {
         var o = new GlideRecord('x_enno_pivot_business_outcome');
@@ -232,6 +260,10 @@ export const s7OutcomeRun = Test({
     outcome('higher 50 to 100, actual 100', { direction: 'higher_better', measurement_type: 'manual', baseline: 50, target: 100, manual_value: 100, manual_value_date: today });
     outcome('higher 50 to 100, actual 40', { direction: 'higher_better', measurement_type: 'manual', baseline: 50, target: 100, manual_value: 40, manual_value_date: today });
     outcome('calculated 50 to 450, actual 250', { direction: 'higher_better', measurement_type: 'calculated', kpi_table: TABLE, kpi_filter: 'check_nameSTARTSWITH' + TAG, kpi_aggregate: 'count', baseline: 50, target: 450 });
+    var calculatedOutcome = new GlideRecord('x_enno_pivot_business_outcome');
+    calculatedOutcome.get(outs['calculated 50 to 450, actual 250']);
+    var calculatedKpi = outcomeEngine.calculateKpi(calculatedOutcome);
+    assertEqual({ name: 'STRY0015378 calculateKpi returns 250 for the fixture', shouldbe: 250, value: calculatedKpi.value });
     outcome('manual without a value', { direction: 'higher_better', measurement_type: 'manual', baseline: 50, target: 100 });
     outcome('invalid KPI filter', { direction: 'higher_better', measurement_type: 'calculated', kpi_table: TABLE, kpi_filter: 'no_such_field=bad', kpi_aggregate: 'count', baseline: 50, target: 100 });
     outcome('missing KPI table', { direction: 'higher_better', measurement_type: 'calculated', kpi_table: 'u_s7_missing_kpi', kpi_aggregate: 'count', baseline: 50, target: 100 });
@@ -274,7 +306,7 @@ export const s7OutcomeRun = Test({
     var outcomeNumber = missingOutcome.getValue('number');
     assertEqual({ name: 'STRY0015380 outcome has an auto-number', shouldbe: true, value: !!outcomeNumber });
     assertEqual({ name: 'STRY0015380 log identifies the missing KPI table and outcome number', shouldbe: true, value: logText.indexOf('KPI table not found: u_s7_missing_kpi') > -1 && logText.indexOf(outcomeNumber) > -1 && logText.indexOf(run.number) > -1 });
-    stepResult.setOutputMessage('PIV-045.06–.07 outcomes in ' + run.number + ': all Outcome Results match.');
+    stepResult.setOutputMessage('STRY0015378 PivotOutcomeEngine measured outcomes for ' + run.number + '; all Outcome Results match.');
     return true;
 })(outputs, steps, params, stepResult, assertEqual);`,
     })

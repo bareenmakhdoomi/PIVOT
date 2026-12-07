@@ -6,9 +6,10 @@
 // A step that throws stops the run: status Failed, the step name and error in the log, later steps do not run.
 // Every count is a GlideAggregate (never a row-by-row loop). Only PIVOT tables are written.
 import { gs, GlideRecord, GlideAggregate, GlideDateTime } from '@servicenow/glide'
-import { SCOPE, PROPERTIES, OPP_ACTIVE, overallScore, outcomeStatus, periodDays, priorityOf, priorityReason, roadmapPhase } from './rules.ts'
+import { SCOPE, PROPERTIES, OPP_ACTIVE, overallScore, priorityOf, priorityReason, roadmapPhase } from './rules.ts'
 import { runDiscovery, LogEntry } from './discovery.ts'
 import { run as runMetricEngine } from './metric-engine.ts'
+import { PivotOutcomeEngine } from './outcome-engine.ts'
 import { runGapRules } from './gaps.ts'
 import { generate as generateRoadmap } from './roadmap.ts'
 import { briefingForRun } from './ai.ts'
@@ -17,8 +18,6 @@ const T = {
     capability: SCOPE + '_capability',
     assessment: SCOPE + '_assessment',
     result: SCOPE + '_result',
-    outcome: SCOPE + '_business_outcome',
-    outcomeResult: SCOPE + '_outcome_result',
     opportunity: SCOPE + '_opportunity',
 }
 const MAX_LOG_CHARS = 60000
@@ -50,32 +49,6 @@ export const EVENT_RUN = SCOPE + '.run_assessment'
 export const EVENT_COMPLETE = SCOPE + '.run_complete'
 export const EVENT_FAILED = SCOPE + '.run_failed'
 const secs = (ms: number) => String(Math.round(ms / 100) / 10)
-
-/** Value of a GlideAggregate over table + encoded query + date window. Returns { value } or { reason } when it cannot be measured. */
-function aggregate(table: string, filter: string, dateField: string, daysBack: number, agg: 'count' | 'sum' | 'avg', field: string): { value?: number; reason?: string; missing?: boolean } {
-    const probe = new GlideRecord(table)
-    if (!probe.isValid()) return { reason: 'Measure table ' + table + ' does not exist on this instance', missing: true } // PIV-046.03 / PIV-017.05 – name the table
-    if (filter && !probe.isEncodedQueryValid(filter)) return { reason: 'Filter is not valid for ' + table }
-    if (dateField && !probe.isValidField(dateField)) return { reason: 'Date field ' + dateField + ' not found on ' + table }
-    if (agg !== 'count' && (!field || !probe.isValidField(field))) return { reason: 'Field to ' + (agg === 'sum' ? 'sum' : 'average') + ' not found on ' + table }
-    const ga = new GlideAggregate(table)
-    if (filter) ga.addEncodedQuery(filter)
-    if (dateField && daysBack > 0) {
-        const from = new GlideDateTime()
-        from.addDaysUTC(-daysBack)
-        ga.addQuery(dateField, '>=', from.getValue())
-        ga.addQuery(dateField, '<=', new GlideDateTime().getValue()) // PIV-018: only the last N days – future-dated rows are not counted
-    }
-    const fn = agg === 'count' ? 'COUNT' : agg === 'sum' ? 'SUM' : 'AVG'
-    if (agg === 'count') (ga as any).addAggregate('COUNT')
-    else ga.addAggregate(fn, field)
-    ga.setGroup(false)
-    ga.query()
-    if (!ga.next()) return { value: 0 }
-    const raw = agg === 'count' ? (ga as any).getAggregate('COUNT') : ga.getAggregate(fn, field)
-    const value = Number(raw || 0)
-    return { value: agg === 'avg' ? Math.round(value * 100) / 100 : value }
-}
 
 /** Aggregate count helper for summary totals; never counts records by iterating Result rows. */
 function aggregateCount(table: string, filter: string): number {
@@ -367,94 +340,9 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
             return { count: measured, unit: 'capabilities scored', detail: notMeasured + ' Not Measured' }
         })
 
-        // ---- [5] outcomes – business outcome KPIs (baseline captured on the first measurement)
-        step(5, 'outcomes', () => {
-            let outMeasured = 0, outNot = 0, baselines = 0, outInactive = 0
-            const baselineCapturedIds: string[] = []
-            const inactOut = new GlideAggregate(T.outcome)
-            inactOut.addQuery('active', '=', false)
-            ;(inactOut as any).addAggregate('COUNT')
-            inactOut.query()
-            if (inactOut.next()) outInactive = Number((inactOut as any).getAggregate('COUNT')) || 0
-            const o = new GlideRecord(T.outcome)
-            o.addEncodedQuery('active=true^ORactiveISEMPTY') // PIV-026.01 – inactive outcomes are skipped (empty = rows from before the field existed)
-            o.query()
-            while (o.next()) {
-                let actual: number | null = null, reason = ''
-                try {
-                    if (str(o, 'measurement_type') === 'manual') {
-                        actual = num(o, 'manual_value')
-                        if (actual === null) reason = 'No manual value entered'
-                        else {
-                            // PIV-024.07 – an old manual value is still used, with a stale warning
-                            const dated = str(o, 'manual_value_date')
-                            const limit = new GlideDateTime()
-                            limit.addDaysUTC(-periodDays(str(o, 'period')))
-                            if (dated && dated < limit.getValue().split(' ')[0]) {
-                                reason = 'Stale: manual value dated ' + dated + ' is older than the KPI period'
-                                add('warn', 5, 'Outcome "' + str(o, 'kpi') + '": manual value dated ' + dated + ' is older than its period (stale).')
-                            }
-                        }
-                    } else {
-                        const kt = str(o, 'kpi_table')
-                        if (!kt) {
-                            reason = 'KPI table is required for calculated KPIs'
-                            add('warn', 5, 'Outcome ' + (str(o, 'number') || o.getUniqueValue()) + ' ("' + str(o, 'kpi') + '") in assessment ' + number + ': ' + reason + '.')
-                        }
-                        else {
-                            const agg = (str(o, 'kpi_aggregate') || 'count') as 'count' | 'sum' | 'avg'
-                            const r = aggregate(kt, str(o, 'kpi_filter'), 'sys_created_on', periodDays(str(o, 'period')), agg, str(o, 'kpi_field'))
-                            if (r.reason) {
-                                reason = r.missing ? 'KPI table not found: ' + kt : r.reason
-                                add('warn', 5, 'Outcome ' + (str(o, 'number') || o.getUniqueValue()) + ' ("' + str(o, 'kpi') + '") in assessment ' + number + ': ' + reason + '.')
-                            } else actual = r.value === undefined ? null : r.value
-                        }
-                    }
-                    // PIV-025 – the first measured value becomes the baseline; later runs never change it
-                    if (actual !== null && num(o, 'baseline') === null) {
-                        o.setValue('baseline', actual)
-                        o.setValue('baseline_date', new GlideDateTime().getValue().split(' ')[0])
-                        baselineCapturedIds.push(o.getUniqueValue())
-                    }
-                    const st = outcomeStatus({ baseline: num(o, 'baseline'), target: num(o, 'target'), direction: str(o, 'direction') }, actual)
-                    if (st.reason === 'Target equals baseline') add('warn', 5, 'Outcome "' + str(o, 'kpi') + '": target equals baseline – improvement cannot be calculated.')
-                    // PIV-026.02 – one Outcome Result per outcome per assessment: update it if the step runs again
-                    const or = new GlideRecord(T.outcomeResult)
-                    or.addQuery('assessment', sysId)
-                    or.addQuery('outcome', o.getUniqueValue())
-                    or.setLimit(1)
-                    or.query()
-                    const exists = or.next()
-                    if (!exists) or.initialize()
-                    or.setValue('assessment', sysId)
-                    or.setValue('outcome', o.getUniqueValue())
-                    or.setValue('capability', str(o, 'capability'))
-                    or.setValue('baseline', num(o, 'baseline') === null ? '' : num(o, 'baseline'))
-                    or.setValue('actual', actual === null ? '' : actual) // PIV-026.06 – no value is made up
-                    or.setValue('target', num(o, 'target') === null ? '' : num(o, 'target'))
-                    or.setValue('improvement_pct', st.improvement === null ? '' : st.improvement)
-                    or.setValue('outcome_status', st.status)
-                    or.setValue('reason', reason || st.reason)
-                    if (exists) or.update()
-                    else or.insert()
-                    // PIV-026.07 – a Not Measured run keeps the previous current value and its date
-                    if (actual !== null) {
-                        o.setValue('current_value', actual)
-                        o.setValue('current_value_date', new GlideDateTime().getValue().split(' ')[0])
-                    }
-                    o.setValue('status', st.status) // PIV-027.06 – latest status on the outcome (audited)
-                    o.update()
-                } catch (ex) {
-                    add('error', 5, 'Outcome ' + (str(o, 'number') || o.getUniqueValue()) + ' ("' + str(o, 'kpi') + '") in assessment ' + number + ' could not be measured: ' + ex)
-                }
-            }
-            outNot = aggregateCount(T.outcomeResult, 'assessment=' + sysId + '^outcome_status=not_measured')
-            outMeasured = aggregateCount(T.outcomeResult, 'assessment=' + sysId + '^outcome_statusISNOTEMPTY^outcome_status!=not_measured')
-            baselines = baselineCapturedIds.length
-                ? aggregateCount(T.outcome, 'sys_idIN' + baselineCapturedIds.join(',') + '^baselineISNOTEMPTY')
-                : 0
-            return { count: outMeasured + outNot, unit: 'outcomes', detail: outMeasured + ' measured, ' + outNot + ' Not Measured' + (baselines ? ', ' + baselines + ' baseline(s) captured' : '') + (outInactive ? ', ' + outInactive + ' inactive skipped' : '') }
-        })
+        // ---- [5] outcomes – delegated to PivotOutcomeEngine for independent KPI logic.
+        const outcomeEngine = new PivotOutcomeEngine()
+        step(5, 'outcomes', () => outcomeEngine.run(sysId, { add }))
 
         // ---- [6] gaps (PIV-028–030)
         step(6, 'gaps', () => {

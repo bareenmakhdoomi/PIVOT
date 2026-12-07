@@ -1,7 +1,7 @@
 // Table business rules (before insert/update). They are the last line of defence: every write –
 // from the workspace, a form, a list edit or an import – passes the same PIVOT rules (design B6).
 import { gs, GlideDateTime, GlideRecord } from '@servicenow/glide'
-import { priorityOf, priorityReason, validateScores, validateRejection, validateTransition, validateCapability, validateOutcome, SCOPE, OPP_ACTIVE, OPP_STATE_LABEL } from './rules.ts'
+import { priorityOf, priorityReason, validateScores, validateRejection, validateTransition, validateCapability, validateOutcome, validateManualValueDate, SCOPE, OPP_ACTIVE, OPP_STATE_LABEL } from './rules.ts'
 
 function stop(current: any, message: string) {
     gs.addErrorMessage(message)
@@ -107,16 +107,14 @@ export function outcomeBefore(current: any, previous: any) {
         const err = firstError(validateOutcome({
             capability: current.getValue('capability'), objective: current.getValue('objective'), kpi: current.getValue('kpi'),
             target: current.getValue('target'), measurement_type: current.getValue('measurement_type'), kpi_table: current.getValue('kpi_table'),
-            baseline: current.getValue('baseline'), direction: current.getValue('direction'), kpi_aggregate: current.getValue('kpi_aggregate'),
+            baseline: current.getValue('baseline'), direction: current.getValue('direction'), kpi_aggregate: current.getValue('kpi_aggregate'), kpi_field: current.getValue('kpi_field'),
             period: current.getValue('period'),
         }))
         if (err) return stop(current, err)
-        // PIV-024.02 / .06 – a sum or average needs a field; a manual value cannot be dated in the future
-        const aggType = current.getValue('kpi_aggregate')
-        if (current.getValue('measurement_type') === 'calculated' && (aggType === 'sum' || aggType === 'avg') && !current.getValue('kpi_field'))
-            return stop(current, 'Choose a field to sum or average.')
+        // PIV-024.02 / .06 – a manual value cannot be dated in the future
         const valueDate = current.getValue('manual_value_date')
-        if (valueDate && valueDate > new GlideDateTime().getValue().split(' ')[0]) return stop(current, 'Value date cannot be in the future.')
+        const dateError = validateManualValueDate(valueDate, new GlideDateTime().getValue().split(' ')[0])
+        if (dateError) return stop(current, dateError)
         // PIV-024.08 – remember who entered a manual value
         if (current.getValue('measurement_type') === 'manual' && current.getValue('manual_value') !== null && (!previous || current.getValue('manual_value') !== previous.getValue('manual_value') || current.getValue('manual_value_date') !== previous.getValue('manual_value_date')))
             current.setValue('manual_value_by', gs.getUserID())
