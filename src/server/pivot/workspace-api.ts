@@ -247,7 +247,7 @@ function buildSnapshot() {
         if (str(bo, 'manual_value_by')) userIds.push(str(bo, 'manual_value_by'))
         outcomes.push({
             id: bo.getUniqueValue(), capability: str(bo, 'capability'), objective: str(bo, 'objective'), kpi: str(bo, 'kpi'), direction: str(bo, 'direction') || 'higher_better',
-            measurement_type: str(bo, 'measurement_type') || 'calculated', kpi_table: str(bo, 'kpi_table'), kpi_filter: str(bo, 'kpi_filter'),
+            measurement_type: str(bo, 'measurement_type') || 'calculated', value_source: str(bo, 'measurement_type') || 'calculated', kpi_table: str(bo, 'kpi_table'), kpi_filter: str(bo, 'kpi_filter'),
             kpi_aggregate: str(bo, 'kpi_aggregate') || 'count', kpi_field: str(bo, 'kpi_field'), baseline: num(bo, 'baseline'),
             baseline_date: str(bo, 'baseline_date') ? ms(str(bo, 'baseline_date') + ' 12:00:00') : null, baseline_change_reason: str(bo, 'baseline_change_reason'),
             target: num(bo, 'target'), period: str(bo, 'period') || 'monthly', owner: str(bo, 'owner'), ownerName: str(bo, 'owner') ? bo.getDisplayValue('owner') : '', ownerActive: !str(bo, 'owner') || String((bo as any).owner.active) !== 'false', expected_benefit: str(bo, 'expected_benefit'),
