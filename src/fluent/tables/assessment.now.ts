@@ -25,6 +25,13 @@ export const x_enno_pivot_assessment = Table({
         run_by: ReferenceColumn({ label: 'Run by', referenceTable: 'sys_user', default: 'javascript:gs.getUserID()' }),
         duration: DurationColumn({ label: 'Duration' }),
         duration_seconds: IntegerColumn({ label: 'Duration (seconds)', hint: 'Total elapsed assessment run time in seconds.' }),
+        timed_test_status: ChoiceColumn({ dropdown: 'dropdown_with_none',
+            label: 'Timed test status',
+            choices: { pass: { label: 'Pass', sequence: 10 }, fail: { label: 'Fail', sequence: 20 } },
+        }),
+        timed_test_threshold_seconds: IntegerColumn({ label: 'Timed test threshold (seconds)' }),
+        timed_test_slow_capabilities: MultiLineTextColumn({ label: 'Timed test slow capabilities', maxLength: 8000 }),
+        timed_test_slowest3: MultiLineTextColumn({ label: 'Timed test slowest 3', maxLength: 8000 }),
         log: MultiLineTextColumn({ label: 'Log', maxLength: 65000, attributes: { no_audit: true } }), // the run log changes many times per run – not audited
         opportunities_created: IntegerColumn({ label: 'Opportunities created', hint: 'New opportunities created by the gap rules in this run (PIV-028.02)' }),
         scored_count: IntegerColumn({ label: 'Capabilities measured' }),

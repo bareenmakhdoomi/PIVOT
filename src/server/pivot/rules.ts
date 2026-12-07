@@ -134,6 +134,7 @@ export const PROPERTIES: { [name: string]: { type: 'number' | 'string' | 'boolea
     admin_group: { type: 'string', def: 'PIVOT Admins' },
     ai_enabled: { type: 'boolean', def: 'true' },
     max_run_minutes: { type: 'number', def: '30' },
+    timed_run_threshold_minutes: { type: 'number', def: '30' },
     timing_log: { type: 'boolean', def: 'false' },
     log_level: { type: 'string', def: 'info' },
     priority_weight_value: { type: 'number', def: '1' },
@@ -155,11 +156,12 @@ export function validateProperty(short: string, value: unknown, current: { [k: s
     if (p.type === 'string') return isBlank(value) ? { error: 'Enter a value.' } : { value: String(value).trim().slice(0, 100) }
     const n = Number(value)
     if (isBlank(value) || isNaN(n)) return { error: 'Enter a number.' }
-    if (/threshold/.test(short) && !(n >= 0 && n <= 100 && isWhole(n))) return { error: 'Threshold must be a whole number from 0 to 100' }
+    if (short !== 'timed_run_threshold_minutes' && /threshold/.test(short) && !(n >= 0 && n <= 100 && isWhole(n))) return { error: 'Threshold must be a whole number from 0 to 100' }
     if (/^priority_weight_/.test(short) && !(n >= 0 && n <= 10)) return { error: 'Enter a weight from 0 to 10.' }
     if ((short === 'default_days_back') && !(n >= 1 && n <= 365 && isWhole(n))) return { error: 'Enter 1 to 365 days.' }
     if ((short === 'slow_capability_seconds') && !(n >= 1 && n <= 3600 && isWhole(n))) return { error: 'Enter 1 to 3600 seconds.' }
     if ((short === 'max_run_minutes') && !(n >= 0 && n <= 1440 && isWhole(n))) return { error: 'Enter 0 to 1440 minutes (0 = no limit).' }
+    if ((short === 'timed_run_threshold_minutes') && !(n >= 0 && n <= 1440 && isWhole(n))) return { error: 'Enter 0 to 1440 minutes (0 = no threshold).' }
     if (short === 'priority_next' && !(n > 0)) return { error: 'Enter a number above 0.' }
     if (short === 'priority_next' && n >= Number(current.priority_now)) return { error: 'Must be lower than "Priority for Now" (' + current.priority_now + ').' }
     if (short === 'priority_now' && n <= Number(current.priority_next)) return { error: 'Must be higher than "Priority for Next" (' + current.priority_next + ').' }

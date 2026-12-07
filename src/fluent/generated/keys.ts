@@ -1487,6 +1487,10 @@ declare global {
                         table: 'sys_properties'
                         id: '10709f890d7b4405ae0fd1bf3c2ced54'
                     }
+                    'prop-timed-run-threshold-minutes': {
+                        table: 'sys_properties'
+                        id: '311ea914d954408cae2da593da9f658e'
+                    }
                     'prop-timing-log': {
                         table: 'sys_properties'
                         id: '6c438e088bff456a83b2631500e5e6c8'
@@ -3039,6 +3043,28 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_element'
+                        id: '166394e17603447799997671c7501966'
+                        key: {
+                            sys_ui_section: {
+                                id: '57ad26c622684961a809d06ca522dfff'
+                                key: {
+                                    name: 'x_enno_pivot_assessment'
+                                    caption: 'Timed run test'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'timed_test_threshold_seconds'
+                            position: '1'
+                        }
+                    },
+                    {
                         table: 'sys_choice'
                         id: '16a39b49756d47098724d172771b9e06'
                         key: {
@@ -4239,6 +4265,28 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_element'
+                        id: '26f54a5e60fb4749b5b7abd5d7d3699a'
+                        key: {
+                            sys_ui_section: {
+                                id: '57ad26c622684961a809d06ca522dfff'
+                                key: {
+                                    name: 'x_enno_pivot_assessment'
+                                    caption: 'Timed run test'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'timed_test_status'
+                            position: '0'
+                        }
+                    },
+                    {
                         table: 'sys_choice'
                         id: '271f5a960104432e849979fb38a61c2b'
                         key: {
@@ -5114,6 +5162,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_documentation'
+                        id: '33f5772087784a55b58a8542f19c452d'
+                        key: {
+                            name: 'x_enno_pivot_assessment'
+                            element: 'timed_test_status'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_choice'
                         id: '341ebd780dff4c1598ccf83b1c75217c'
                         key: {
@@ -5574,6 +5631,14 @@ declare global {
                                     name: 'x_enno_pivot.viewer'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '3b76b765cf1f4b98898f39f49f4e7425'
+                        key: {
+                            name: 'x_enno_pivot_assessment'
+                            element: 'timed_test_slow_capabilities'
                         }
                     },
                     {
@@ -6427,6 +6492,28 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_element'
+                        id: '496145ba68074a9e844d38dba6a7d3e9'
+                        key: {
+                            sys_ui_section: {
+                                id: '57ad26c622684961a809d06ca522dfff'
+                                key: {
+                                    name: 'x_enno_pivot_assessment'
+                                    caption: 'Timed run test'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'timed_test_slow_capabilities'
+                            position: '2'
+                        }
+                    },
+                    {
                         table: 'sys_ui_section'
                         id: '49a53dffe82945e7bc3f3f26393e2840'
                         key: {
@@ -6566,6 +6653,39 @@ declare global {
                                 }
                             }
                             element: 'opportunity'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_form_section'
+                        id: '4befdc431109456c91e5916370fc41d0'
+                        key: {
+                            sys_ui_form: {
+                                id: '32d9016fff064a15a90e57cf1fd52cc5'
+                                key: {
+                                    name: 'x_enno_pivot_assessment'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            sys_ui_section: {
+                                id: '57ad26c622684961a809d06ca522dfff'
+                                key: {
+                                    name: 'x_enno_pivot_assessment'
+                                    caption: 'Timed run test'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
                         }
                     },
                     {
@@ -6734,6 +6854,15 @@ declare global {
                                     name: 'x_enno_pivot.admin'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '4e67fb330e254a9bbd5ede3dff1758a2'
+                        key: {
+                            name: 'x_enno_pivot_assessment'
+                            element: 'timed_test_slow_capabilities'
+                            language: 'en'
                         }
                     },
                     {
@@ -7197,6 +7326,14 @@ declare global {
                     },
                     {
                         table: 'sys_dictionary'
+                        id: '542ff9b764ed452e91c331353d457cff'
+                        key: {
+                            name: 'x_enno_pivot_assessment'
+                            element: 'timed_test_status'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
                         id: '548f35f64ddd40a594a3a6ee532a5e15'
                         key: {
                             name: 'x_enno_pivot_capability'
@@ -7394,6 +7531,21 @@ declare global {
                         key: {
                             document_key: '19739532cb9e41348ef0f2a01f0bd841'
                             variable: '8c07aba5ff6033008d3f5d9ad53bf13b'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_section'
+                        id: '57ad26c622684961a809d06ca522dfff'
+                        key: {
+                            name: 'x_enno_pivot_assessment'
+                            caption: 'Timed run test'
+                            view: {
+                                id: 'Default view'
+                                key: {
+                                    name: 'NULL'
+                                }
+                            }
+                            sys_domain: 'global'
                         }
                     },
                     {
@@ -7736,6 +7888,15 @@ declare global {
                             id: '311d028c547743439115671f30ef2906'
                             table: 'var__m_atf_input_variable_41de4a935332120028bc29cac2dc349a'
                             field: 'script'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '5d5d157037da4e6d90ad1b60cd2d7ee6'
+                        key: {
+                            name: 'x_enno_pivot_assessment'
+                            element: 'timed_test_slowest3'
+                            language: 'en'
                         }
                     },
                     {
@@ -9892,6 +10053,29 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_element'
+                        id: '7fc21589fb5d4d598082520cdaa6cdfc'
+                        deleted: true
+                        key: {
+                            sys_ui_section: {
+                                id: '57ad26c622684961a809d06ca522dfff'
+                                key: {
+                                    name: 'x_enno_pivot_assessment'
+                                    caption: 'Timed run test'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'timed_test_slow_capabilities'
+                            position: '4'
+                        }
+                    },
+                    {
                         table: 'sys_ux_lib_asset'
                         id: '803bbf23660f4ded8af1797084f82b4d'
                         key: {
@@ -10349,6 +10533,17 @@ declare global {
                         key: {
                             document_key: 'e3a5e7fdb7a649fb9d213b3226717499'
                             variable: '42f2564b73031300440211d8faf6a777'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: '878bba847a8243678054659dea8d54a8'
+                        key: {
+                            name: 'x_enno_pivot_assessment'
+                            element: 'timed_test_status'
+                            value: 'fail'
+                            language: 'en'
+                            dependent_value: 'NULL'
                         }
                     },
                     {
@@ -10899,6 +11094,29 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_element'
+                        id: '924bee15773e488c9e28b36eda9398f3'
+                        deleted: true
+                        key: {
+                            sys_ui_section: {
+                                id: '57ad26c622684961a809d06ca522dfff'
+                                key: {
+                                    name: 'x_enno_pivot_assessment'
+                                    caption: 'Timed run test'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: '.end_split'
+                            position: '6'
+                        }
+                    },
+                    {
                         table: 'sys_variable_value'
                         id: '926028f6664e40589fc3c20c2c91b721'
                         key: {
@@ -11118,6 +11336,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: '94f00febc40a497084198297a46c6070'
+                        key: {
+                            name: 'x_enno_pivot_assessment'
+                            element: 'timed_test_threshold_seconds'
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: '94fe03ee90494d5b9b4aee0f4d357b75'
                         key: {
@@ -11327,6 +11553,14 @@ declare global {
                         key: {
                             document_key: 'c5a209b603754636b967bf54573ddc56'
                             variable: '42f2564b73031300440211d8faf6a777'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '9833ef5b2889469ca851e882a640c013'
+                        key: {
+                            name: 'x_enno_pivot_assessment'
+                            element: 'timed_test_slowest3'
                         }
                     },
                     {
@@ -12265,6 +12499,29 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_element'
+                        id: 'a7c511d80ac841c8983cb4397dc9e886'
+                        deleted: true
+                        key: {
+                            sys_ui_section: {
+                                id: '57ad26c622684961a809d06ca522dfff'
+                                key: {
+                                    name: 'x_enno_pivot_assessment'
+                                    caption: 'Timed run test'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'timed_test_status'
+                            position: '1'
+                        }
+                    },
+                    {
                         table: 'sys_security_acl_role'
                         id: 'a7c6129672c145f59d44f0a5a467540d'
                         key: {
@@ -12611,6 +12868,28 @@ declare global {
                         key: {
                             name: 'x_enno_pivot_business_outcome'
                             element: 'kpi'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_element'
+                        id: 'acd3e00e35d34876b14a2615e44a6ee6'
+                        key: {
+                            sys_ui_section: {
+                                id: '57ad26c622684961a809d06ca522dfff'
+                                key: {
+                                    name: 'x_enno_pivot_assessment'
+                                    caption: 'Timed run test'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'timed_test_slowest3'
+                            position: '3'
                         }
                     },
                     {
@@ -13934,6 +14213,17 @@ declare global {
                             name: 'x_enno_pivot_capability'
                             element: 'number'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: 'c20f3a21fd2244f8b9d131ba9b95c8f0'
+                        key: {
+                            name: 'x_enno_pivot_assessment'
+                            element: 'timed_test_status'
+                            value: 'pass'
+                            language: 'en'
+                            dependent_value: 'NULL'
                         }
                     },
                     {
@@ -15704,6 +15994,29 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_element'
+                        id: 'dc3dd6fc6db4409fb36aeef6f9bcf5da'
+                        deleted: true
+                        key: {
+                            sys_ui_section: {
+                                id: '57ad26c622684961a809d06ca522dfff'
+                                key: {
+                                    name: 'x_enno_pivot_assessment'
+                                    caption: 'Timed run test'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'timed_test_threshold_seconds'
+                            position: '2'
+                        }
+                    },
+                    {
                         table: 'sys_ui_page'
                         id: 'dc56b9fccbff469dbc1a4c38d8d01c8d'
                         key: {
@@ -15733,11 +16046,57 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_element'
+                        id: 'dd1ae8c0e29d4583a2cb9b8b480096d2'
+                        deleted: true
+                        key: {
+                            sys_ui_section: {
+                                id: '57ad26c622684961a809d06ca522dfff'
+                                key: {
+                                    name: 'x_enno_pivot_assessment'
+                                    caption: 'Timed run test'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'timed_test_slowest3'
+                            position: '5'
+                        }
+                    },
+                    {
                         table: 'sys_variable_value'
                         id: 'dd24dda11dd047a39fdfe4532b8095d9'
                         key: {
                             document_key: 'c9ae430f2bb34114a73a303bef2d2ace'
                             variable: '6f69fc4aff6433008d3f5d9ad53bf18c'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_element'
+                        id: 'dd457f501c7a46848299def8fc8c0653'
+                        deleted: true
+                        key: {
+                            sys_ui_section: {
+                                id: '57ad26c622684961a809d06ca522dfff'
+                                key: {
+                                    name: 'x_enno_pivot_assessment'
+                                    caption: 'Timed run test'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: '.begin_split'
+                            position: '0'
                         }
                     },
                     {
@@ -15788,6 +16147,15 @@ declare global {
                         key: {
                             name: 'x_enno_pivot_result'
                             element: 'allocated_count'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: 'df53189ca881411491d9d4e90879d24b'
+                        key: {
+                            name: 'x_enno_pivot_assessment'
+                            element: 'timed_test_threshold_seconds'
+                            language: 'en'
                         }
                     },
                     {
@@ -17065,6 +17433,29 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_element'
+                        id: 'f500fabff1e146bea9413adeb10d4802'
+                        deleted: true
+                        key: {
+                            sys_ui_section: {
+                                id: '57ad26c622684961a809d06ca522dfff'
+                                key: {
+                                    name: 'x_enno_pivot_assessment'
+                                    caption: 'Timed run test'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: '.split'
+                            position: '3'
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: 'f549cabeb36d4e3bbdf1b928e89fbb72'
                         key: {
@@ -17401,6 +17792,14 @@ declare global {
                             }
                             element: 'table_name'
                             position: '8'
+                        }
+                    },
+                    {
+                        table: 'sys_choice_set'
+                        id: 'f96b10f9c41a436b88996e7cff1f670a'
+                        key: {
+                            name: 'x_enno_pivot_assessment'
+                            element: 'timed_test_status'
                         }
                     },
                     {
