@@ -50,7 +50,7 @@ export const fullRunSuite = TestSuite({
 export const securitySuite = TestSuite({
     $id: Now.ID['atf-suite-pivot-security'],
     name: 'PIVOT Regression – Security',
-    description: 'PIV-046.04–.06: viewer, analyst, business owner, admin and a user without a PIVOT role.',
+    description: 'PIV-046.04–.06 and STRY0015373: viewer outcome read-only, business-owner edits of owned outcomes, analyst outcome delete denial, and the PIVOT role matrix.',
     parent: pivotRegression,
     tests: [s7SecurityViewer, s7SecurityAnalyst, s7SecurityOwner, s7SecurityAdmin, s7SecurityNoRole],
 })
