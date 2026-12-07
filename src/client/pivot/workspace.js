@@ -885,12 +885,21 @@ function placePanels() {
   if (p.dataset.reveal) { delete p.dataset.reveal; revealPanel(p); }
 }
 function toggleProfile(open, from) {
+  // Two menus share one panel: the avatar opens the profile menu (name, role, sign out);
+  // the "Preview as" chip opens the role preview menu.
   let m = $('profileMenu'); const trig = document.querySelector('.profile-trigger');
   if (open === false || (m && open === undefined)) { if (m) { m.remove(); trig.setAttribute('aria-expanded', 'false'); const rc = $('roleChip'); if (rc) rc.setAttribute('aria-expanded', 'false'); placePanels(); } return; }
-  const u = S.user();
-  m = document.createElement('section'); m.id = 'profileMenu'; m.className = 'menu-pop'; m.setAttribute('aria-label', 'Profile and preview role');
-  m.innerHTML = `<div class="menu-user"><span class="avatar">${esc(u.initials)}</span><span><b>${esc(u.name)}</b><small>${esc(u.title)} · ${esc(L.role[S.role()])}</small></span></div>${S.previewRoles().length > 1 ? `<div class="menu-label">Preview as</div><div role="radiogroup" aria-label="Preview as role">${S.previewRoles().map(r => `<button role="radio" aria-checked="${S.role() === r}" class="menu-item ${S.role() === r ? 'active' : ''}" data-role="${r}"><span>${L.role[r]}</span><small>${r === S.previewRoles()[0] ? 'Your role' : 'Preview only'}</small></button>`).join('')}</div><div class="menu-sep"></div>` : ''}${S.can('settings.view') ? '<button class="menu-item" data-view="Settings">Settings</button>' : ''}<button class="menu-item" data-view="Help & Support">Help &amp; Support</button>${S.previewRoles().length > 1 ? '<p class="menu-note">Preview hides controls only. What you can change is always decided by your PIVOT roles.</p>' : ''}`;
-  const src = from && from.id === 'roleChip' ? from : trig; openPanel(m, src); src.setAttribute('aria-expanded', 'true');
+  const u = S.user(), roles = S.previewRoles(), myRole = roles[0] || S.role(), previewing = S.role() !== myRole;
+  const preview = !!(from && (from.id === 'roleChip' || from.dataset.previewMenu)) && roles.length > 1;
+  m = document.createElement('section'); m.id = 'profileMenu'; m.className = 'menu-pop' + (preview ? ' menu-preview' : ' menu-profile');
+  m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', preview ? 'Preview as role' : 'Profile');
+  if (preview) {
+    m.innerHTML = `<div class="menu-label">Preview as</div><div role="radiogroup" aria-label="Preview as role">${roles.map(r => `<button role="radio" aria-checked="${S.role() === r}" class="menu-item ${S.role() === r ? 'active' : ''}" data-role="${r}"><span>${L.role[r]}</span><small>${r === roles[0] ? 'Your role' : 'Preview only'}</small></button>`).join('')}</div><p class="menu-note">Preview hides controls only. What you can change is always decided by your PIVOT roles.</p>`;
+  } else {
+    const back = /^\/x_enno_pivot(\/|$|\?)/.test(location.pathname + location.search) ? '/x_enno_pivot' : '/x_enno_pivot_workspace.do';
+    m.innerHTML = `<div class="menu-user"><span class="avatar">${esc(u.initials)}</span><span><b>${esc(u.name)}</b><small>${esc(u.title)} · ${esc(L.role[myRole])}</small></span></div>${previewing ? `<p class="menu-note">Previewing as ${esc(L.role[S.role()])}. <button type="button" class="menu-link" data-role="${myRole}">Back to ${esc(L.role[myRole])}</button></p>` : ''}${roles.length > 1 ? '<button class="menu-item" data-preview-menu="1"><span>Preview as another role</span><small>›</small></button>' : ''}${S.can('settings.view') ? '<button class="menu-item" data-view="Settings">Settings</button>' : ''}<button class="menu-item" data-view="Help &amp; Support">Help &amp; Support</button><div class="menu-sep"></div><a class="menu-item menu-signout" href="/logout.do?sysparm_goto_url=${encodeURIComponent(back)}"><span>Sign out</span><i class="ic" data-icon="log-out" data-size="16" aria-hidden="true"></i></a>`;
+  }
+  const src = preview && $('roleChip') && $('roleChip').offsetParent ? $('roleChip') : trig; openPanel(m, src); src.setAttribute('aria-expanded', 'true');
   const first = m.querySelector('.menu-item.active') || m.querySelector('.menu-item'); if (first) first.focus({ preventScroll: true });
 }
 
@@ -1001,8 +1010,9 @@ document.addEventListener('click', e => {
   if (t.id === 'notificationClose') { closeDrawer(); $('notificationTrigger').focus(); return; }
   if (t.id === 'markNotificationsRead') { const keys = notifications().map(x => x.k).filter(k => !st.read.has(k)); keys.forEach(k => st.read.add(k)); if (S.markRead && keys.length) S.markRead(keys); renderTopbar(); return; }
   if (t.id === 'viewAllNotifications') { go('Assessments'); return; }
-  if (t.classList.contains('profile-trigger') || t.id === 'roleChip') { closeDrawer(); const pm = $('profileMenu'); if (pm && pm.dataset.anchor !== (t.id === 'roleChip' ? 'roleChip' : '')) toggleProfile(false); toggleProfile(undefined, t); return; }
-  if (ds.role) { S.setRole(ds.role); toggleProfile(false); notify('Previewing as ' + L.role[ds.role] + '.'); return; }
+  if (t.classList.contains('profile-trigger') || t.id === 'roleChip') { closeDrawer(); const pm = $('profileMenu'); if (pm && (pm.classList.contains('menu-preview') !== (t.id === 'roleChip'))) toggleProfile(false); toggleProfile(undefined, t); return; }
+  if (t.dataset.previewMenu) { toggleProfile(false); toggleProfile(true, t); return; }
+  if (ds.role) { S.setRole(ds.role); toggleProfile(false); notify(ds.role === S.previewRoles()[0] ? 'Back to your own role.' : 'Previewing as ' + L.role[ds.role] + '.'); return; }
   if (ds.view) { go(ds.view); return; }
   if (ds.opp) { toggleProfile(false); closeDrawer(); openOpp(ds.opp); return; }
   if (ds.out) { toggleProfile(false); closeDrawer(); if (ds.out === 'new' && !S.can('outcome.create')) return; openOutcome(ds.out); return; }
