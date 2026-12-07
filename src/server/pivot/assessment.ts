@@ -292,13 +292,16 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
                         }
                     } else {
                         const kt = str(o, 'kpi_table')
-                        if (!kt) reason = 'KPI table is required for calculated KPIs'
+                        if (!kt) {
+                            reason = 'KPI table is required for calculated KPIs'
+                            add('warn', 5, 'Outcome ' + (str(o, 'number') || o.getUniqueValue()) + ' ("' + str(o, 'kpi') + '") in assessment ' + number + ': ' + reason + '.')
+                        }
                         else {
                             const agg = (str(o, 'kpi_aggregate') || 'count') as 'count' | 'sum' | 'avg'
                             const r = aggregate(kt, str(o, 'kpi_filter'), 'sys_created_on', periodDays(str(o, 'period')), agg, str(o, 'kpi_field'))
                             if (r.reason) {
-                                reason = r.missing ? 'KPI table ' + kt + ' does not exist on this instance' : r.reason
-                                add('warn', 5, 'Outcome "' + str(o, 'kpi') + '": ' + reason + '.')
+                                reason = r.missing ? 'KPI table not found: ' + kt : r.reason
+                                add('warn', 5, 'Outcome ' + (str(o, 'number') || o.getUniqueValue()) + ' ("' + str(o, 'kpi') + '") in assessment ' + number + ': ' + reason + '.')
                             } else actual = r.value === undefined ? null : r.value
                         }
                     }
@@ -337,7 +340,7 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
                     o.setValue('status', st.status) // PIV-027.06 – latest status on the outcome (audited)
                     o.update()
                 } catch (ex) {
-                    add('error', 5, 'Outcome "' + str(o, 'kpi') + '" could not be measured: ' + ex)
+                    add('error', 5, 'Outcome ' + (str(o, 'number') || o.getUniqueValue()) + ' ("' + str(o, 'kpi') + '") in assessment ' + number + ' could not be measured: ' + ex)
                 }
             }
             outNot = aggregateCount(T.outcomeResult, 'assessment=' + sysId + '^outcome_status=not_measured')

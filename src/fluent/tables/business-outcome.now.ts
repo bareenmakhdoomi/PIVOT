@@ -8,9 +8,11 @@ import {
 export const x_enno_pivot_business_outcome = Table({
     name: 'x_enno_pivot_business_outcome',
     label: 'Business Outcome',
+    autoNumber: { prefix: 'PVK', number: 1000, numberOfDigits: 7 },
     display: 'kpi',
     audit: true,
     schema: {
+        number: StringColumn({ label: 'Number', maxLength: 40, readOnly: true, default: 'javascript:global.getNextObjNumberPadded();' }),
         capability: ReferenceColumn({ label: 'Capability', referenceTable: 'x_enno_pivot_capability', mandatory: true }),
         objective: MultiLineTextColumn({ label: 'Objective', maxLength: 500, mandatory: true }),
         kpi: StringColumn({ label: 'KPI', maxLength: 200, mandatory: true }),

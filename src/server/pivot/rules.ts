@@ -113,7 +113,7 @@ export function validateOutcome(f: { [k: string]: unknown }): Errors {
     if (isBlank(f.kpi)) e.kpi = 'Name the KPI, for example "Average days to resolve".'
     if (isBlank(f.target) || isNaN(Number(f.target))) e.target = 'Enter a numeric target.'
     if (f.measurement_type === 'calculated' && (isBlank(f.kpi_table) || !TABLE_NAME.test(String(f.kpi_table))))
-        e.kpi_table = 'Calculated KPIs need a table name, e.g. incident.'
+        e.kpi_table = 'KPI table is required for calculated KPIs'
     if (!isBlank(f.baseline) && isNaN(Number(f.baseline))) e.baseline = 'Enter a number.'
     if (!isBlank(f.direction) && f.direction !== 'higher_better' && f.direction !== 'lower_better') e.direction = 'Choose a direction.'
     if (!isBlank(f.measurement_type) && f.measurement_type !== 'calculated' && f.measurement_type !== 'manual') e.measurement_type = 'Choose a measurement type.'

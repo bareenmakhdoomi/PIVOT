@@ -9487,6 +9487,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: '787eb8da68cb49d6b64c8c3d49c76cd2'
+                        key: {
+                            name: 'x_enno_pivot_business_outcome'
+                            element: 'number'
+                        }
+                    },
+                    {
                         table: 'sys_choice_set'
                         id: '78cf532b522349e2870c97487dde7357'
                         key: {
@@ -14244,6 +14252,23 @@ declare global {
                             }
                             element: 'outcome'
                             position: '2'
+                        }
+                    },
+                    {
+                        table: 'sys_number'
+                        id: 'c658df5bb5fa48798d023172980ca1cc'
+                        key: {
+                            category: 'x_enno_pivot_business_outcome'
+                            prefix: 'PVK'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: 'c659e7325a804d499697141fb3bb4204'
+                        key: {
+                            name: 'x_enno_pivot_business_outcome'
+                            element: 'number'
+                            language: 'en'
                         }
                     },
                     {
