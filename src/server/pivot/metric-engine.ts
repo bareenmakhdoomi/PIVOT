@@ -154,7 +154,7 @@ function _measure(assessmentId: string, c: any, options: CapabilityOptions): { l
     const ms = now() - t0
     const slow = ms > 60000
     if (slow && options.logLevel !== 'error') {
-        options.add('warn', 3, 'Slow capability: took ' + Math.round(ms / 1000) + ' s')
+        options.add('warn', 3, 'Slow capability: ' + str(c, 'name') + ' took ' + Math.round(ms / 1000) + ' s')
     } else if (options.timingLog && options.logLevel !== 'error') {
         options.add('info', 3, 'Timing: ' + str(c, 'name') + ' – measure table ' + (table || 'none') + ' – ' + ms + ' ms.')
     }
