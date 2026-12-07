@@ -1279,6 +1279,10 @@ declare global {
                         table: 'sys_app_module'
                         id: '36e45710c5c04430af784eef2f7a66e4'
                     }
+                    'pivot-module-app-privacy-policy': {
+                        table: 'sys_app_module'
+                        id: 'f295e03ed07d47b2847b487fd552a3ca'
+                    }
                     'pivot-module-assessments': {
                         table: 'sys_app_module'
                         id: 'cee5dcc815eb48298face1806b65c2f4'
