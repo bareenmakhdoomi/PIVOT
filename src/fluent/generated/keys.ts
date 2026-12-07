@@ -1015,6 +1015,14 @@ declare global {
                         table: 'sys_atf_step'
                         id: '0d1ec79a7d73411aa408c1910b437bd1'
                     }
+                    'atf-stry0015356-overall-score-example': {
+                        table: 'sys_atf_test'
+                        id: 'af5bd18e414049e987986dc4fc97245c'
+                    }
+                    'atf-stry0015356-overall-score-example-check': {
+                        table: 'sys_atf_step'
+                        id: '7718dbc1332f488b85b2197a08812b23'
+                    }
                     'atf-stry0015358-empty-utilization-without-purchased': {
                         table: 'sys_atf_test'
                         id: '40f57db0ca1242f9967bb1cd7f74c370'
@@ -12151,6 +12159,15 @@ declare global {
                     },
                     {
                         table: 'sys_element_mapping'
+                        id: 'a01b860b7d1f43bcbbdad4a3b314ea1b'
+                        key: {
+                            id: '7718dbc1332f488b85b2197a08812b23'
+                            table: 'var__m_atf_input_variable_41de4a935332120028bc29cac2dc349a'
+                            field: 'script'
+                        }
+                    },
+                    {
+                        table: 'sys_element_mapping'
                         id: 'a02db1d8d9f6427db18a086de41952cb'
                         key: {
                             id: 'c7b09df82ed24d08862df0ca230f25a7'
@@ -13111,6 +13128,14 @@ declare global {
                             id: '77c02654e664449ca166b31306f38509'
                             table: 'var__m_atf_input_variable_41de4a935332120028bc29cac2dc349a'
                             field: 'script'
+                        }
+                    },
+                    {
+                        table: 'sys_variable_value'
+                        id: 'b09468f2798f4e1bb65dc78d40ced533'
+                        key: {
+                            document_key: '7718dbc1332f488b85b2197a08812b23'
+                            variable: '42f2564b73031300440211d8faf6a777'
                         }
                     },
                     {
@@ -17164,6 +17189,14 @@ declare global {
                             }
                             element: 'sys_domain'
                             position: '6'
+                        }
+                    },
+                    {
+                        table: 'sys_variable_value'
+                        id: 'efa56c7da9414b548a8aeaa07b29f028'
+                        key: {
+                            document_key: '7718dbc1332f488b85b2197a08812b23'
+                            variable: '989d9e235324220002c6435723dc3484'
                         }
                     },
                     {
