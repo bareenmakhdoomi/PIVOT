@@ -70,6 +70,12 @@ Change them in the workspace under **Settings**. A value outside its range is re
 
 Two more properties are set in **System Properties**, not in the workspace: `x_enno_pivot.max_run_minutes` (architect-agreed target: 30 minutes for 1,000,000 representative incidents; 0 or empty = no limit; capabilities left when the measurement budget is reached are Not Measured with "Run time limit reached", and the assessment completes with warnings) and `x_enno_pivot.timing_log` (false; true logs the time per capability). See the [STRY0015362 design note](./STRY0015362_Maximum_Assessment_Run_Time.md) for the recorded baseline and validation guidance.
 
+## Performance guardrails
+
+To investigate a slow run, open **PIVOT > Administration > Assessment list**, open the Assessment, and review its **Log**. Step entries include elapsed seconds. Set `x_enno_pivot.timing_log` to `true` in System Properties to add per-capability timing entries (capability name, measure table and elapsed milliseconds); turn it back off after investigation to keep logs concise. A capability taking **more than 60 seconds** is flagged in the log as **Slow capability**. If `x_enno_pivot.log_level` is `error`, per-capability timing and slow-warning entries are suppressed.
+
+The run-time guardrail is `x_enno_pivot.max_run_minutes`, also in System Properties. Find that exact property and change its integer value in minutes; the agreed baseline is **30 minutes** for **1,000,000 representative incidents**. Set it to `0` or leave it empty for no limit. When the limit is reached, remaining capabilities are recorded as Not Measured with reason "Run time limit reached" and the Assessment completes with warnings. An in-progress database operation is not interrupted.
+
 # Business outcomes
 
 ![Outcome dialog](img/outcome_dialog.jpg){width=100%}
