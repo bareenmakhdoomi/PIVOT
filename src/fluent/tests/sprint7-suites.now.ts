@@ -3,6 +3,7 @@ import { TestSuite } from '@servicenow/sdk/core'
 import { s7ScoringRules, s7ScoringRun } from './sprint7-scoring-tests.now'
 import { s7GapRules, s7GapRecords, s7OutcomeRules, s7OutcomeRun } from './sprint7-gap-outcome-tests.now'
 import { s7FullRun, s7SecurityViewer, s7SecurityAnalyst, s7SecurityOwner, s7SecurityAdmin, s7SecurityNoRole } from './sprint7-fullrun-security-tests.now'
+import { stry0015366RunTimeLimit } from './stry0015366-run-time-limit.now'
 
 // PIV-044.08 / PIV-045.08 / PIV-046.07 – one parent suite with a child suite per area. Run "PIVOT Regression" to run them all.
 // Quick rule tests come first in each child suite; the tests with a full assessment run (a few minutes each) come last.
@@ -41,9 +42,9 @@ export const outcomeSuite = TestSuite({
 export const fullRunSuite = TestSuite({
     $id: Now.ID['atf-suite-pivot-full-run'],
     name: 'PIVOT Regression – Full run',
-    description: 'PIV-046.01–.03: Queued → Running → Complete, results, opportunities and roadmap, log order, missing table.',
+    description: 'PIV-046.01–.03 and STRY0015366: full run lifecycle, results and logs, missing table, timeout completion with warnings, and empty limit.',
     parent: pivotRegression,
-    tests: [s7FullRun],
+    tests: [s7FullRun, stry0015366RunTimeLimit],
 })
 
 export const securitySuite = TestSuite({

@@ -43,7 +43,13 @@ const parseJson = (value: string, fallback: any) => {
 }
 
 export type RunSummary = { ok: boolean; number: string; sysId: string; overallScore: number | null; message: string }
-export type RunOptions = { failAt?: string; capabilityIds?: string[]; testFailMeasureCapabilityId?: string } // tests only
+export type RunOptions = {
+    failAt?: string
+    capabilityIds?: string[]
+    testFailMeasureCapabilityId?: string
+    limitMinutes?: number | string
+    measureStartMs?: number
+} // tests only
 export const STEPS = ['discover', 'measure', 'score', 'outcomes', 'gaps', 'priority', 'roadmap', 'notify']
 export const EVENT_RUN = SCOPE + '.run_assessment'
 export const EVENT_COMPLETE = SCOPE + '.run_complete'
@@ -67,7 +73,7 @@ export type MeasureOptions = {
     capabilityIds?: string[]
     testFailCapabilityId?: string
 }
-export type MeasureSummary = { count: number; unit: string; detail: string; inactive: number; slow: number }
+export type MeasureSummary = { count: number; unit: string; detail: string; inactive: number; slow: number; limitHit: boolean }
 
 export function setMeasurementSummary(assessment: any, measured: number, notMeasured: number, inactive: number, slow: number) {
     assessment.setValue('scored_count', measured)
@@ -247,7 +253,9 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
         return { ok: false, number, sysId, overallScore: null, message: 'Assessment ' + number + ' is ' + status + '; only a Queued assessment can run.' }
     }
 
-    const limitMinutes = Number(prop('max_run_minutes')) || 0
+    const limitMinutes = o0.limitMinutes === undefined
+        ? Number(prop('max_run_minutes')) || 0
+        : Number(o0.limitMinutes) || 0
     const runStartedAt = new GlideDateTime()
     const runStartedAtValue = runStartedAt.getValue()
     const startMs = runStartedAt.getNumericValue()
@@ -302,17 +310,18 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
         })
 
         // ---- [3] measure (usage and licence utilization) – one Result per active capability
-        let inactive = 0, slow = 0
+        let inactive = 0, slow = 0, limitHit = false
         step(3, 'measure', () => {
             const measured = _measure(sysId, {
                 add,
-                startMs,
+                startMs: o0.measureStartMs === undefined ? startMs : o0.measureStartMs,
                 limitMinutes,
                 capabilityIds: o0.capabilityIds,
                 testFailCapabilityId: o0.testFailMeasureCapabilityId,
             })
             inactive = measured.inactive
             slow = measured.slow
+            limitHit = measured.limitHit
             return measured
         })
 
@@ -402,7 +411,7 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
         // ---- [10] complete
         const warn = log.some((l) => l.level !== 'info'), err = log.some((l) => l.level === 'error')
         add(err ? 'warn' : 'info', 10, 'Complete in ' + secs(now() - startMs) + ' s' + (warn ? ' with warnings – see the log.' : '.'))
-        save({ status: err ? 'complete_with_warnings' : 'complete', duration: duration(), duration_seconds: durationSeconds() }) // PIV-026.01 AC 3
+        save({ status: err || limitHit ? 'complete_with_warnings' : 'complete', duration: duration(), duration_seconds: durationSeconds() }) // PIV-026.01 AC 3
         return { ok: true, number, sysId, overallScore: pvs, message: number + ' complete. Platform Value Score ' + (pvs === null ? 'Not Measured' : pvs) + '.' }
     } catch (ex) {
         // PIV-034.04 – Failed, with the step name and the error; later steps do not run
