@@ -124,6 +124,11 @@ export function validateOutcome(f: { [k: string]: unknown }): Errors {
     return e
 }
 
+export function validateManualValueDate(value: unknown, today: string): string {
+    const date = String(value === undefined || value === null ? '' : value).trim()
+    return date && date > today ? 'Value date cannot be in the future' : ''
+}
+
 /** PIVOT properties the workspace may read and an admin may change (design B7). */
 export const PROPERTIES: { [name: string]: { type: 'number' | 'string' | 'boolean'; def: string } } = {
     utilization_threshold: { type: 'number', def: '60' },

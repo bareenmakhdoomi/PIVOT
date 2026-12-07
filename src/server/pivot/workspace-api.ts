@@ -5,7 +5,7 @@
 import { gs, GlideRecord, GlideRecordSecure, GlideAggregate, GlideDateTime } from '@servicenow/glide'
 import {
     SCOPE, FAMILIES, PROPERTIES, Errors, initialsOf, priorityOf, priorityReason, validateScores, validateRejection, OPP_ACTIVE,
-    validateCapability, validateOutcome, validateProperty,
+    validateCapability, validateOutcome, validateManualValueDate, validateProperty,
 } from './rules.ts'
 import { startRunNow } from './assessment.ts'
 import * as AI from './ai.ts'
@@ -496,7 +496,10 @@ function saveOutcome(f: any): Result {
     const manualDate = String(f.manual_value_date || '').trim()
     if (!isCalc && manualValue !== '' && isNaN(Number(manualValue))) e.manual_value = 'Enter a number.'
     if (!isCalc && manualDate && !/^\d{4}-\d{2}-\d{2}$/.test(manualDate)) e.manual_value_date = 'Enter a date.'
-    else if (!isCalc && manualDate && manualDate > new GlideDateTime().getValue().split(' ')[0]) e.manual_value_date = 'Value date cannot be in the future.'
+    else if (!isCalc && manualDate) {
+        const dateError = validateManualValueDate(manualDate, new GlideDateTime().getValue().split(' ')[0])
+        if (dateError) e.manual_value_date = dateError
+    }
     if (!isCalc && manualValue !== '' && !manualDate) e.manual_value_date = 'Give the date the value applies to.'
     if (hasErrors(e)) return invalid(e)
 

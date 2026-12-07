@@ -168,6 +168,10 @@ export const s7OutcomeRules = Test({
         script: `(function(outputs, steps, params, stepResult, assertEqual) {
     var R = require('x_enno_pivot/pivot/0.0.1/src/server/pivot/rules.ts');
     assertEqual({ name: 'STRY0015380 calculated KPI requires a table', shouldbe: 'KPI table is required for calculated KPIs', value: R.validateOutcome({ measurement_type: 'calculated', kpi_table: '' }).kpi_table });
+    var today = new GlideDateTime().getValue().split(' ')[0], future = new GlideDateTime();
+    future.addDaysUTC(1);
+    assertEqual({ name: 'STRY0015381 future manual value date message', shouldbe: 'Value date cannot be in the future', value: R.validateManualValueDate(future.getValue().split(' ')[0], today) });
+    assertEqual({ name: 'STRY0015381 today is accepted for manual value date', shouldbe: '', value: R.validateManualValueDate(today, today) });
     var aggregateBase = { capability: 'capability-id', objective: 'Reduce handling time', kpi: 'ATF aggregate KPI', target: 100, measurement_type: 'calculated', kpi_table: 'incident', direction: 'higher_better', period: 'monthly' };
     ['count', 'sum', 'avg'].forEach(function (aggregate) {
         var result = R.validateOutcome(Object.assign({}, aggregateBase, { kpi_aggregate: aggregate, kpi_field: aggregate === 'count' ? '' : 'number' }));
@@ -225,6 +229,20 @@ export const s7OutcomeRun = Test({
     c.setValue('installed', true);
     var capId = c.insert();
     var today = new GlideDateTime().getValue().split(' ')[0];
+    var futureDate = new GlideDateTime();
+    futureDate.addDaysUTC(1);
+    var futureOutcome = new GlideRecord('x_enno_pivot_business_outcome');
+    futureOutcome.initialize();
+    futureOutcome.setValue('capability', capId);
+    futureOutcome.setValue('objective', 'ATF future manual KPI date check');
+    futureOutcome.setValue('kpi', '[ATF S7] future manual date must be refused');
+    futureOutcome.setValue('measurement_type', 'manual');
+    futureOutcome.setValue('manual_value', 10);
+    futureOutcome.setValue('manual_value_date', futureDate.getValue().split(' ')[0]);
+    futureOutcome.setValue('target', 20);
+    futureOutcome.setValue('owner', gs.getUserID());
+    var futureOutcomeId = futureOutcome.insert();
+    assertEqual({ name: 'STRY0015381 platform save blocks future manual value date', shouldbe: false, value: !!futureOutcomeId });
     var outs = {};
     var outcome = function (key, f) {
         var o = new GlideRecord('x_enno_pivot_business_outcome');
