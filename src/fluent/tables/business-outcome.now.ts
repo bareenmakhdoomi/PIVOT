@@ -39,7 +39,9 @@ export const x_enno_pivot_business_outcome = Table({
         current_value_date: DateColumn({ label: 'Current value date', hint: 'Date of the assessment that measured the current value (PIV-026.07). Kept when a later run is Not Measured.' }),
         active: BooleanColumn({ label: 'Active', default: 'true', hint: 'Inactive outcomes are skipped by assessment runs (PIV-026.01).' }),
         manual_value: DecimalColumn({ label: 'Manual value', hint: 'For KPIs entered manually: the latest value. Used by the next assessment run.' }),
-        manual_value_by: ReferenceColumn({ label: 'Value entered by', referenceTable: 'sys_user', readOnly: true }),
+        // No dictionary readOnly here: turning read-only on for an existing field makes the platform install fail
+        // (TableUpgrade.updateDictionaryReadOnlyOption – "collisionDetector is null"). Writes are limited by the admin-only field ACL.
+        manual_value_by: ReferenceColumn({ label: 'Value entered by', referenceTable: 'sys_user' }),
         manual_value_date: DateColumn({ label: 'Value date', hint: 'Date the manual value applies to. Cannot be in the future.' }),
         target: DecimalColumn({ label: 'Target', mandatory: true }),
         period: ChoiceColumn({ dropdown: 'dropdown_without_none',
