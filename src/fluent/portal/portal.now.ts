@@ -87,6 +87,8 @@ export const loginWidget = SPWidget({
     serverScript: Now.include('./login/server.js'),
     customCss: Now.include('./login/styles.scss'),
     hasPreview: false,
+    // Signed-out visitors must be able to render the sign-in widget.
+    public: true,
 })
 
 export const pivotLogin = SPPage({
