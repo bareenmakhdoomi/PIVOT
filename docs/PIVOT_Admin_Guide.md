@@ -68,7 +68,7 @@ Change them in the workspace under **Settings**. A value outside its range is re
 | admin_group | Run email recipients | PIVOT Admins | a group name, up to 100 characters (empty is refused) | Next run email: active members of this group also get it |
 | ai_enabled | AI features (Now Assist) | true | on / off | At once: all AI buttons, Ask PIVOT and the run briefing |
 
-Two more properties are set in **System Properties**, not in the workspace: `x_enno_pivot.max_run_minutes` (30; 0 = no limit; capabilities left when it is reached are Not Measured with "Run time limit reached") and `x_enno_pivot.timing_log` (false; true logs the time per capability).
+Two more properties are set in **System Properties**, not in the workspace: `x_enno_pivot.max_run_minutes` (architect-agreed target: 30 minutes for 1,000,000 representative incidents; 0 = no limit; capabilities left when the measurement budget is reached are Not Measured with "Run time limit reached") and `x_enno_pivot.timing_log` (false; true logs the time per capability). See the [STRY0015362 design note](./STRY0015362_Maximum_Assessment_Run_Time.md) for the recorded baseline and validation guidance.
 
 # Business outcomes
 

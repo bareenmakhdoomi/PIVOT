@@ -118,8 +118,15 @@ export function validateOutcome(f: { [k: string]: unknown }): Errors {
     if (!isBlank(f.direction) && f.direction !== 'higher_better' && f.direction !== 'lower_better') e.direction = 'Choose a direction.'
     if (!isBlank(f.measurement_type) && f.measurement_type !== 'calculated' && f.measurement_type !== 'manual') e.measurement_type = 'Choose a measurement type.'
     if (!isBlank(f.kpi_aggregate) && ['count', 'sum', 'avg'].indexOf(String(f.kpi_aggregate)) < 0) e.kpi_aggregate = 'Choose count, sum or average.'
+    if (f.measurement_type === 'calculated' && (f.kpi_aggregate === 'sum' || f.kpi_aggregate === 'avg') && isBlank(f.kpi_field))
+        e.kpi_field = 'Choose a field to sum or average.'
     if (!isBlank(f.period) && ['monthly', 'quarterly', 'yearly'].indexOf(String(f.period)) < 0) e.period = 'Choose a period.'
     return e
+}
+
+export function validateManualValueDate(value: unknown, today: string): string {
+    const date = String(value === undefined || value === null ? '' : value).trim()
+    return date && date > today ? 'Value date cannot be in the future' : ''
 }
 
 /** PIVOT properties the workspace may read and an admin may change (design B7). */
