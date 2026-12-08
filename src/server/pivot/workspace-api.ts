@@ -5,10 +5,11 @@
 import { gs, GlideRecord, GlideRecordSecure, GlideAggregate, GlideDateTime } from '@servicenow/glide'
 import {
     SCOPE, FAMILIES, PROPERTIES, Errors, initialsOf, priorityOf, priorityReason, validateScores, validateRejection, OPP_ACTIVE,
-    validateCapability, validateOutcome, validateProperty,
+    validateCapability, validateOutcome, validateManualValueDate, validateProperty,
 } from './rules.ts'
 import { startRunNow } from './assessment.ts'
 import * as AI from './ai.ts'
+import { submitSupport } from './support.ts'
 
 const T = {
     capability: SCOPE + '_capability',
@@ -246,7 +247,7 @@ function buildSnapshot() {
         if (str(bo, 'manual_value_by')) userIds.push(str(bo, 'manual_value_by'))
         outcomes.push({
             id: bo.getUniqueValue(), capability: str(bo, 'capability'), objective: str(bo, 'objective'), kpi: str(bo, 'kpi'), direction: str(bo, 'direction') || 'higher_better',
-            measurement_type: str(bo, 'measurement_type') || 'calculated', kpi_table: str(bo, 'kpi_table'), kpi_filter: str(bo, 'kpi_filter'),
+            measurement_type: str(bo, 'measurement_type') || 'calculated', value_source: str(bo, 'measurement_type') || 'calculated', kpi_table: str(bo, 'kpi_table'), kpi_filter: str(bo, 'kpi_filter'),
             kpi_aggregate: str(bo, 'kpi_aggregate') || 'count', kpi_field: str(bo, 'kpi_field'), baseline: num(bo, 'baseline'),
             baseline_date: str(bo, 'baseline_date') ? ms(str(bo, 'baseline_date') + ' 12:00:00') : null, baseline_change_reason: str(bo, 'baseline_change_reason'),
             target: num(bo, 'target'), period: str(bo, 'period') || 'monthly', owner: str(bo, 'owner'), ownerName: str(bo, 'owner') ? bo.getDisplayValue('owner') : '', ownerActive: !str(bo, 'owner') || String((bo as any).owner.active) !== 'false', expected_benefit: str(bo, 'expected_benefit'),
@@ -263,7 +264,7 @@ function buildSnapshot() {
     return {
         now: nowMs(),
         instance: { name: gs.getProperty('instance_name', ''), company: gs.getProperty('glide.product.description', '') },
-        me: { id: me, role: myRoles[0] || 'viewer', roles: myRoles.length ? myRoles : ['viewer'], readNotifications: readNotifications() },
+        me: { id: me, role: myRoles[0] || 'viewer', roles: myRoles.length ? myRoles : ['viewer'], readNotifications: readNotifications(), email: String(gs.getUser().getEmail() || '') }, // email: only the signed-in user's own, to fill in Contact Support
         users, families: FAMILIES, properties: p,
         capabilities, assessments, logs, results, outcomeResults, opportunities, roadmap, outcomes,
         version: appVersion(), // PIV-043.06 – the guides show the same version
@@ -488,8 +489,7 @@ function saveOutcome(f: any): Result {
     const isCalc = f.measurement_type !== 'manual'
     if (isCalc && (f.kpi_aggregate === 'sum' || f.kpi_aggregate === 'avg')) {
         const field = String(f.kpi_field || '').trim()
-        if (!field) e.kpi_field = 'Choose a field to sum or average.'
-        else if (!e.kpi_table && f.kpi_table && new GlideRecord(String(f.kpi_table)).isValid() && !new GlideRecord(String(f.kpi_table)).isValidField(field)) e.kpi_field = 'Field ' + field + ' does not exist on ' + f.kpi_table + '.'
+        if (field && !e.kpi_table && f.kpi_table && new GlideRecord(String(f.kpi_table)).isValid() && !new GlideRecord(String(f.kpi_table)).isValidField(field)) e.kpi_field = 'Field ' + field + ' does not exist on ' + f.kpi_table + '.'
     }
     if (isCalc && !e.kpi_table && f.kpi_table && !new GlideRecord(String(f.kpi_table)).isValid()) e.kpi_table = 'Table ' + f.kpi_table + ' does not exist on this instance.'
     // PIV-024.06 – manual value and date
@@ -497,7 +497,10 @@ function saveOutcome(f: any): Result {
     const manualDate = String(f.manual_value_date || '').trim()
     if (!isCalc && manualValue !== '' && isNaN(Number(manualValue))) e.manual_value = 'Enter a number.'
     if (!isCalc && manualDate && !/^\d{4}-\d{2}-\d{2}$/.test(manualDate)) e.manual_value_date = 'Enter a date.'
-    else if (!isCalc && manualDate && manualDate > new GlideDateTime().getValue().split(' ')[0]) e.manual_value_date = 'Value date cannot be in the future.'
+    else if (!isCalc && manualDate) {
+        const dateError = validateManualValueDate(manualDate, new GlideDateTime().getValue().split(' ')[0])
+        if (dateError) e.manual_value_date = dateError
+    }
     if (!isCalc && manualValue !== '' && !manualDate) e.manual_value_date = 'Give the date the value applies to.'
     if (hasErrors(e)) return invalid(e)
 
@@ -636,6 +639,7 @@ function runAction(b: any, internal?: boolean): Result {
         case 'setProp': return setProp(b)
         case 'markRead': return markRead(b)
         case 'ai': return aiAction(b)
+        case 'supportRequest': return submitSupport(b.fields || {})
     }
     return { ok: false, error: 'Unknown action.' }
 }

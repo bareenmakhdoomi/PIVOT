@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 const PL = (n, one, many) => (Number(n) === 1 ? one : many); // "1 outcome", "2 outcomes"
 // Icons: <i data-icon> placeholders are turned into Lucide SVGs by watchIcons() (pivot/icons.js)
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const VIEWS = ['Dashboard', 'Analytics Studio', 'Element Map', 'Capability Library', 'Value & Opportunities', 'Roadmap', 'Assessments', 'Reports', 'Settings', 'Help & Support'];
+const VIEWS = ['Dashboard', 'Analytics Studio', 'Element Map', 'Capability Library', 'Value & Opportunities', 'Roadmap', 'Assessments', 'Reports', 'Settings', 'Help & Support', 'Contact Support', 'Privacy Policy'];
 
 /* ---------- view state ---------- */
 const st = {
@@ -16,7 +16,7 @@ const st = {
   studio: { run: 99, family: 'all', band: 'all' },
   map: { q: '', mode: 'family', sel: '', tab: 'Overview' },
   lib: { q: '', view: 'active', family: 'all', page: 0, errors: {}, note: '' },
-  vo: { family: 'all', phase: 'all', state: 'active', type: 'all', assigned: 'all', q: '', outStatus: 'all' },
+  vo: { family: 'all', phase: 'all', state: 'active', type: 'all', assigned: 'all', q: '', outStatus: 'all', outSource: 'all' },
   road: { owner: 'all', family: 'all', state: 'all' },
   reports: { family: 'all' },
   settings: { tab: 'Scoring & priority', pending: {}, errors: {}, notes: {} },
@@ -237,9 +237,9 @@ function elementMap() {
   const shown = all.filter(c => !q || (c.name + ' ' + famLabel(c.family) + ' ' + sym(c.name) + ' ' + c.number).toLowerCase().includes(q));
   let cols;
   if (st.map.mode === 'band') cols = BAND_ORDER.map(b => ({ label: BAND[b].label, items: shown.filter(c => bandOf(c) === b) }));
-  else { cols = families().filter(f => all.some(c => c.family === f)).map(f => ({ label: L.family[f], items: shown.filter(c => c.family === f) })); if (all.some(c => !c.family)) cols.push({ label: 'Needs mapping', items: shown.filter(c => !c.family) }); }
+  else { cols = families().filter(f => all.some(c => c.family === f)).map(f => ({ label: L.family[f], items: shown.filter(c => c.family === f) })); if (all.some(c => !c.family)) cols.push({ label: 'UNMAPPED', title: 'Needs mapping: no product family yet', items: shown.filter(c => !c.family) }); }
   cols.forEach(cl => cl.items.sort((a, b) => (b.score == null ? -1 : b.score) - (a.score == null ? -1 : a.score)));
-  const groups = cols.map(cl => `<div class="familycol"><div class="familylabel">${esc(cl.label)} <span class="familycount">${cl.items.length}</span></div>${mapColumn(cl)}</div>`).join('');
+  const groups = cols.map(cl => `<div class="familycol"><div class="familylabel" title="${esc(cl.title || cl.label)} · ${cl.items.length}"><span class="familyname">${esc(cl.label)}</span><span class="familycount">${cl.items.length}</span></div>${mapColumn(cl)}</div>`).join('');
   return heading('PIVOT / CAPABILITY LANDSCAPE', 'Element Map', 'Every active capability is an element. Columns are product families; each tile shows its score and usage band. Hatched tiles are licensed but not installed, or not measured.', `<button class="btn" data-action="exportCaps">Export map <i class="ic" data-icon="download" data-size="16" aria-hidden="true"></i></button>`)
     + `<div class="maphead"><div><div style="font-size:11px;color:var(--muted)">${shown.length} of ${all.length} active capabilities · scores from ${esc(S.latest().number)}</div></div><div class="maptools"><div class="toggle" role="group" aria-label="Group by"><button class="${st.map.mode === 'family' ? 'active' : ''}" aria-pressed="${st.map.mode === 'family'}" data-mode="family">Product families</button><button class="${st.map.mode === 'band' ? 'active' : ''}" aria-pressed="${st.map.mode === 'band'}" data-mode="band">Usage band</button></div><span class="input-icon"><i class="ic" data-icon="search" data-size="16" aria-hidden="true"></i><input class="mapsearch" id="mapSearch" value="${esc(st.map.q)}" placeholder="Search capabilities…" aria-label="Search capabilities"></span><button class="btn" data-action="resetMap">Reset</button></div></div>`
     + `<div class="maplayout"><div class="elementgrid" style="--cols:${cols.length}">${groups}</div>${renderDetail()}</div>`;
@@ -298,7 +298,7 @@ function valueOpportunities() {
   const measured = outs.length - ob.not_measured, att = measured ? (ob.improved + ob.on_target) / measured * 100 : null;
   const nmCaps = S.dashboard().notMeasured.capabilities.length, all = S.opportunities();
   const sel = (id, label, cur, opts) => `<label class="field">${label}<select id="${id}">${opts.map(([val, t]) => `<option value="${val}" ${cur === val ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
-  const outList = S.outcomes({ status: v.outStatus, mine: S.role() === 'business_owner' && v.outStatus === 'mine' ? true : undefined }).filter(o => v.outStatus !== 'mine' || o.owner === S.user().id);
+  const outList = S.outcomes({ status: v.outStatus, mine: S.role() === 'business_owner' && v.outStatus === 'mine' ? true : undefined }).filter(o => (v.outStatus !== 'mine' || o.owner === S.user().id) && (v.outSource === 'all' || o.value_source === v.outSource));
   const owners = {}; outs.forEach(o => { owners[o.owner] = owners[o.owner] || { n: 0, below: 0 }; owners[o.owner].n++; if (o.status === 'below_target') owners[o.owner].below++; });
   const filtered = v.family !== 'all' || v.phase !== 'all' || v.state !== 'active' || v.type !== 'all' || v.assigned !== 'all' || v.q;
   const oppPage = pageSlice(list, 'voOpps', 5), outcomePage = pageSlice(outList, 'voOutcomes', 5);
@@ -310,8 +310,8 @@ function valueOpportunities() {
     + `<div class="panel"><div class="table-wrap"><table class="table"><thead><tr><th scope="col">Opportunity</th><th scope="col">Linked outcome</th><th scope="col">Capability</th><th scope="col">Value · Impact · Effort</th><th scope="col">Priority</th><th scope="col">Roadmap</th><th scope="col">State</th></tr></thead><tbody>
  ${oppPage.items.map(o => { const oc = o.outcome ? S.outcome(o.outcome) : null; return `<tr class="rowlink" data-opp="${o.number}" tabindex="0"><td><b>${esc(o.typeLabel)}: ${esc(o.description)}</b><div class="cellsub">${esc(o.number)} · ${esc(o.assignedName || 'Unassigned')}${o.stale ? ' · ! stale data' : ''}</div></td><td>${oc ? esc(oc.kpi) : '<span class="muted">—</span>'}</td><td>${esc(o.capabilityName)}<div class="cellsub">${esc(famLabel(o.family))}</div></td><td>${o.value} · ${o.business_impact == null ? '—' : o.business_impact} · ${o.effort}</td><td><b>${F.pri(o.priority)}</b></td><td>${S.isActive(o.state) ? phasePill(o.phase) : '<span class="muted">—</span>'}</td><td>${statePill(o.state)}</td></tr>`; }).join('') || `<tr><td colspan="7"><div class="empty-state"><b>No opportunities match these filters.</b> <button class="btn" data-action="clearVo">Clear filters</button></div></td></tr>`}
  </tbody></table></div>${pagerMarkup('voOpps', oppPage, 'opportunities')}</div>`
-    + `<div id="outcomeRegister">${sectionHead('Business outcomes', 'Objectives, KPIs and targets owned by the business. Status is calculated by each assessment run.', `<label class="field inline">Status<select id="voOutStatus">${[['all', 'All statuses'], ['improved', 'Improved'], ['on_target', 'On target'], ['below_target', 'Below target'], ['not_measured', 'Not measured']].concat(S.role() === 'business_owner' ? [['mine', 'My outcomes']] : []).map(([val, t]) => `<option value="${val}" ${v.outStatus === val ? 'selected' : ''}>${t}</option>`).join('')}</select></label><button class="btn" data-action="exportOutcomes">Export <i class="ic" data-icon="download" data-size="16" aria-hidden="true"></i></button>`)}</div>`
-    + `<div class="panel"><div class="table-wrap"><table class="table"><thead><tr><th scope="col">Objective · KPI</th><th scope="col">Capability</th><th scope="col">Owner</th><th scope="col">Baseline</th><th scope="col">Current</th><th scope="col">Target</th><th scope="col">Improvement</th><th scope="col">Status</th></tr></thead><tbody>${outcomePage.items.map(o => `<tr class="rowlink" data-out="${o.id}" tabindex="0"><td><b>${esc(o.objective)}</b><div class="cellsub">${esc(o.kpi)} · ${esc(L.direction[o.direction])}</div></td><td>${esc(o.capabilityName)}</td><td>${esc(o.ownerName)}</td><td>${F.num(o.baseline, 1)}</td><td>${F.num(o.current_value, 1)}</td><td>${F.num(o.target, 1)}</td><td>${o.improvement == null ? '—' : F.num(o.improvement, 1) + '%'}</td><td>${outPill(o.status)}</td></tr>`).join('') || '<tr><td colspan="8"><div class="empty-state"><b>No outcomes with this status.</b></div></td></tr>'}</tbody></table></div>${pagerMarkup('voOutcomes', outcomePage, 'outcomes')}</div>`
+    + `<div id="outcomeRegister">${sectionHead('Business outcomes', 'Objectives, KPIs and targets owned by the business. Status is calculated by each assessment run.', `<label class="field inline">Status<select id="voOutStatus">${[['all', 'All statuses'], ['improved', 'Improved'], ['on_target', 'On target'], ['below_target', 'Below target'], ['not_measured', 'Not measured']].concat(S.role() === 'business_owner' ? [['mine', 'My outcomes']] : []).map(([val, t]) => `<option value="${val}" ${v.outStatus === val ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label class="field inline">Value source<select id="voOutSource">${[['all', 'All sources'], ['calculated', 'Calculated'], ['manual', 'Entered manually']].map(([val, t]) => `<option value="${val}" ${v.outSource === val ? 'selected' : ''}>${t}</option>`).join('')}</select></label><button class="btn" data-action="exportOutcomes">Export <i class="ic" data-icon="download" data-size="16" aria-hidden="true"></i></button>`)}</div>`
+    + `<div class="panel"><div class="table-wrap"><table class="table"><thead><tr><th scope="col">Objective · KPI</th><th scope="col">Capability</th><th scope="col">Value source</th><th scope="col">Owner</th><th scope="col">Baseline</th><th scope="col">Current</th><th scope="col">Target</th><th scope="col">Improvement</th><th scope="col">Status</th></tr></thead><tbody>${outcomePage.items.map(o => `<tr class="rowlink" data-out="${o.id}" tabindex="0"><td><b>${esc(o.objective)}</b><div class="cellsub">${esc(o.kpi)} · ${esc(L.direction[o.direction])}</div></td><td>${esc(o.capabilityName)}</td><td>${esc(L.measurement[o.value_source] || 'Calculated')}</td><td>${esc(o.ownerName)}</td><td>${F.num(o.baseline, 1)}</td><td>${F.num(o.current_value, 1)}</td><td>${F.num(o.target, 1)}</td><td>${o.improvement == null ? '—' : F.num(o.improvement, 1) + '%'}</td><td>${outPill(o.status)}</td></tr>`).join('') || '<tr><td colspan="9"><div class="empty-state"><b>No outcomes match these filters.</b></div></td></tr>'}</tbody></table></div>${pagerMarkup('voOutcomes', outcomePage, 'outcomes')}</div>`
     + `<div class="detail-grid" style="margin-top:12px"><section class="panel"><h3>Outcome owners</h3><div class="detailfacts" style="margin-top:12px">${Object.keys(owners).map(u => `<span>${esc(F.user(u))}</span><b>${owners[u].n} outcome${owners[u].n > 1 ? 's' : ''}${owners[u].below ? ' · ' + owners[u].below + ' below target' : ''}</b>`).join('')}</div></section><section class="panel"><h3>The six gap rules</h3>${[['Shelfware', 'Licensed but not installed.'], ['Idle licences', 'Utilization below ' + S.prop('utilization_threshold') + '%.'], ['Low adoption', 'Score below ' + lo() + ', unless low volume is expected.'], ['Not measured', 'No measure or no target.'], ['Weak outcome', 'Score ' + hi() + ' or more but the outcome is below target.'], ['Adoption potential', 'Score below ' + lo() + ' on an important objective.']].map(r => `<div class="rule-row"><b>${r[0]}</b><span>${esc(r[1])}</span></div>`).join('')}</section></div>`;
 }
 
@@ -457,7 +457,8 @@ function openOutcome(id) {
       const ownerOpts = ownerUsers.map(u => [u.id, u.name]);
       const ownerInactive = !!(o && o.owner && d.owner === o.owner && o.ownerActive === false);
       if (d.owner && !ownerOpts.some(x => x[0] === d.owner)) ownerOpts.unshift([d.owner, (o && d.owner === o.owner ? o.ownerName : F.user(d.owner)) + (ownerInactive ? ' (inactive)' : '')]);
-      return `${o ? `<div class="pillrow">${outPill(o.status)}<span class="pill">${esc(L.direction[o.direction])}</span><span class="pill">Owner · ${esc(o.ownerName)}</span></div>` : ''}
+      return `${o ? `<div class="pillrow">${outPill(o.status)}<span class="pill">${esc(L.direction[o.direction])}</span><span class="pill">Owner · ${esc(o.ownerName)}</span><span class="pill">Value source · ${esc(L.measurement[o.value_source] || 'Calculated')}</span></div>` : ''}
+ ${o ? `<section class="panel" style="margin-top:12px"><h3>Value source</h3><div class="detailfacts"><span>Source</span><b>${esc(L.measurement[o.value_source] || 'Calculated')}</b>${o.value_source === 'manual' ? `<span>Value entered by</span><b>${esc(o.manual_value_by ? F.user(o.manual_value_by) : '—')}</b><span>Value date</span><b>${esc(o.manual_value_date ? F.date(o.manual_value_date) : '—')}</b>` : ''}</div></section>` : ''}
  ${o ? `<div class="metricstrip" style="margin:12px 0">${miniMetric('BASELINE', F.num(o.baseline, 1), o.baseline_date ? 'Locked since ' + esc(F.date(o.baseline_date)) : 'Set by the first measurement')}${miniMetric('CURRENT', F.num(o.current_value, 1), 'From ' + esc(S.latest().number))}${miniMetric('IMPROVEMENT', o.improvement == null ? '—' : F.num(o.improvement, 1) + '%', 'Target ' + F.num(o.target, 1), o.improvement == null ? 0 : o.improvement)}</div>` : '<p class="record-desc">New outcomes show Not measured until the next assessment run reads the KPI. The first measured value becomes the baseline and is then locked.</p>'}
  ${!canEdit ? `<p class="record-desc"><b>Read-only.</b> ${o ? (S.role() === 'business_owner' ? 'You can only edit outcomes you own.' : 'Business owners edit their own outcomes; admins can edit all.') : esc(why('outcome.create'))}</p>` : ''}
  <form id="outForm" class="formgrid" novalidate>
@@ -777,7 +778,7 @@ function reportsView() {
 /* =====================================================================
    SETTINGS (admin) — the PIVOT system properties
    ===================================================================== */
-const SET_TABS = { 'Scoring & priority': ['utilization_threshold', 'low_score_threshold', 'high_usage_threshold', 'priority_now', 'priority_next', 'default_days_back', 'slow_capability_seconds'], 'AI features': ['ai_enabled'], 'Data sources': [], 'Access': [], 'Notifications': ['admin_group'] };
+const SET_TABS = { 'Scoring & priority': ['utilization_threshold', 'low_score_threshold', 'high_usage_threshold', 'priority_now', 'priority_next', 'default_days_back', 'slow_capability_seconds'], 'AI features': ['ai_enabled'], 'Data sources': [], 'Access': [], 'Notifications': ['admin_group'], 'Support': ['support_email', 'support_critical_email', 'privacy_email'] };
 function settingsView() {
   const s = st.settings, edit = S.can('settings.edit'), props = S.properties(), pend = Object.keys(s.pending).length;
   const row = p => {
@@ -825,6 +826,131 @@ function helpView() {
       ['Does any data leave the instance?', 'No. PIVOT reads tables in the instance and writes only to its own scope.']
     ].map((x, i) => `<details class="faq" name="pivot-faq" ${i === 0 ? 'open' : ''}><summary>${esc(x[0])}</summary><p>${esc(x[1])}</p></details>`).join('')}</div>`;
 }
+
+/* =====================================================================
+   CONTACT SUPPORT and PRIVACY POLICY (certification: Contact Support module, privacy policy)
+   ===================================================================== */
+const SUPPORT_TOPICS = [
+  ['assessment', 'clipboard-check', 'Assessments &amp; scores', 'Runs, scores, Not Measured or unexpected counts'],
+  ['discovery', 'scan-search', 'Discovery &amp; capabilities', 'Missing apps, plugins, licences or families'],
+  ['access', 'shield-check', 'Roles &amp; access', 'Permissions, PIVOT roles, sign-in'],
+  ['documentation', 'file-text', 'Documentation', 'User and admin guides, best practices']
+];
+const SUPPORT_TYPES = [['', 'Select issue type'], ['assessment', 'Assessments & scores'], ['discovery', 'Discovery & capabilities'], ['access', 'Roles & access'], ['documentation', 'Documentation'], ['other', 'Other']];
+const SUPPORT_PRIORITIES = [['', 'Select priority'], ['critical', 'Critical – production outage'], ['high', 'High – a feature does not work'], ['medium', 'Medium – something looks wrong'], ['low', 'Low – question or request']];
+const SUPPORT_EXT = ['jpg', 'jpeg', 'png', 'pdf', 'log', 'txt', 'csv', 'zip'], SUPPORT_MAX_FILES = 3, SUPPORT_MAX_BYTES = 5 * 1024 * 1024;
+const supportState = () => {
+  if (!st.support) { const u = S.user(); st.support = { draft: { full_name: u.name || '', email: u.email || '', issue_type: '', priority: '', subject: '', description: '' }, files: [], errors: {}, busy: false, sent: null }; }
+  return st.support;
+};
+const fileSize = b => b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (Math.round(b / 104857.6) / 10) + ' MB';
+function mailLink(addr) { return `<a class="sup-mail" href="mailto:${esc(addr)}">${esc(addr)}</a>`; }
+
+function contactView() {
+  const s = supportState(), d = s.draft, e = s.errors, crit = S.prop('support_critical_email') || 'appsupport@enablenow.com', main = S.prop('support_email') || 'contact@enablenow.com';
+  const hero = `<section class="sup-hero"><div class="sup-hero-in"><div class="sup-brand"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>PIVOT</div><div class="eyebrow">PIVOT / SUPPORT</div><h1 class="h1">Contact Support</h1><p>Our dedicated team is here to help with any PIVOT question – assessments, scores, discovery or access. Get expert assistance within hours, not days.</p>
+    <div class="sup-stats"><div><b>&lt;2h</b><span>Avg Response Time</span></div><div><b>98%</b><span>Satisfaction Rate</span></div><div><b>24/7</b><span>Enterprise Support</span></div></div></div></section>`;
+  const topics = sectionHead('Support Topics', 'Pick a topic to fill in the issue type.') + `<div class="sup-topics">${SUPPORT_TOPICS.map(([k, ic, t, p]) => `<button type="button" class="sup-topic ${d.issue_type === k ? 'active' : ''}" data-support-topic="${k}" aria-pressed="${d.issue_type === k}"><span class="sup-ico"><i class="ic" data-icon="${ic}" data-size="18" aria-hidden="true"></i></span><b>${t}</b><small>${p}</small></button>`).join('')}</div>`;
+  let form;
+  if (s.sent) form = `<section class="sup-form sup-done" aria-live="polite"><div class="sup-formhead"><i class="ic" data-icon="circle-check" data-size="18" aria-hidden="true"></i> Request sent</div><div class="sup-formbody"><h3>${esc(s.sent.number)}</h3><p>${esc(s.sent.note)}</p><p class="muted">Sent to ${esc(s.sent.sentTo)}. A copy is kept in PIVOT${isAdmin() ? ' (PIVOT › Support Requests)' : ''}.</p><button type="button" class="btn primary" data-action="supportAgain">Send another request</button></div></section>`;
+  else {
+    const fe = n => e[n] ? `aria-invalid="true" aria-describedby="err-${n}"` : '';
+    const sel = (n, opts) => `<select name="${n}" id="f-${n}" ${fe(n)} ${s.busy ? 'disabled' : ''}>${opts.map(([v, t]) => `<option value="${v}" ${d[n] === v ? 'selected' : ''} ${v === '' ? 'disabled' : ''}>${esc(t)}</option>`).join('')}</select>`;
+    const inp = (n, ph, type) => `<input name="${n}" id="f-${n}" type="${type || 'text'}" value="${esc(d[n])}" placeholder="${esc(ph)}" ${fe(n)} ${s.busy ? 'disabled' : ''} ${n === 'email' ? 'autocomplete="email"' : n === 'full_name' ? 'autocomplete="name"' : ''}>`;
+    const lab = (n, t, ctl, wide) => `<label class="field ${wide ? 'wide' : ''}"><span>${t} <span class="req" aria-hidden="true">*</span></span>${ctl}${fieldErr(e, n)}</label>`;
+    const total = s.files.reduce((a, f) => a + f.size, 0);
+    form = `<form class="sup-form" id="supportForm" novalidate aria-labelledby="supFormTitle"><div class="sup-formhead" id="supFormTitle"><span class="sup-ico light"><i class="ic" data-icon="headset" data-size="16" aria-hidden="true"></i></span> Submit a Support Request</div><div class="sup-formbody"><div class="sup-grid">
+      ${lab('full_name', 'Full Name', inp('full_name', 'Your full name'))}${lab('email', 'Email Address', inp('email', 'name@company.com', 'email'))}
+      ${lab('issue_type', 'Issue Type', sel('issue_type', SUPPORT_TYPES))}${lab('priority', 'Priority Level', sel('priority', SUPPORT_PRIORITIES))}
+      ${lab('subject', 'Subject', inp('subject', 'Brief description of your issue'), true)}
+      ${lab('description', 'Detailed Description', `<textarea name="description" id="f-description" rows="6" ${fe('description')} ${s.busy ? 'disabled' : ''} placeholder="Please provide as much detail as possible, including error messages, the PVA / PVO number, steps to reproduce, and expected vs actual behaviour…">${esc(d.description)}</textarea>`, true)}
+      <div class="field wide"><span>Attachments <span class="muted">(Optional)</span></span><input type="file" id="supportFiles" class="sr-only" multiple accept=".jpg,.jpeg,.png,.pdf,.log,.txt,.csv,.zip" ${s.busy || s.files.length >= SUPPORT_MAX_FILES ? 'disabled' : ''} ${fe('attachments')}><label class="sup-drop" for="supportFiles"><i class="ic" data-icon="upload" data-size="16" aria-hidden="true"></i> Click to upload screenshots, logs or documents</label>
+        <small class="fieldhelp">Supported formats: JPG, PNG, PDF, LOG, TXT, CSV, ZIP · up to ${SUPPORT_MAX_FILES} files, 5 MB in total${s.files.length ? ' · ' + fileSize(total) + ' chosen' : ''}</small>${fieldErr(e, 'attachments')}
+        ${s.files.length ? `<ul class="sup-files">${s.files.map((f, i) => `<li><i class="ic" data-icon="paperclip" data-size="14" aria-hidden="true"></i><span>${esc(f.name)}</span><small>${fileSize(f.size)}</small><button type="button" class="iconbtn" data-support-remove="${i}" aria-label="Remove ${esc(f.name)}" ${s.busy ? 'disabled' : ''}><i class="ic" data-icon="x" data-size="14" aria-hidden="true"></i></button></li>`).join('')}</ul>` : ''}</div>
+      </div><button type="submit" class="btn primary sup-submit" ${s.busy ? 'disabled' : ''}>${s.busy ? 'Sending…' : 'Submit Support Request <i class="ic" data-icon="arrow-right" data-size="16" aria-hidden="true"></i>'}</button></div></form>`;
+  }
+  const side = `<aside class="sup-side"><section class="sup-card navy"><span class="sup-ico light"><i class="ic" data-icon="clock" data-size="18" aria-hidden="true"></i></span><h3>Expected Response Time</h3><p>Our support team typically responds to tickets within 2 hours during business hours.</p><small><i class="ic" data-icon="circle-check" data-size="14" aria-hidden="true"></i> Enterprise Priority Support</small></section>
+    <section class="sup-card alert"><h3><i class="ic" data-icon="circle-alert" data-size="16" aria-hidden="true"></i> Critical Issue?</h3><p>For production outages or critical failures affecting your PIVOT assessments.</p><p class="sup-mailrow"><i class="ic" data-icon="mail" data-size="14" aria-hidden="true"></i> ${mailLink(crit)}</p></section>
+    <section class="sup-card"><h3><i class="ic" data-icon="mail" data-size="16" aria-hidden="true"></i> Prefer email?</h3><p>Write to ${mailLink(main)}. Include the PIVOT version (${esc(S.appVersion ? S.appVersion() : '')}) and the PVA or PVO number.</p><button type="button" class="linkbtn sup-privacy" data-view="Privacy Policy">How we handle your data <i class="ic" data-icon="arrow-right" data-size="14" aria-hidden="true"></i></button></section></aside>`;
+  return `<div class="sup-page">${hero}${topics}<div class="sup-layout">${form}${side}</div></div>`;
+}
+
+function readSupportFiles(list) {
+  const s = supportState(); s.errors = Object.assign({}, s.errors); delete s.errors.attachments;
+  const files = Array.from(list || []);
+  const add = files.slice(0, Math.max(0, SUPPORT_MAX_FILES - s.files.length));
+  if (files.length > add.length) s.errors.attachments = 'Attach up to ' + SUPPORT_MAX_FILES + ' files.';
+  const bad = add.find(f => SUPPORT_EXT.indexOf(String(f.name.split('.').pop()).toLowerCase()) < 0 || f.name.indexOf('.') < 0);
+  if (bad) { s.errors.attachments = '"' + bad.name + '" is not an allowed file type. Use JPG, PNG, PDF, LOG, TXT, CSV or ZIP.'; render(true); return; }
+  const total = s.files.concat(add).reduce((a, f) => a + f.size, 0);
+  if (total > SUPPORT_MAX_BYTES) { s.errors.attachments = 'Attachments are larger than 5 MB in total.'; render(true); return; }
+  Promise.all(add.map(f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok({ name: f.name, type: f.type || 'application/octet-stream', size: f.size, data: String(r.result).split(',')[1] || '' }); r.onerror = () => no(r.error); r.readAsDataURL(f); })))
+    .then(read => { s.files = s.files.concat(read); render(true); const dz = document.querySelector('.sup-drop'); if (dz) dz.focus(); })
+    .catch(() => { s.errors.attachments = 'A file could not be read. Try again.'; render(true); });
+}
+function supportCheck(d, files) {
+  const e = {};
+  if (!String(d.full_name || '').trim()) e.full_name = 'Enter your full name.';
+  if (!String(d.email || '').trim()) e.email = 'Enter your email address.';
+  else if (!/^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[A-Za-z]{2,}$/.test(String(d.email).trim())) e.email = 'Enter a valid email address, for example name@company.com.';
+  if (!d.issue_type) e.issue_type = 'Choose an issue type.';
+  if (!d.priority) e.priority = 'Choose a priority level.';
+  if (!String(d.subject || '').trim()) e.subject = 'Enter a short subject.';
+  if (String(d.description || '').trim().length < 20) e.description = 'Describe the issue in at least 20 characters.';
+  return e;
+}
+function submitSupport() {
+  const s = supportState(); if (s.busy) return;
+  s.errors = supportCheck(s.draft, s.files);
+  if (Object.keys(s.errors).length) { render(true); const f = document.querySelector('#supportForm [aria-invalid="true"]'); if (f) f.focus(); notify('Check the highlighted fields.', 'error'); return; }
+  s.busy = true; render(true);
+  S.supportRequest(Object.assign({}, s.draft, { attachments: s.files.map(f => ({ name: f.name, type: f.type, data: f.data })) })).then(r => {
+    s.busy = false;
+    if (r.ok) { s.sent = { number: r.number, note: r.note, sentTo: r.sentTo }; s.files = []; s.errors = {}; const u = S.user(); s.draft = { full_name: s.draft.full_name || u.name || '', email: s.draft.email, issue_type: '', priority: '', subject: '', description: '' }; notify(r.note); }
+    else { s.errors = r.errors || {}; if (r.error) notify(r.error, 'error'); else notify('Check the highlighted fields.', 'error'); }
+    render(true);
+    const f = document.querySelector('#supportForm [aria-invalid="true"]') || document.querySelector('.sup-done h3'); if (f) { if (!f.hasAttribute('tabindex') && f.tagName === 'H3') f.setAttribute('tabindex', '-1'); f.focus(); }
+  });
+}
+
+const PRIVACY_SECTIONS = [
+  ['pp-intro', 'Introduction', 'shield'],
+  ['pp-collect', 'Data We Collect', 'database'],
+  ['pp-use', 'How We Use Your Data', 'eye'],
+  ['pp-security', 'Data Security', 'lock'],
+  ['pp-retention', 'Data Retention', 'clock'],
+  ['pp-incident', 'Security Incident Response', 'circle-alert'],
+  ['pp-contact', 'Contact Us', 'mail']
+];
+const PRIVACY_VERSION = '1.0', PRIVACY_DATE = '7 December 2026';
+function privacyView() {
+  const email = S.prop('privacy_email') || 'contact@enablenow.com', support = S.prop('support_email') || 'contact@enablenow.com', active = st.privacy || 'pp-intro';
+  const h2 = (id, t, ic) => `<h2 id="${id}-h"><span class="pp-ico" aria-hidden="true"><i class="ic" data-icon="${ic}" data-size="16" aria-hidden="true"></i></span>${t}</h2>`;
+  const item = (t, p) => `<h3>${t}</h3><p>${p}</p>`;
+  const sec = (i, body) => { const [id, t, ic] = PRIVACY_SECTIONS[i]; return `<section class="pp-sec ${id === 'pp-contact' ? 'pp-contactbox' : ''}" id="${id}" aria-labelledby="${id}-h">${h2(id, t, ic)}${body}</section>`; };
+  return `<article class="pp-page"><header class="pp-head"><button type="button" class="pp-back" data-view="Dashboard"><i class="ic" data-icon="arrow-left" data-size="14" aria-hidden="true"></i> Back to Dashboard</button><div class="eyebrow">PIVOT / SUPPORT</div><h1 class="h1">Privacy Policy</h1><p>This document describes how PIVOT handles data collected in the course of measuring the value of your ServiceNow platform. We are committed to transparency, data minimization, and the security of your information.</p></header>
+  <div class="pp-body"><nav class="pp-toc" aria-label="Privacy Policy contents"><div class="pp-toclabel">CONTENTS</div>${PRIVACY_SECTIONS.map(([id, t]) => `<button type="button" data-toc="${id}" class="${active === id ? 'active' : ''}" ${active === id ? 'aria-current="true"' : ''}>${t}</button>`).join('')}</nav>
+  <div class="pp-content">
+  ${sec(0, `<p>EnableNow is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use PIVOT (Platform Value Navigator), our ServiceNow application that shows how much value your organization gets from the ServiceNow products it owns.</p><p>This policy applies to all users of PIVOT, including PIVOT admins, analysts, business owners, viewers, and any personnel granted access to the application within your organization.</p><p>By using PIVOT, you agree to the collection and use of information in accordance with this policy.</p>`)}
+  ${sec(1, `<p>PIVOT runs entirely inside your ServiceNow instance. It collects the following categories of information in connection with your use of PIVOT.</p>${item('Account &amp; Role Data', 'Name, user ID, email address and PIVOT role, read from your ServiceNow user record. PIVOT does not store passwords; sign-in is handled by your ServiceNow instance.')}${item('Platform Inventory &amp; Usage Counts', 'Licences, installed Store applications and plugins, and record counts per capability (for example, the number of incidents created in the last 90 days). PIVOT stores counts, scores and dates, not the content of the records it counts.')}${item('Work Recorded in PIVOT', 'Opportunities, roadmap order, business outcomes, notes and decisions you enter, with who made each change and when.')}${item('Support Requests', 'When you contact support: your name, email address, the details you enter and any files you attach.')}${item('AI Features (Optional)', 'If your admins switch on the AI features (Now Assist), the question or record facts sent to the AI and whether the answer was accepted are kept in the PIVOT AI Log. AI requests go through your instance\'s Generative AI Controller and its approved provider.')}`)}
+  ${sec(2, `${item('Service Delivery', 'To run assessments, show scores, opportunities and the roadmap, send run emails to PIVOT admins, and control what each role can see and change.')}${item('Support', 'To answer your support requests. A request is stored in your instance and emailed to EnableNow support at ' + mailLink(support) + '. Nothing else leaves your instance with it.')}${item('Platform Improvement', 'To improve PIVOT using feedback and support requests you choose to send us. PIVOT does not send usage telemetry from your instance to EnableNow.')}`)}
+  ${sec(3, `${item('Encryption in Transit &amp; at Rest', 'All PIVOT data stays in your ServiceNow instance. Data between your browser and the instance is encrypted using TLS 1.2 or higher, and data at rest is protected by the encryption of your ServiceNow instance. PIVOT has no external servers or databases.')}${item('Access Controls', 'Role-based access controls (RBAC) – PIVOT viewer, analyst, business owner and admin – restrict what each user can read and change; every PIVOT table is protected by access control rules. Administrative functions are limited to PIVOT admins. Multi-factor authentication (MFA) and single sign-on follow your instance\'s settings.')}${item('Audit', 'Changes to assessments, opportunities and business outcomes are recorded in the instance\'s audit history.')}`)}
+  ${sec(4, `<p>PIVOT keeps assessment history, opportunities, outcomes, the AI Log and support requests in your instance until a PIVOT admin deletes them or the application is uninstalled. Support emails received by EnableNow are kept only as long as needed to resolve the request.</p>`)}
+  ${sec(5, `<p>In the event of a security incident affecting your data, EnableNow will:</p><ol class="pp-list"><li>Contain and investigate the incident promptly upon discovery.</li><li>Notify affected customers within 72 hours of confirming a breach that poses a risk to personal data.</li><li>Provide a detailed incident report including the nature of the breach, data categories affected, likely consequences, and remediation steps taken.</li></ol><p>To report a security concern, contact: ${mailLink(email)}</p>`)}
+  ${sec(6, `<p>If you have questions, concerns, or requests related to this Privacy Policy or the handling of your data, please contact our team. You can also visit our <button type="button" class="linkbtn" data-view="Contact Support">Contact Support</button> page to submit an inquiry or find additional ways to reach us.</p><div class="pp-mailcard"><span>GENERAL PRIVACY</span>${mailLink(email)}</div>`)}
+  <footer class="pp-foot"><span>Policy version ${PRIVACY_VERSION} · Effective ${PRIVACY_DATE}</span><button type="button" class="linkbtn" data-action="privacyTop"><i class="ic" data-icon="arrow-up" data-size="14" aria-hidden="true"></i> Back to top</button></footer>
+  </div></div></article>`;
+}
+function privacySpy() {
+  if (st.view !== 'Privacy Policy') return;
+  if (st.privacyClick && Date.now() - st.privacyClick < 1200) return; // a TOC click sets the active item itself
+  let cur = PRIVACY_SECTIONS[0][0];
+  PRIVACY_SECTIONS.forEach(([id]) => { const el = $(id); if (el && el.getBoundingClientRect().top < 160) cur = id; });
+  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) cur = PRIVACY_SECTIONS[PRIVACY_SECTIONS.length - 1][0];
+  if (cur === st.privacy) return; st.privacy = cur;
+  document.querySelectorAll('.pp-toc [data-toc]').forEach(b => { const on = b.dataset.toc === cur; b.classList.toggle('active', on); if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+}
+window.addEventListener('scroll', privacySpy, { passive: true });
 
 /* =====================================================================
    TOP BAR — notifications, avatar menu with "Preview as"
@@ -885,12 +1011,21 @@ function placePanels() {
   if (p.dataset.reveal) { delete p.dataset.reveal; revealPanel(p); }
 }
 function toggleProfile(open, from) {
+  // Two menus share one panel: the avatar opens the profile menu (name, role, sign out);
+  // the "Preview as" chip opens the role preview menu.
   let m = $('profileMenu'); const trig = document.querySelector('.profile-trigger');
   if (open === false || (m && open === undefined)) { if (m) { m.remove(); trig.setAttribute('aria-expanded', 'false'); const rc = $('roleChip'); if (rc) rc.setAttribute('aria-expanded', 'false'); placePanels(); } return; }
-  const u = S.user();
-  m = document.createElement('section'); m.id = 'profileMenu'; m.className = 'menu-pop'; m.setAttribute('aria-label', 'Profile and preview role');
-  m.innerHTML = `<div class="menu-user"><span class="avatar">${esc(u.initials)}</span><span><b>${esc(u.name)}</b><small>${esc(u.title)} · ${esc(L.role[S.role()])}</small></span></div>${S.previewRoles().length > 1 ? `<div class="menu-label">Preview as</div><div role="radiogroup" aria-label="Preview as role">${S.previewRoles().map(r => `<button role="radio" aria-checked="${S.role() === r}" class="menu-item ${S.role() === r ? 'active' : ''}" data-role="${r}"><span>${L.role[r]}</span><small>${r === S.previewRoles()[0] ? 'Your role' : 'Preview only'}</small></button>`).join('')}</div><div class="menu-sep"></div>` : ''}${S.can('settings.view') ? '<button class="menu-item" data-view="Settings">Settings</button>' : ''}<button class="menu-item" data-view="Help & Support">Help &amp; Support</button>${S.previewRoles().length > 1 ? '<p class="menu-note">Preview hides controls only. What you can change is always decided by your PIVOT roles.</p>' : ''}`;
-  const src = from && from.id === 'roleChip' ? from : trig; openPanel(m, src); src.setAttribute('aria-expanded', 'true');
+  const u = S.user(), roles = S.previewRoles(), myRole = roles[0] || S.role(), previewing = S.role() !== myRole;
+  const preview = !!(from && (from.id === 'roleChip' || from.dataset.previewMenu)) && roles.length > 1;
+  m = document.createElement('section'); m.id = 'profileMenu'; m.className = 'menu-pop' + (preview ? ' menu-preview' : ' menu-profile');
+  m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', preview ? 'Preview as role' : 'Profile');
+  if (preview) {
+    m.innerHTML = `<div class="menu-label">Preview as</div><div role="radiogroup" aria-label="Preview as role">${roles.map(r => `<button role="radio" aria-checked="${S.role() === r}" class="menu-item ${S.role() === r ? 'active' : ''}" data-role="${r}"><span>${L.role[r]}</span><small>${r === roles[0] ? 'Your role' : 'Preview only'}</small></button>`).join('')}</div><p class="menu-note">Preview hides controls only. What you can change is always decided by your PIVOT roles.</p>`;
+  } else {
+    const back = /^\/x_enno_pivot(\/|$|\?)/.test(location.pathname + location.search) ? '/x_enno_pivot' : '/x_enno_pivot_workspace.do';
+    m.innerHTML = `<div class="menu-user"><span class="avatar">${esc(u.initials)}</span><span><b>${esc(u.name)}</b><small>${esc(u.title)} · ${esc(L.role[myRole])}</small></span></div>${previewing ? `<p class="menu-note">Previewing as ${esc(L.role[S.role()])}. <button type="button" class="menu-link" data-role="${myRole}">Back to ${esc(L.role[myRole])}</button></p>` : ''}${roles.length > 1 ? '<button class="menu-item" data-preview-menu="1"><span>Preview as another role</span><small>›</small></button>' : ''}${S.can('settings.view') ? '<button class="menu-item" data-view="Settings">Settings</button>' : ''}<button class="menu-item" data-view="Help &amp; Support">Help &amp; Support</button><div class="menu-sep"></div><a class="menu-item menu-signout" href="/logout.do?sysparm_goto_url=${encodeURIComponent(back)}"><span>Sign out</span><i class="ic" data-icon="log-out" data-size="16" aria-hidden="true"></i></a>`;
+  }
+  const src = preview && $('roleChip') && $('roleChip').offsetParent ? $('roleChip') : trig; openPanel(m, src); src.setAttribute('aria-expanded', 'true');
   const first = m.querySelector('.menu-item.active') || m.querySelector('.menu-item'); if (first) first.focus({ preventScroll: true });
 }
 
@@ -965,7 +1100,7 @@ function noCapabilities() {
   return heading('PIVOT / ELEMENT MAP', 'Element Map', 'Every active capability as a tile, grouped by product family.', '')
     + `<section class="panel"><div class="empty-state"><b>No active capabilities yet.</b><p class="record-desc">Discovery fills the capability table from subscriptions, Store apps and plugins (assessment engine, Sprint 4). PIVOT admins can also add capabilities under PIVOT &gt; Administration &gt; Capabilities.</p></div></section>`;
 }
-const RENDER = { 'Dashboard': dashboardHome, 'Analytics Studio': analyticsStudio, 'Element Map': elementMap, 'Capability Library': capabilityLibrary, 'Value & Opportunities': valueOpportunities, 'Roadmap': roadmapView, 'Assessments': assessmentsView, 'Reports': reportsView, 'Settings': settingsView, 'Help & Support': helpView };
+const RENDER = { 'Dashboard': dashboardHome, 'Analytics Studio': analyticsStudio, 'Element Map': elementMap, 'Capability Library': capabilityLibrary, 'Value & Opportunities': valueOpportunities, 'Roadmap': roadmapView, 'Assessments': assessmentsView, 'Reports': reportsView, 'Settings': settingsView, 'Help & Support': helpView, 'Contact Support': contactView, 'Privacy Policy': privacyView };
 function render(keepScroll) {
   if (st.view === 'Settings' && !S.can('settings.view')) st.view = 'Dashboard';
   const y = window.scrollY, focusId = document.activeElement && document.activeElement.id, sel = focusId && document.activeElement.selectionStart;
@@ -994,6 +1129,11 @@ document.addEventListener('click', e => {
   if (!e.target.closest('#profileMenu') && !e.target.closest('.profile-trigger') && !e.target.closest('#roleChip')) toggleProfile(false);
   if (!t || t.disabled) return;
   const ds = t.dataset;
+  if (ds.supportTopic) { const sp = supportState(); sp.draft.issue_type = ds.supportTopic; delete sp.errors.issue_type; render(true); const f = $('f-subject'); if (f) f.focus(); return; }
+  if (ds.supportRemove != null && ds.supportRemove !== '') { const sp = supportState(); sp.files.splice(+ds.supportRemove, 1); delete sp.errors.attachments; render(true); const dz = document.querySelector('.sup-drop'); if (dz) dz.focus(); return; }
+  if (ds.action === 'supportAgain') { st.support.sent = null; render(true); const f = $('f-issue_type'); if (f) f.focus(); return; }
+  if (ds.toc) { const el = $(ds.toc); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); const h = $(ds.toc + '-h'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } } st.privacy = ds.toc; st.privacyClick = Date.now(); document.querySelectorAll('.pp-toc [data-toc]').forEach(b => { const on = b === t; b.classList.toggle('active', on); if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); return; }
+  if (ds.action === 'privacyTop') { window.scrollTo({ top: 0, behavior: 'smooth' }); const h = document.querySelector('#main .h1'); if (h) h.focus({ preventScroll: true }); return; }
   if (ds.page) { const infoKey = ds.page, current = st.pages[infoKey] || 0; if (ds.step === 'first') st.pages[infoKey] = 0; else if (ds.step === 'prev') st.pages[infoKey] = Math.max(0, current - 1); else if (ds.step === 'next') st.pages[infoKey] = current + 1; else if (ds.step === 'last') st.pages[infoKey] = 999999; render(true); return; }
   if (ds.more) { if (ds.more.startsWith('map:')) st.more[ds.more] = (st.more[ds.more] || 5) + 10; else if (ds.more.startsWith('road')) st.more[ds.more] = (st.more[ds.more] || 5) + 5; else if (ds.more === 'reportsBands') st.more.reportsBands = (st.more.reportsBands || 5) + 5; render(true); return; }
   if (ds.note && !st.read.has(ds.note)) { st.read.add(ds.note); if (S.markRead) S.markRead([ds.note]); }
@@ -1001,8 +1141,9 @@ document.addEventListener('click', e => {
   if (t.id === 'notificationClose') { closeDrawer(); $('notificationTrigger').focus(); return; }
   if (t.id === 'markNotificationsRead') { const keys = notifications().map(x => x.k).filter(k => !st.read.has(k)); keys.forEach(k => st.read.add(k)); if (S.markRead && keys.length) S.markRead(keys); renderTopbar(); return; }
   if (t.id === 'viewAllNotifications') { go('Assessments'); return; }
-  if (t.classList.contains('profile-trigger') || t.id === 'roleChip') { closeDrawer(); const pm = $('profileMenu'); if (pm && pm.dataset.anchor !== (t.id === 'roleChip' ? 'roleChip' : '')) toggleProfile(false); toggleProfile(undefined, t); return; }
-  if (ds.role) { S.setRole(ds.role); toggleProfile(false); notify('Previewing as ' + L.role[ds.role] + '.'); return; }
+  if (t.classList.contains('profile-trigger') || t.id === 'roleChip') { closeDrawer(); const pm = $('profileMenu'); if (pm && (pm.classList.contains('menu-preview') !== (t.id === 'roleChip'))) toggleProfile(false); toggleProfile(undefined, t); return; }
+  if (t.dataset.previewMenu) { toggleProfile(false); toggleProfile(true, t); return; }
+  if (ds.role) { S.setRole(ds.role); toggleProfile(false); notify(ds.role === S.previewRoles()[0] ? 'Back to your own role.' : 'Previewing as ' + L.role[ds.role] + '.'); return; }
   if (ds.view) { go(ds.view); return; }
   if (ds.opp) { toggleProfile(false); closeDrawer(); openOpp(ds.opp); return; }
   if (ds.out) { toggleProfile(false); closeDrawer(); if (ds.out === 'new' && !S.can('outcome.create')) return; openOutcome(ds.out); return; }
@@ -1066,19 +1207,23 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('input', e => {
   const id = e.target.id, v = e.target.value;
+  if (e.target.form && e.target.form.id === 'supportForm' && e.target.name) { const sp = supportState(); sp.draft[e.target.name] = v; if (sp.errors[e.target.name]) { delete sp.errors[e.target.name]; e.target.removeAttribute('aria-invalid'); const er = $('err-' + e.target.name); if (er) er.remove(); } return; }
   if (id === 'mapSearch') { st.map.q = v; render(true); }
   else if (id === 'librarySearchInput') { st.lib.q = v; st.lib.page = 0; render(true); }
-  else if (id === 'voSearch') { st.vo.q = v; render(true); }
+  else if (id === 'voSearch') { st.vo.q = v; st.pages.voOpps = 0; st.pages.voOutcomes = 0; render(true); }
   else if (e.target.dataset.prop && e.target.type !== 'checkbox') { st.settings.pending[e.target.dataset.prop] = v; delete st.settings.errors[e.target.dataset.prop]; const btns = document.querySelectorAll('[data-action="saveSettings"],[data-action="discardSettings"]'); btns.forEach(b => b.disabled = false); const sb = document.querySelector('[data-action="saveSettings"]'); if (sb) sb.textContent = 'Save settings (' + Object.keys(st.settings.pending).length + ')'; }
 });
 document.addEventListener('change', e => {
   const id = e.target.id, v = e.target.value;
-  const map = { studioRun: () => st.studio.run = +v, studioFamily: () => st.studio.family = v, studioBand: () => st.studio.band = v, libraryView: () => { st.lib.view = v; st.lib.page = 0; }, libraryFamily: () => { st.lib.family = v; st.lib.page = 0; }, voFamily: () => st.vo.family = v, voPhase: () => st.vo.phase = v, voState: () => st.vo.state = v, voType: () => st.vo.type = v, voAssigned: () => st.vo.assigned = v, voOutStatus: () => st.vo.outStatus = v, roadOwner: () => st.road.owner = v, roadFamily: () => st.road.family = v, roadState: () => st.road.state = v, repFamily: () => { st.reports.family = v; ['reportsHeat', 'reportsInsights', 'reportsOutcomes'].forEach(k => st.pages[k] = 0); st.more.reportsBands = 5; } };
-  if (map[id]) { map[id](); render(true); return; }
+  if (id === 'supportFiles') { readSupportFiles(e.target.files); e.target.value = ''; return; }
+  if (e.target.form && e.target.form.id === 'supportForm' && e.target.name) { const sp = supportState(); sp.draft[e.target.name] = v; if (sp.errors[e.target.name]) { delete sp.errors[e.target.name]; render(true); } return; }
+  const map = { studioRun: () => st.studio.run = +v, studioFamily: () => st.studio.family = v, studioBand: () => st.studio.band = v, libraryView: () => { st.lib.view = v; st.lib.page = 0; }, libraryFamily: () => { st.lib.family = v; st.lib.page = 0; }, voFamily: () => st.vo.family = v, voPhase: () => st.vo.phase = v, voState: () => st.vo.state = v, voType: () => st.vo.type = v, voAssigned: () => st.vo.assigned = v, voOutStatus: () => st.vo.outStatus = v, voOutSource: () => st.vo.outSource = v, roadOwner: () => st.road.owner = v, roadFamily: () => st.road.family = v, roadState: () => st.road.state = v, repFamily: () => { st.reports.family = v; ['reportsHeat', 'reportsInsights', 'reportsOutcomes'].forEach(k => st.pages[k] = 0); st.more.reportsBands = 5; } };
+  if (map[id]) { map[id](); if (/^vo/.test(id)) { st.pages.voOpps = 0; st.pages.voOutcomes = 0; } else if (/^road/.test(id)) ['roadNow', 'roadNext', 'roadLater', 'roadDone'].forEach(k => st.more[k] = 5); render(true); return; } // PIV-064.01: a filter change returns to page 1
   if (id === 'roleSelect') { S.setRole(v); notify('Previewing as ' + L.role[v] + '.'); return; }
   if (e.target.dataset.prop && e.target.type === 'checkbox') { st.settings.pending[e.target.dataset.prop] = e.target.checked; render(true); }
 });
 document.addEventListener('submit', e => {
+  if (e.target.id === 'supportForm') { e.preventDefault(); submitSupport(); return; }
   if (e.target.id === 'capForm') {
     e.preventDefault(); const f = e.target, id = f.dataset.cap;
     S.updateCapability(id, { measure_table: f.measure_table.value.trim(), measure_filter: f.measure_filter.value, date_field: f.date_field.value.trim(), days_back: f.days_back.value, target: f.target.value, weight: f.weight.value, family: f.family.value, linked_app: f.linked_app ? f.linked_app.value : undefined }).then(r => {

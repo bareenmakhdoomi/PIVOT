@@ -8,9 +8,11 @@ import {
 export const x_enno_pivot_business_outcome = Table({
     name: 'x_enno_pivot_business_outcome',
     label: 'Business Outcome',
+    autoNumber: { prefix: 'PVK', number: 1000, numberOfDigits: 7 },
     display: 'kpi',
     audit: true,
     schema: {
+        number: StringColumn({ label: 'Number', maxLength: 40, readOnly: true, default: 'javascript:global.getNextObjNumberPadded();' }),
         capability: ReferenceColumn({ label: 'Capability', referenceTable: 'x_enno_pivot_capability', mandatory: true }),
         objective: MultiLineTextColumn({ label: 'Objective', maxLength: 500, mandatory: true }),
         kpi: StringColumn({ label: 'KPI', maxLength: 200, mandatory: true }),
@@ -19,9 +21,10 @@ export const x_enno_pivot_business_outcome = Table({
             choices: { higher_better: { label: 'Higher is better', sequence: 10 }, lower_better: { label: 'Lower is better', sequence: 20 } },
         }),
         measurement_type: ChoiceColumn({ dropdown: 'dropdown_without_none',
-            label: 'Measurement type', mandatory: true, default: 'calculated',
+            label: 'Value source', mandatory: true, default: 'calculated',
             choices: { calculated: { label: 'Calculated', sequence: 10 }, manual: { label: 'Entered manually', sequence: 20 } },
         }),
+        value_source: ChoiceColumn({ label: 'Value source', readOnly: true, choices: { calculated: { label: 'Calculated', sequence: 10 }, manual: { label: 'Entered manually', sequence: 20 } } }),
         kpi_table: TableNameColumn({ label: 'KPI table' }),
         kpi_filter: ConditionsColumn({ label: 'KPI filter', dependent: 'kpi_table' }),
         kpi_aggregate: ChoiceColumn({ dropdown: 'dropdown_without_none',
@@ -36,6 +39,8 @@ export const x_enno_pivot_business_outcome = Table({
         current_value_date: DateColumn({ label: 'Current value date', hint: 'Date of the assessment that measured the current value (PIV-026.07). Kept when a later run is Not Measured.' }),
         active: BooleanColumn({ label: 'Active', default: 'true', hint: 'Inactive outcomes are skipped by assessment runs (PIV-026.01).' }),
         manual_value: DecimalColumn({ label: 'Manual value', hint: 'For KPIs entered manually: the latest value. Used by the next assessment run.' }),
+        // No dictionary readOnly here: turning read-only on for an existing field makes the platform install fail
+        // (TableUpgrade.updateDictionaryReadOnlyOption – "collisionDetector is null"). Writes are limited by the admin-only field ACL.
         manual_value_by: ReferenceColumn({ label: 'Value entered by', referenceTable: 'sys_user' }),
         manual_value_date: DateColumn({ label: 'Value date', hint: 'Date the manual value applies to. Cannot be in the future.' }),
         target: DecimalColumn({ label: 'Target', mandatory: true }),

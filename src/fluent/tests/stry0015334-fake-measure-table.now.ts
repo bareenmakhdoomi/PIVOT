@@ -11,6 +11,7 @@ Test({
     atf.server.runServerSideScript({
         $id: Now.ID['atf-stry0015334-fake-measure-table-check'],
         script: `(function(outputs, steps, params, stepResult, assertEqual) {
+    gs.setProperty('x_enno_pivot.ai_enabled', 'false'); // no AI briefing in test runs: a Now Assist error would fail the test (failOnServerError); ATF rolls the property back
     var CAP = 'x_enno_pivot_capability';
     var RESULT = 'x_enno_pivot_result';
     var ASSESSMENT = 'x_enno_pivot_assessment';

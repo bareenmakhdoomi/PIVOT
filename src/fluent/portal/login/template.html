@@ -1,0 +1,38 @@
+<div class="pv-login">
+  <div class="pv-wall" aria-hidden="true">
+    <div class="pv-tile" ng-repeat="t in c.tiles track by $index" ng-class="t.band">{{t.sym}}</div>
+  </div>
+  <div class="pv-shade" aria-hidden="true"></div>
+  <div class="pv-content">
+    <section class="pv-story">
+      <div class="pv-brand">
+        <span class="pv-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span><b>PIVOT</b><small>DECISION INTELLIGENCE</small></span>
+      </div>
+      <h1>Every capability.<br>One periodic table.</h1>
+      <p>Your licences, apps and plugins mapped by product family and coloured by real usage, refreshed every week.</p>
+      <ul class="pv-legend" aria-label="Usage bands">
+        <li><i class="strong"></i>Strong</li>
+        <li><i class="moderate"></i>Moderate</li>
+        <li><i class="low"></i>Low</li>
+        <li><i class="nm"></i>Not measured</li>
+      </ul>
+    </section>
+    <form class="pv-card" name="pvLogin" ng-submit="c.signIn()" novalidate>
+      <h2>Sign in to PIVOT</h2>
+      <p class="pv-sub">Use your ServiceNow account.</p>
+      <div class="pv-msg" role="alert" aria-live="assertive" ng-if="c.message">{{c.message}}</div>
+      <label for="pv_user">User name</label>
+      <input id="pv_user" type="text" ng-model="c.username" autocomplete="username" placeholder="name@company.com" autofocus>
+      <label for="pv_pass">Password</label>
+      <input id="pv_pass" type="password" ng-model="c.password" autocomplete="current-password" placeholder="Enter your password">
+      <div class="pv-row">
+        <label class="pv-check"><input type="checkbox" ng-model="c.remember"> Keep me signed in</label>
+        <a ng-if="c.data.showForgot &amp;&amp; c.data.resetUrl" ng-href="{{c.data.resetUrl}}">Forgot password?</a>
+      </div>
+      <button type="submit" class="pv-primary" ng-disabled="c.busy">{{ c.busy ? 'Signing in…' : 'Sign in' }}</button>
+      <button type="button" class="pv-secondary" ng-if="c.data.multiSSO" ng-click="c.sso()">Company SSO</button>
+      <p class="pv-foot">No access yet? Ask your PIVOT admin for a PIVOT role.</p>
+    </form>
+  </div>
+</div>

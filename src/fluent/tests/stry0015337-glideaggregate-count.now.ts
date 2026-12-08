@@ -60,7 +60,7 @@ Test({
         result.query();
         return result.next() ? {
             actual: result.getValue('actual_value'),
-            filter: result.getValue('filter_used'),
+            filter: String(result.getValue('filter_used') || ''), // an empty filter is stored as null
             status: result.getValue('measurement_status')
         } : null;
     };

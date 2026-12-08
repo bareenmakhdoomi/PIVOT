@@ -20,9 +20,12 @@ const PROP_META = [
   ['log_level', 'Assessment log level', '', 'Controls PIVOT assessment log detail. Error skips per-capability timing entries.'],
   ['timed_run_threshold_minutes', 'Timed run threshold', 'minutes', 'Architect-agreed full assessment time limit; 0 disables the threshold.'],
   ['admin_group', 'Run email recipients', '', 'Group whose active members also get the run complete / failed emails. Every active PIVOT admin always gets them.'],
-  ['ai_enabled', 'AI features (Now Assist)', '', 'Turns all PIVOT AI features on or off. PIVOT works fully without them (NFR-AI-02).']
+  ['ai_enabled', 'AI features (Now Assist)', '', 'Turns all PIVOT AI features on or off. PIVOT works fully without them (NFR-AI-02).'],
+  ['support_email', 'Support email', '', 'Contact Support requests are emailed here and the address is shown on the page.'],
+  ['support_critical_email', 'Critical issue email', '', 'Shown for production outages; Critical requests are also emailed here.'],
+  ['privacy_email', 'Privacy contact', '', 'Shown on the Privacy Policy page for privacy questions.']
 ];
-const PROP_TYPES = { admin_group: 'string', ai_enabled: 'boolean', gap_rule_config: 'string', log_level: 'string' };
+const PROP_TYPES = { admin_group: 'string', ai_enabled: 'boolean', gap_rule_config: 'string', log_level: 'string', support_email: 'string', support_critical_email: 'string', privacy_email: 'string' };
 // PIV-032.01 – active opportunity states (the gap rules refresh these; Done/Rejected are closed)
 const ACTIVE = ['open', 'accepted', 'in_progress'];
 const ROLE_RANK = ['viewer', 'business_owner', 'analyst', 'admin'];
@@ -59,6 +62,7 @@ export function createPV(first, api) {
     D.families.forEach(f => { LABELS.family[f.value] = f.label; });
     D.instance = snap.instance || {};
     S.me = snap.me.id;
+    S.myEmail = snap.me.email || '';
     S.realRoles = snap.me.roles && snap.me.roles.length ? snap.me.roles : ['viewer'];
     S.readNotes = Array.isArray(snap.me.readNotifications) ? snap.me.readNotifications : [];
     S.version = snap.version || '';
@@ -187,7 +191,7 @@ export function createPV(first, api) {
     appVersion: () => S.version || '',
     markRead: keys => { S.readNotes = (S.readNotes || []).concat(keys); return act({ action: 'markRead', keys }, { reload: false }); },
     setRole(r) { if (LABELS.role[r] && previewRoles().includes(r)) { S.role = r; emit({ type: 'role' }); } },
-    user: () => Object.assign({ title: '' }, D.users[S.me], { title: (D.users[S.me] && D.users[S.me].title) || 'ServiceNow user' }),
+    user: () => Object.assign({ title: '' }, D.users[S.me], { title: (D.users[S.me] && D.users[S.me].title) || 'ServiceNow user', email: S.myEmail || '' }),
     users: role => Object.keys(D.users).map(k => D.users[k]).filter(u => !role || u.role === role),
     can,
     hasRun: () => !!latestRun(),
@@ -379,6 +383,8 @@ export function createPV(first, api) {
       y.results = completedRuns().slice(-8).map(a => { const r = clone((S.outcomeResults[a.number] || {})[id]) || { actual: null, improvement: null, status: 'not_measured' }; r.assessment = a.number; r.date = a.run_date; return r; }).reverse();
       y.baselineLocked = x.baseline != null; return y;
     },
+    // Contact Support – stored in PIVOT and emailed to EnableNow support; no reload needed
+    supportRequest(f) { return act({ action: 'supportRequest', fields: f }, { reload: false }); },
     saveOutcome(f) {
       const isNew = !f.id, x = isNew ? null : S.outcomes.find(o => o.id === f.id);
       if (isNew ? !can('outcome.create') : !can('outcome.edit', x)) return denied(isNew ? 'Only business owners and admins can create outcomes.' : 'You can only edit outcomes you own.');

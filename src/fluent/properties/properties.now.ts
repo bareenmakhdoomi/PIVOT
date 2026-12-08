@@ -24,7 +24,7 @@ Property({ $id: Now.ID['prop-admin-group'], name: 'x_enno_pivot.admin_group', ty
 Property({ $id: Now.ID['prop-ai-enabled'], name: 'x_enno_pivot.ai_enabled', type: 'boolean', value: true, roles: access,
     description: 'Turns all PIVOT AI features (Now Assist) on or off. PIVOT works fully without them.' })
 Property({ $id: Now.ID['prop-max-run-minutes'], name: 'x_enno_pivot.max_run_minutes', type: 'integer', value: 30, roles: access,
-    description: 'Maximum assessment run time in minutes (PIV-022). Capabilities not measured when the limit is reached are Not Measured with reason "Run time limit reached". 0 = no limit.' })
+    description: 'Architect-agreed maximum assessment run time: 30 minutes for 1,000,000 representative incidents (STRY0015362). Capabilities not measured when the limit is reached are Not Measured with reason "Run time limit reached". 0 = no measurement time limit.' })
 Property({ $id: Now.ID['prop-timed-run-threshold-minutes'], name: 'x_enno_pivot.timed_run_threshold_minutes', type: 'integer', value: 30, roles: access,
     description: 'Architect-agreed full timed assessment threshold in minutes. A timed test result is failed when elapsed seconds exceed this threshold. 0 = no threshold.' })
 Property({ $id: Now.ID['prop-timing-log'], name: 'x_enno_pivot.timing_log', type: 'boolean', value: false, roles: access,

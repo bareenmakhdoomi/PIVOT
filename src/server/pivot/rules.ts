@@ -113,13 +113,20 @@ export function validateOutcome(f: { [k: string]: unknown }): Errors {
     if (isBlank(f.kpi)) e.kpi = 'Name the KPI, for example "Average days to resolve".'
     if (isBlank(f.target) || isNaN(Number(f.target))) e.target = 'Enter a numeric target.'
     if (f.measurement_type === 'calculated' && (isBlank(f.kpi_table) || !TABLE_NAME.test(String(f.kpi_table))))
-        e.kpi_table = 'Calculated KPIs need a table name, e.g. incident.'
+        e.kpi_table = 'KPI table is required for calculated KPIs'
     if (!isBlank(f.baseline) && isNaN(Number(f.baseline))) e.baseline = 'Enter a number.'
     if (!isBlank(f.direction) && f.direction !== 'higher_better' && f.direction !== 'lower_better') e.direction = 'Choose a direction.'
     if (!isBlank(f.measurement_type) && f.measurement_type !== 'calculated' && f.measurement_type !== 'manual') e.measurement_type = 'Choose a measurement type.'
     if (!isBlank(f.kpi_aggregate) && ['count', 'sum', 'avg'].indexOf(String(f.kpi_aggregate)) < 0) e.kpi_aggregate = 'Choose count, sum or average.'
+    if (f.measurement_type === 'calculated' && (f.kpi_aggregate === 'sum' || f.kpi_aggregate === 'avg') && isBlank(f.kpi_field))
+        e.kpi_field = 'Choose a field to sum or average.'
     if (!isBlank(f.period) && ['monthly', 'quarterly', 'yearly'].indexOf(String(f.period)) < 0) e.period = 'Choose a period.'
     return e
+}
+
+export function validateManualValueDate(value: unknown, today: string): string {
+    const date = String(value === undefined || value === null ? '' : value).trim()
+    return date && date > today ? 'Value date cannot be in the future' : ''
 }
 
 /** PIVOT properties the workspace may read and an admin may change (design B7). */
@@ -140,6 +147,9 @@ export const PROPERTIES: { [name: string]: { type: 'number' | 'string' | 'boolea
     priority_weight_value: { type: 'number', def: '1' },
     priority_weight_impact: { type: 'number', def: '1' },
     gap_rule_config: { type: 'string', def: '' },
+    support_email: { type: 'string', def: 'contact@enablenow.com' },
+    support_critical_email: { type: 'string', def: 'appsupport@enablenow.com' },
+    privacy_email: { type: 'string', def: 'contact@enablenow.com' },
 }
 
 /** Validates one property change. `current` holds the other current values (short names). */
@@ -153,6 +163,7 @@ export function validateProperty(short: string, value: unknown, current: { [k: s
         return { value: level }
     }
     if (short === 'gap_rule_config') { try { if (!isBlank(value)) JSON.parse(String(value)) } catch (ex) { return { error: 'Enter valid JSON.' } } return { value: String(value || '').trim().slice(0, 8000) } }
+    if (/_email$/.test(short)) { const m = String(value || '').trim(); return /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[A-Za-z]{2,}$/.test(m) ? { value: m.slice(0, 100) } : { error: 'Enter a valid email address, for example support@company.com.' } }
     if (p.type === 'string') return isBlank(value) ? { error: 'Enter a value.' } : { value: String(value).trim().slice(0, 100) }
     const n = Number(value)
     if (isBlank(value) || isNaN(n)) return { error: 'Enter a number.' }
@@ -203,8 +214,8 @@ export type ScoreResult = { status: 'measured' | 'not_measured' | 'not_installed
 
 /** Score = actual ÷ target × 100, capped at 100 and rounded; licensed-not-installed = 0; missing data = Not Measured (empty, never 0). */
 export function scoreOf(c: { licensed: boolean; installed: boolean; target: number | null }, actual: number | null, notMeasuredReason?: string): ScoreResult {
-    if (c.licensed && !c.installed) return { status: 'not_installed', score: 0, reason: 'Licensed but not installed' }
     if (notMeasuredReason) return { status: 'not_measured', score: null, reason: notMeasuredReason }
+    if (c.licensed && !c.installed) return { status: 'not_installed', score: 0, reason: 'Licensed but not installed' }
     if (actual === null || actual === undefined || !isFinite(actual)) return { status: 'not_measured', score: null, reason: 'No measured value' }
     if (c.target === null || c.target === undefined || !(c.target > 0)) return { status: 'not_measured', score: null, reason: 'No target set' }
     const raw = (actual / c.target) * 100
