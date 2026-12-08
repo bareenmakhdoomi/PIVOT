@@ -321,34 +321,71 @@ export function fillTemplate(text: string, data: { [k: string]: unknown }) {
 export type GapCapability = { name: string; licensed: boolean; installed: boolean; score: number | null; utilization: number | null; purchased: number | null; allocated: number | null }
 export type GapOutcome = { kpi: string; status: string; active: boolean; important: boolean; lowVolume: boolean; current: number | null; target: number | null }
 export type Gap = { type: GapType; measured: string; threshold?: number; kpi?: string; current?: string; target?: string }
+export type GapEvaluation = { gaps: Gap[]; notes: string[] }
+export type GapThresholds = { utilization: number; lowScore: number; highUsage: number }
+export type GapRule = { type: GapType; evaluate: (capability: GapCapability, outcomes: GapOutcome[], thresholds: GapThresholds) => GapEvaluation }
+
+/** Registered independently so a failing rule does not prevent other rules running for the same capability. */
+export const GAP_RULES: GapRule[] = [
+    {
+        type: 'shelfware',
+        evaluate: (c) => ({ gaps: c.licensed && !c.installed ? [{ type: 'shelfware', measured: 'licensed, not installed' }] : [], notes: [] }),
+    },
+    {
+        type: 'idle_licences',
+        evaluate: (c, _outcomes, t) => {
+            const gaps: Gap[] = [], notes: string[] = []
+            if (c.licensed) {
+                if (!(c.purchased !== null && c.purchased > 0)) notes.push('Utilization not calculated: no purchase count')
+                else if (c.utilization !== null && c.utilization < t.utilization)
+                    gaps.push({ type: 'idle_licences', measured: Math.round(c.utilization) + '%', threshold: t.utilization })
+            }
+            return { gaps, notes }
+        },
+    },
+    {
+        type: 'low_adoption',
+        evaluate: (c, outcomes, t) => {
+            if (!c.installed || c.score === null || c.score >= t.lowScore) return { gaps: [], notes: [] }
+            if (outcomes.some((o) => o.active && o.lowVolume))
+                return { gaps: [], notes: ['Low adoption skipped: low volume expected'] }
+            return { gaps: [{ type: 'low_adoption', measured: String(Math.round(c.score)), threshold: t.lowScore }], notes: [] }
+        },
+    },
+    {
+        type: 'not_measured',
+        evaluate: (c) => ({ gaps: c.installed && c.score === null && c.licensed ? [{ type: 'not_measured', measured: 'no score' }] : [], notes: [] }),
+    },
+    {
+        type: 'weak_outcome',
+        evaluate: (c, outcomes, t) => {
+            if (!c.installed || c.score === null || c.score < t.highUsage) return { gaps: [], notes: [] }
+            const weak = outcomes.find((o) => o.active && o.status === 'below_target')
+            return { gaps: weak ? [{
+                type: 'weak_outcome', measured: String(Math.round(c.score)), kpi: weak.kpi,
+                current: weak.current === null ? '—' : String(weak.current), target: weak.target === null ? '—' : String(weak.target),
+            }] : [], notes: [] }
+        },
+    },
+    {
+        type: 'adoption_potential',
+        evaluate: (c, outcomes, t) => {
+            if (!c.installed || c.score === null || c.score >= t.lowScore) return { gaps: [], notes: [] }
+            const important = outcomes.find((o) => o.active && o.important)
+            return { gaps: important ? [{ type: 'adoption_potential', measured: String(Math.round(c.score)), kpi: important.kpi }] : [], notes: [] }
+        },
+    },
+]
 
 /** Which gaps apply to one capability (PIV-028.03–.06, PIV-029.04–.06). Notes explain rules that were skipped. */
-export function evaluateGaps(c: GapCapability, outcomes: GapOutcome[], t: { utilization: number; lowScore: number; highUsage: number }): { gaps: Gap[]; notes: string[] } {
-    const gaps: Gap[] = [], notes: string[] = []
-    const live = outcomes.filter((o) => o.active)
-    if (c.licensed && !c.installed) gaps.push({ type: 'shelfware', measured: 'licensed, not installed' })
-    if (c.licensed) {
-        if (!(c.purchased !== null && c.purchased > 0)) notes.push('Utilization not calculated: no purchase count')
-        else if (c.utilization !== null && c.utilization < t.utilization) gaps.push({ type: 'idle_licences', measured: Math.round(c.utilization) + '%', threshold: t.utilization })
-    }
-    if (c.installed) {
-        if (c.score === null) {
-            if (c.licensed) gaps.push({ type: 'not_measured', measured: 'no score' })
-        } else {
-            const low = c.score < t.lowScore
-            if (low) {
-                if (live.some((o) => o.lowVolume)) notes.push('Low adoption skipped: low volume expected')
-                else gaps.push({ type: 'low_adoption', measured: String(Math.round(c.score)), threshold: t.lowScore })
-                const imp = live.filter((o) => o.important)[0]
-                if (imp) gaps.push({ type: 'adoption_potential', measured: String(Math.round(c.score)), kpi: imp.kpi })
-            }
-            if (c.score >= t.highUsage) {
-                const weak = live.filter((o) => o.status === 'below_target')[0]
-                if (weak) gaps.push({ type: 'weak_outcome', measured: String(Math.round(c.score)), kpi: weak.kpi, current: weak.current === null ? '—' : String(weak.current), target: weak.target === null ? '—' : String(weak.target) })
-            }
-        }
-    }
-    return { gaps, notes }
+export function evaluateGaps(c: GapCapability, outcomes: GapOutcome[], t: GapThresholds): GapEvaluation {
+    const result: GapEvaluation = { gaps: [], notes: [] }
+    GAP_RULES.forEach((rule) => {
+        const evaluation = rule.evaluate(c, outcomes, t)
+        result.gaps.push.apply(result.gaps, evaluation.gaps)
+        result.notes.push.apply(result.notes, evaluation.notes)
+    })
+    return result
 }
 
 /** PIV-033.02 / .03 – roadmap phase from priority: Now at or above priority_now (2), Next from priority_next (1)
