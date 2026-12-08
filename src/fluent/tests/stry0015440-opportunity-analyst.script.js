@@ -1,0 +1,49 @@
+await sn_atf.navigate('/x_enno_pivot')
+
+const voButton = await screen.findBySelector('.navbtn[data-view="Value & Opportunities"]')
+await user.click(voButton)
+
+const searchInput = await screen.findBySelector('#voSearch')
+await user.type(searchInput, 'ATF STRY0015440')
+
+// 1. Accept opportunity 1
+const acceptRow = await screen.findByText(/ATF STRY0015440 Accept opportunity/)
+await user.click(acceptRow)
+const acceptButton = await screen.findBySelector('[data-action="accept"]')
+await user.click(acceptButton)
+await screen.findByText('Accepted.', { exact: true })
+await user.click(await screen.findBySelector('[data-action="closeModal"]'))
+await waitFor(() => expect(document.querySelector('#modalTitle')).toBeNull())
+
+// 2. Assign opportunity 2 to the impersonated analyst
+const assignRow = await screen.findByText(/ATF STRY0015440 Assign opportunity/)
+await user.click(assignRow)
+const assignSelect = await screen.findBySelector('#assignSel')
+const analystOption = Array.from(assignSelect.querySelectorAll('option')).find((opt) =>
+    opt.textContent && opt.textContent.indexOf('ATF STRY0015440 Analyst') === 0
+)
+expect(analystOption).toBeTruthy()
+await user.selectOptions(assignSelect, [analystOption.value])
+const assignButton = await screen.findBySelector('[data-action="assign"]')
+await user.click(assignButton)
+await screen.findByText(/Assigned to ATF STRY0015440 Analyst\./)
+await user.click(await screen.findBySelector('[data-action="closeModal"]'))
+await waitFor(() => expect(document.querySelector('#modalTitle')).toBeNull())
+
+// 3. Reject opportunity 3 (verify rejection rule first, then reject with a valid reason)
+const rejectRow = await screen.findByText(/ATF STRY0015440 Reject opportunity/)
+await user.click(rejectRow)
+const toggleRejectButton = await screen.findBySelector('[data-action="toggleReject"]')
+await user.click(toggleRejectButton)
+
+const submitRejectButton = await screen.findBySelector('#rejectForm button[type="submit"]')
+await user.click(submitRejectButton)
+const reasonError = await screen.findBySelector('#err-rejection_reason')
+expect(reasonError.textContent).toContain('Please enter a rejection reason')
+
+const reasonInput = await screen.findBySelector('#f-rejection_reason')
+await user.type(reasonInput, 'ATF STRY0015440: not applicable to current scope')
+await user.click(await screen.findBySelector('#rejectForm button[type="submit"]'))
+await screen.findByText('Rejected: ATF STRY0015440: not applicable to current scope', { exact: true })
+await user.click(await screen.findBySelector('[data-action="closeModal"]'))
+await waitFor(() => expect(document.querySelector('#modalTitle')).toBeNull())

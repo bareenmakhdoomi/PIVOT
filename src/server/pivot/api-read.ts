@@ -5,7 +5,7 @@
 // Lists take page (1-based), size (default 5, capped at 50), sort and filters (PIV-063.03) and return
 // { items, total, page, size, start, end }. Summaries use GlideAggregate (PIV-063.05).
 import { gs, GlideRecordSecure, GlideAggregate, GlideDateTime } from '@servicenow/glide'
-import { SCOPE, FAMILIES, PROPERTIES, OPP_ACTIVE, OPP_STATE_LABEL, roadmapPhase } from './rules.ts'
+import { SCOPE, FAMILIES, PROPERTIES, OPP_ACTIVE, OPP_STATE_LABEL, roadmapPhase, resolveHighUsageThreshold } from './rules.ts'
 import { STEPS } from './assessment.ts'
 
 const T = {
@@ -106,7 +106,7 @@ export function bandOf(score: number | null, low: number, high: number): string 
     return score >= high ? 'high' : score < low ? 'low' : 'medium'
 }
 function capRow(c: any, sc?: any) {
-    const low = Number(prop('low_score_threshold')), high = Number(prop('high_usage_threshold'))
+    const low = Number(prop('low_score_threshold')), high = resolveHighUsageThreshold(gs.getProperty(SCOPE + '.gap.high_usage_threshold', ''), prop('high_usage_threshold'))
     const s = sc || {}
     return {
         id: c.getUniqueValue(), number: str(c, 'number'), name: str(c, 'name'), family: str(c, 'product_family'), familyLabel: FAMILY_LABEL[str(c, 'product_family')] || '',
@@ -156,7 +156,7 @@ export function capabilities(request: any) {
     const run = latestRun().latest
     const res = pageOf(T.capability, q.join('^'), sort, p, (c) => capRow(c))
     const sc = scoresOf(run ? run.id : '', res.items.map((c: any) => c.id))
-    const low = Number(prop('low_score_threshold')), high = Number(prop('high_usage_threshold'))
+    const low = Number(prop('low_score_threshold')), high = resolveHighUsageThreshold(gs.getProperty(SCOPE + '.gap.high_usage_threshold', ''), prop('high_usage_threshold'))
     res.items.forEach((c: any) => {
         const x = sc[c.id] || {}
         c.score = x.score === undefined ? null : x.score
@@ -373,7 +373,7 @@ export function analytics(request: any) {
     const a = new GlideRecordSecure(T.assessment)
     if (runId && (a.get('number', runId) || a.get(runId))) run = asmRow(a)
     else run = latestRun().latest
-    const low = Number(prop('low_score_threshold')), high = Number(prop('high_usage_threshold'))
+    const low = Number(prop('low_score_threshold')), high = resolveHighUsageThreshold(gs.getProperty(SCOPE + '.gap.high_usage_threshold', ''), prop('high_usage_threshold'))
     const family = param(request, 'family'), band = param(request, 'band')
     const bands: { [k: string]: number } = { high: 0, medium: 0, low: 0, not_measured: 0 }
     const fam: { [k: string]: { label: string; count: number; scored: number; sum: number } } = {}

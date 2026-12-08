@@ -27,7 +27,7 @@ const st = {
 };
 
 /* ---------- small helpers ---------- */
-const hi = () => S.prop('high_usage_threshold'), lo = () => S.prop('low_score_threshold');
+const hi = () => { const g = S.prop('gap.high_usage_threshold'); return g != null ? g : S.prop('high_usage_threshold'); }, lo = () => S.prop('low_score_threshold');
 const BAND = {
   strong: { cls: 'prov', label: 'Strong usage', short: 'STRONG', color: '#2f347d' },
   moderate: { cls: 'adop', label: 'Moderate usage', short: 'MODERATE', color: '#4e55a6' },
@@ -778,7 +778,7 @@ function reportsView() {
 /* =====================================================================
    SETTINGS (admin) — the PIVOT system properties
    ===================================================================== */
-const SET_TABS = { 'Scoring & priority': ['utilization_threshold', 'low_score_threshold', 'high_usage_threshold', 'priority_now', 'priority_next', 'default_days_back', 'slow_capability_seconds'], 'AI features': ['ai_enabled'], 'Data sources': [], 'Access': [], 'Notifications': ['admin_group'], 'Support': ['support_email', 'support_critical_email', 'privacy_email'] };
+const SET_TABS = { 'Scoring & priority': ['utilization_threshold', 'low_score_threshold', 'gap.high_usage_threshold', 'priority_now', 'priority_next', 'default_days_back', 'slow_capability_seconds'], 'AI features': ['ai_enabled'], 'Data sources': [], 'Access': [], 'Notifications': ['admin_group'], 'Support': ['support_email', 'support_critical_email', 'privacy_email'] };
 function settingsView() {
   const s = st.settings, edit = S.can('settings.edit'), props = S.properties(), pend = Object.keys(s.pending).length;
   const row = p => {
