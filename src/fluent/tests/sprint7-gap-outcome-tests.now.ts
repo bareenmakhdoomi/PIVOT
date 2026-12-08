@@ -207,6 +207,7 @@ export const s7OutcomeRun = Test({
     atf.server.runServerSideScript({
         $id: Now.ID['atf-s7-outcome-run-step'],
         script: `(function(outputs, steps, params, stepResult, assertEqual) {
+    gs.setProperty('x_enno_pivot.ai_enabled', 'false'); // no AI briefing in test runs: a Now Assist error would fail the test (failOnServerError); ATF rolls the property back
     var A = require('x_enno_pivot/pivot/0.0.1/src/server/pivot/assessment.ts');
     var TAG = 'ATFS7-kpi-', TABLE = 'x_enno_pivot_security_test_log';
     var outcomeEngine = new x_enno_pivot.PivotOutcomeEngine();

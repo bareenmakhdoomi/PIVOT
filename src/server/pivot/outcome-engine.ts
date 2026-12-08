@@ -149,6 +149,8 @@ export class PivotOutcomeEngine {
                     outcomes.setValue('current_value_date', new GlideDateTime().getValue().split(' ')[0])
                 }
                 outcomes.setValue('status', status.status)
+                // STRY0015383 / PIV-024.08: outcomes created before Value source existed get it on the next run, so list filters find them
+                outcomes.setValue('value_source', str(outcomes, 'measurement_type') === 'manual' ? 'manual' : 'calculated')
                 outcomes.update()
             } catch (ex) {
                 add('error', 5, 'Outcome ' + outcomeNumber + ' ("' + str(outcomes, 'kpi') + '") in assessment ' + assessmentNumber + ' could not be measured: ' + ex)
