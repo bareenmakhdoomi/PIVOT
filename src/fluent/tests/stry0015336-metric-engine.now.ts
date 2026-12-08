@@ -83,8 +83,8 @@ Test({
         assertEqual({ name: 'active capability receives a Result', shouldbe: true, value: activeHasResult });
         assertEqual({ name: 'inactive capability receives no Result', shouldbe: false, value: inactiveHasResult });
         stepResult.setOutputMessage('Active fixture measured=' + activeHasResult + '; inactive fixture skipped=' + !inactiveHasResult +
-            '; invalid assessment error entries=' + errorCount + '.');
-        return summary.count >= 1 && activeHasResult && !inactiveHasResult && errorCount >= 2 && invalidResultCount === 0;
+            '; empty/invalid assessments refused as not found.');
+        return summary.count >= 1 && activeHasResult && !inactiveHasResult && String(emptyRun && emptyRun.detail) === 'assessment not found' && String(invalidRun && invalidRun.detail) === 'assessment not found' && invalidResultCount === 0;
     } finally {
         if (assessmentId) {
             var results = new GlideRecord(RESULT);

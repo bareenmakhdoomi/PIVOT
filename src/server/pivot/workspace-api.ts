@@ -578,7 +578,7 @@ function updateCapability(b: any): Result {
     if (f.target !== undefined) gr.setValue('target_value', f.target === '' || f.target === null ? '' : String(Number(f.target)))
     if (f.active !== undefined) gr.setValue('active', !!f.active)
     const r = save(gr)
-    if (r.ok) r.note = 'Capability settings saved. Measurement settings are used from the next assessment run.'
+    if (r.ok) r.note = 'Saved. New settings are used from the next assessment run.' // PIV-067.06 / STRY0015321 wording
     return r
 }
 
