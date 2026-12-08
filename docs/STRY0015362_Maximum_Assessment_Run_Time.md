@@ -14,6 +14,6 @@ The ServiceNow property is defined in `src/fluent/properties/properties.now.ts`,
 
 ## Runtime behavior and validation
 
-Assessment measurement reads this property to set its deadline. When the deadline is reached, capabilities that have not yet been measured are recorded as Not Measured with reason "Run time limit reached"; a database operation already in progress is not interrupted. The remaining assessment steps still run.
+Assessment measurement reads this property to set its deadline. When the deadline is reached, capabilities that have not yet been measured are recorded as Not Measured with reason "Run time limit reached"; a database operation already in progress is not interrupted. The remaining assessment steps still run, and the assessment is finalized as Completed with warnings rather than left Running. An empty property value disables the deadline and is logged as "No time limit set."
 
 The property definition and server-side validation are present in source. Validate the performance target on a non-production instance with a representative 1,000,000-incident data set by running a full assessment and recording its elapsed duration. The local build cannot verify instance property state or execute that data-volume benchmark.

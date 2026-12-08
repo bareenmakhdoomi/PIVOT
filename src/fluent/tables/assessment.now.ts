@@ -1,5 +1,5 @@
 import '@servicenow/sdk/global'
-import { IntegerColumn, Table, StringColumn, ChoiceColumn, DecimalColumn, ReferenceColumn, DateTimeColumn, DurationColumn, MultiLineTextColumn, DomainIdColumn } from '@servicenow/sdk/core'
+import { IntegerColumn, Table, StringColumn, ChoiceColumn, DecimalColumn, ReferenceColumn, DateTimeColumn, DurationColumn, MultiLineTextColumn, DomainIdColumn, GenericColumn } from '@servicenow/sdk/core'
 
 // PIV-003 Assessment – one record per run (weekly or Run Now)
 export const x_enno_pivot_assessment = Table({
@@ -34,6 +34,7 @@ export const x_enno_pivot_assessment = Table({
         timed_test_slowest3: MultiLineTextColumn({ label: 'Timed test slowest 3', maxLength: 8000 }),
         log: MultiLineTextColumn({ label: 'Log', maxLength: 65000, attributes: { no_audit: true } }), // the run log changes many times per run – not audited
         opportunities_created: IntegerColumn({ label: 'Opportunities created', hint: 'New opportunities created by the gap rules in this run (PIV-028.02)' }),
+        work_notes: GenericColumn({ label: 'Work notes', columnType: 'journal_input' }),
         scored_count: IntegerColumn({ label: 'Capabilities measured' }),
         not_measured_count: IntegerColumn({ label: 'Not measured' }),
         inactive_count: IntegerColumn({ label: 'Skipped as inactive' }),

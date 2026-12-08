@@ -11,6 +11,7 @@ UiPolicy({
     onLoad: true,
     actions: [
         { field: 'manual_value', visible: true, mandatory: true, readOnly: 'ignore' },
+        { field: 'manual_value_by', visible: true, mandatory: false, readOnly: true },
         { field: 'manual_value_date', visible: true, mandatory: true, readOnly: 'ignore' },
         { field: 'kpi_table', visible: false, mandatory: false, readOnly: 'ignore' },
         { field: 'kpi_filter', visible: false, mandatory: 'ignore', readOnly: 'ignore' },
@@ -29,6 +30,7 @@ UiPolicy({
     actions: [
         { field: 'kpi_table', visible: true, mandatory: true, readOnly: 'ignore' },
         { field: 'manual_value', visible: false, mandatory: false, readOnly: 'ignore' },
+        { field: 'manual_value_by', visible: false, mandatory: false, readOnly: 'ignore' },
         { field: 'manual_value_date', visible: false, mandatory: false, readOnly: 'ignore' },
     ],
 })

@@ -59,7 +59,7 @@ export type MeasureOptions = {
     capabilityIds?: string[]
     testFailCapabilityId?: string // Test-only failure injection; the Script Include does not expose it.
 }
-export type MeasureSummary = { count: number; unit: string; detail: string; inactive: number; slow: number }
+export type MeasureSummary = { count: number; unit: string; detail: string; inactive: number; slow: number; limitHit: boolean }
 type CapabilityOptions = {
     add: (level: LogEntry['level'], step: number, message: string) => void
     deadline: number
@@ -132,11 +132,11 @@ function _measure(assessmentId: string, c: any, options: CapabilityOptions): { l
     const days = usingDefaultDays ? options.defaultDays : configuredDays
     let actual: number | null = null, reason = '', limitHit = false
     try {
-        if (cap.licensed && !cap.installed) reason = ''
-        else if (options.deadline && now() > options.deadline) {
+        if (options.deadline && now() >= options.deadline) {
             reason = 'Run time limit reached'
             limitHit = true
-        } else if (!table) reason = 'No measure table configured'
+        } else if (cap.licensed && !cap.installed) reason = ''
+        else if (!table) reason = 'No measure table configured'
         else {
             if (usingDefaultDays) options.add('info', 3, 'Using default look-back of ' + days + ' days from ' + SCOPE + '.default_days_back for ' + str(c, 'name') + '.')
             const r = aggregate(table, filter, dateField, days)
@@ -154,7 +154,7 @@ function _measure(assessmentId: string, c: any, options: CapabilityOptions): { l
     const ms = now() - t0
     const slow = ms > 60000
     if (slow && options.logLevel !== 'error') {
-        options.add('warn', 3, 'Slow capability: took ' + Math.round(ms / 1000) + ' s')
+        options.add('warn', 3, 'Slow capability: ' + str(c, 'name') + ' took ' + Math.round(ms / 1000) + ' s')
     } else if (options.timingLog && options.logLevel !== 'error') {
         options.add('info', 3, 'Timing: ' + str(c, 'name') + ' – measure table ' + (table || 'none') + ' – ' + ms + ' ms.')
     }
@@ -186,7 +186,7 @@ export function run(assessmentId: string, options?: MeasureOptions): MeasureSumm
     const assessment = new GlideRecord(T.assessment)
     if (!assessmentId || !assessment.get(String(assessmentId))) {
         gs.error('PivotMetricEngine: assessment not found')
-        return { count: 0, unit: 'results', detail: 'assessment not found', inactive: 0, slow: 0 }
+        return { count: 0, unit: 'results', detail: 'assessment not found', inactive: 0, slow: 0, limitHit: false }
     }
 
     const entries: LogEntry[] = []
@@ -220,7 +220,7 @@ export function run(assessmentId: string, options?: MeasureOptions): MeasureSumm
         try {
             if (opts.testFailCapabilityId === capabilityId) throw new Error('Simulated measurement error')
             const measured = _measure(String(assessmentId), capabilities, settings)
-            if (measured.limitHit) limitHit = true
+            if (measured.limitHit || (deadline && now() >= deadline)) limitHit = true
         } catch (ex) {
             const name = str(capabilities, 'name')
             add('error', 3, 'Measurement failed for ' + name + ': ' + ex)
@@ -261,6 +261,7 @@ export function run(assessmentId: string, options?: MeasureOptions): MeasureSumm
         detail: inactive + ' inactive skipped' + (slow ? ', ' + slow + ' slow' : ''),
         inactive,
         slow,
+        limitHit,
     }
     if (!opts.add) {
         add('info', 3, 'measure: ' + summary.count + ' ' + summary.unit + ' (' + summary.detail + ').')

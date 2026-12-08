@@ -9,6 +9,7 @@ import {
 } from './rules.ts'
 import { startRunNow } from './assessment.ts'
 import * as AI from './ai.ts'
+import { submitSupport } from './support.ts'
 
 const T = {
     capability: SCOPE + '_capability',
@@ -246,7 +247,7 @@ function buildSnapshot() {
         if (str(bo, 'manual_value_by')) userIds.push(str(bo, 'manual_value_by'))
         outcomes.push({
             id: bo.getUniqueValue(), capability: str(bo, 'capability'), objective: str(bo, 'objective'), kpi: str(bo, 'kpi'), direction: str(bo, 'direction') || 'higher_better',
-            measurement_type: str(bo, 'measurement_type') || 'calculated', kpi_table: str(bo, 'kpi_table'), kpi_filter: str(bo, 'kpi_filter'),
+            measurement_type: str(bo, 'measurement_type') || 'calculated', value_source: str(bo, 'measurement_type') || 'calculated', kpi_table: str(bo, 'kpi_table'), kpi_filter: str(bo, 'kpi_filter'),
             kpi_aggregate: str(bo, 'kpi_aggregate') || 'count', kpi_field: str(bo, 'kpi_field'), baseline: num(bo, 'baseline'),
             baseline_date: str(bo, 'baseline_date') ? ms(str(bo, 'baseline_date') + ' 12:00:00') : null, baseline_change_reason: str(bo, 'baseline_change_reason'),
             target: num(bo, 'target'), period: str(bo, 'period') || 'monthly', owner: str(bo, 'owner'), ownerName: str(bo, 'owner') ? bo.getDisplayValue('owner') : '', ownerActive: !str(bo, 'owner') || String((bo as any).owner.active) !== 'false', expected_benefit: str(bo, 'expected_benefit'),
@@ -263,7 +264,7 @@ function buildSnapshot() {
     return {
         now: nowMs(),
         instance: { name: gs.getProperty('instance_name', ''), company: gs.getProperty('glide.product.description', '') },
-        me: { id: me, role: myRoles[0] || 'viewer', roles: myRoles.length ? myRoles : ['viewer'], readNotifications: readNotifications() },
+        me: { id: me, role: myRoles[0] || 'viewer', roles: myRoles.length ? myRoles : ['viewer'], readNotifications: readNotifications(), email: String(gs.getUser().getEmail() || '') }, // email: only the signed-in user's own, to fill in Contact Support
         users, families: FAMILIES, properties: p,
         capabilities, assessments, logs, results, outcomeResults, opportunities, roadmap, outcomes,
         version: appVersion(), // PIV-043.06 – the guides show the same version
@@ -638,6 +639,7 @@ function runAction(b: any, internal?: boolean): Result {
         case 'setProp': return setProp(b)
         case 'markRead': return markRead(b)
         case 'ai': return aiAction(b)
+        case 'supportRequest': return submitSupport(b.fields || {})
     }
     return { ok: false, error: 'Unknown action.' }
 }

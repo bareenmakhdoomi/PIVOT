@@ -21,7 +21,9 @@ Test({
     if (!fieldFound) return false;
 
     var expectedHint = 'Weighted average of capability scores. Not Measured capabilities are excluded';
-    assertEqual({ name: 'overall score explains weighted average and exclusion', shouldbe: expectedHint, value: dictionary.getValue('hint') });
+    // Field hints are stored in sys_documentation (the label record), not on sys_dictionary.
+    var doc = new GlideRecord('sys_documentation'); doc.addQuery('name', 'x_enno_pivot_assessment'); doc.addQuery('element', 'overall_score'); doc.addQuery('language', 'en'); doc.setLimit(1); doc.query();
+    assertEqual({ name: 'overall score explains weighted average and exclusion', shouldbe: expectedHint, value: doc.next() ? String(doc.getValue('hint')) : '' });
 
     var hasDefaultListColumn = function(element) {
         var column = new GlideRecord('sys_ui_list_element');

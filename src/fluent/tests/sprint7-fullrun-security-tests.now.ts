@@ -100,7 +100,7 @@ export const s7FullRun = Test({
 export const s7SecurityViewer = Test({
     $id: Now.ID['atf-s7-sec-viewer'],
     name: 'PIVOT S7 – Security: viewer is read-only (PIV-046.04)',
-    description: 'As a viewer: the workspace data loads, capabilities can be read, a capability cannot be created or changed, outcomes cannot be created.',
+    description: 'As a viewer: the workspace data loads, capabilities and outcomes can be read but not changed, and a capability cannot be created.',
     active: true,
     failOnServerError: false,
 }, (atf) => {
@@ -135,6 +135,35 @@ export const s7SecurityViewer = Test({
     assertEqual({ name: 'PIV-046.04 viewer: updateCapability refused', shouldbe: 'Only PIVOT admins can change measurement settings.', value: up.error || '' });
     var so = W.runActionWithNote({ action: 'saveOutcome', fields: {} });
     assertEqual({ name: 'PIV-046.04 viewer: saveOutcome refused', shouldbe: 'Only business owners and admins can create outcomes.', value: so.error || '' });
+
+    var cap = new GlideRecord('x_enno_pivot_capability');
+    cap.initialize();
+    cap.setValue('name', '[ATF S7] viewer outcome capability');
+    cap.setValue('source', 'manual');
+    cap.setValue('active', true);
+    var capId = cap.insert();
+    var outcome = new GlideRecord('x_enno_pivot_business_outcome');
+    outcome.initialize();
+    outcome.setValue('capability', capId);
+    outcome.setValue('objective', 'ATF viewer read-only outcome');
+    outcome.setValue('kpi', '[ATF S7] viewer KPI');
+    outcome.setValue('direction', 'higher_better');
+    outcome.setValue('measurement_type', 'manual');
+    outcome.setValue('target', 10);
+    outcome.setValue('owner', gs.getUserID());
+    var outcomeId = outcome.insert();
+    var secureOutcome = new GlideRecordSecure('x_enno_pivot_business_outcome');
+    var outcomeReadable = !!outcomeId && secureOutcome.get(outcomeId);
+    assertEqual({ name: 'PIV-046.04 viewer: can read an outcome', shouldbe: true, value: outcomeReadable });
+    if (outcomeReadable) {
+        assertEqual({ name: 'PIV-046.04 viewer: outcome record is read-only', shouldbe: false, value: secureOutcome.canWrite() });
+        assertEqual({ name: 'PIV-046.04 viewer: outcome objective is read-only', shouldbe: false, value: secureOutcome.getElement('objective').canWrite() });
+        assertEqual({ name: 'PIV-046.04 viewer: outcome target is read-only', shouldbe: false, value: secureOutcome.getElement('target').canWrite() });
+        assertEqual({ name: 'PIV-046.04 viewer: outcome owner is read-only', shouldbe: false, value: secureOutcome.getElement('owner').canWrite() });
+    }
+    var newOutcome = new GlideRecordSecure('x_enno_pivot_business_outcome');
+    newOutcome.initialize();
+    assertEqual({ name: 'PIV-046.04 viewer: cannot create an outcome (ACL)', shouldbe: false, value: newOutcome.canCreate() });
     stepResult.setOutputMessage('PIV-046.04 viewer is read-only.');
     return true;
 })(outputs, steps, params, stepResult, assertEqual);`,
@@ -144,7 +173,7 @@ export const s7SecurityViewer = Test({
 export const s7SecurityAnalyst = Test({
     $id: Now.ID['atf-s7-sec-analyst'],
     name: 'PIVOT S7 – Security: analyst works opportunities, not capabilities (PIV-046.05)',
-    description: 'As an analyst: cannot change a capability target (ACL and workspace), can accept an opportunity, and a reject without a reason is blocked with "Please enter a rejection reason".',
+    description: 'As an analyst: cannot change a capability target or delete an outcome (ACL), can accept an opportunity, and a reject without a reason is blocked.',
     active: true,
     failOnServerError: false,
 }, (atf) => {
@@ -170,6 +199,16 @@ export const s7SecurityAnalyst = Test({
     c.setValue('installed', true);
     c.setValue('target_value', 100);
     var capId = c.insert();
+    var outcome = new GlideRecord('x_enno_pivot_business_outcome');
+    outcome.initialize();
+    outcome.setValue('capability', capId);
+    outcome.setValue('objective', 'ATF analyst cannot delete');
+    outcome.setValue('kpi', '[ATF S7] analyst delete check');
+    outcome.setValue('direction', 'higher_better');
+    outcome.setValue('measurement_type', 'manual');
+    outcome.setValue('target', 10);
+    outcome.setValue('owner', gs.getUserID());
+    var outcomeId = outcome.insert();
     var opp = function (type) {
         var o = new GlideRecord('x_enno_pivot_opportunity');
         o.initialize();
@@ -193,6 +232,14 @@ export const s7SecurityAnalyst = Test({
     assertEqual({ name: 'PIV-046.05 analyst: updateCapability refused', shouldbe: 'Only PIVOT admins can change measurement settings.', value: up.error || '' });
     c.get(capId);
     assertEqual({ name: 'PIV-046.05 analyst: target unchanged', shouldbe: 100, value: Number(c.getValue('target_value')) });
+
+    var secureOutcome = new GlideRecordSecure('x_enno_pivot_business_outcome');
+    var outcomeReadable = !!outcomeId && secureOutcome.get(outcomeId);
+    assertEqual({ name: 'PIV-046.05 analyst: can read outcome', shouldbe: true, value: outcomeReadable });
+    assertEqual({ name: 'PIV-046.05 analyst: cannot delete outcome (ACL)', shouldbe: false, value: outcomeReadable && secureOutcome.canDelete() });
+    if (outcomeReadable) secureOutcome.deleteRecord();
+    var outcomeAfterDelete = new GlideRecord('x_enno_pivot_business_outcome');
+    assertEqual({ name: 'PIV-046.05 analyst: attempted delete leaves outcome intact', shouldbe: true, value: !!outcomeId && outcomeAfterDelete.get(outcomeId) });
 
     var acc = W.runActionWithNote({ action: 'accept', number: acceptNo });
     assertEqual({ name: 'PIV-046.05 analyst: accept works ' + (acc.error || ''), shouldbe: true, value: !!acc.ok });
@@ -243,6 +290,17 @@ export const s7SecurityOwner = Test({
     var made = W.runActionWithNote({ action: 'saveOutcome', fields: fields });
     assertEqual({ name: 'PIV-046.06 owner: creates an outcome ' + (made.error || JSON.stringify(made.errors || '')), shouldbe: true, value: !!made.ok });
     if (!made.ok) return false;
+    var secureOutcome = new GlideRecordSecure('x_enno_pivot_business_outcome');
+    var ownOutcomeReadable = secureOutcome.get(made.id);
+    assertEqual({ name: 'PIV-046.06 owner: can open own outcome (ACL)', shouldbe: true, value: ownOutcomeReadable });
+    assertEqual({ name: 'PIV-046.06 owner: can edit own outcome (ACL)', shouldbe: true, value: ownOutcomeReadable && secureOutcome.canWrite() });
+    if (ownOutcomeReadable) {
+        secureOutcome.setValue('target', 60);
+        assertEqual({ name: 'PIV-046.06 owner: direct record save succeeds', shouldbe: true, value: !!secureOutcome.update() });
+    }
+    var directCheck = new GlideRecord('x_enno_pivot_business_outcome');
+    directCheck.get(made.id);
+    assertEqual({ name: 'PIV-046.06 owner: direct ACL save persisted', shouldbe: 60, value: Number(directCheck.getValue('target')) });
     fields.id = made.id;
     fields.target = 75;
     var edit = W.runActionWithNote({ action: 'saveOutcome', fields: fields });
@@ -306,6 +364,12 @@ export const s7SecurityAdmin = Test({
     o.setValue('baseline', 100);
     o.setValue('owner', gs.getUserID());
     var outId = o.insert();
+    var secureNewOutcome = new GlideRecordSecure('x_enno_pivot_business_outcome');
+    secureNewOutcome.initialize();
+    assertEqual({ name: 'PIV-046.06 admin: can create outcomes (ACL)', shouldbe: true, value: secureNewOutcome.canCreate() });
+    var secureExistingOutcome = new GlideRecordSecure('x_enno_pivot_business_outcome');
+    var adminCanEditOutcome = !!outId && secureExistingOutcome.get(outId);
+    assertEqual({ name: 'PIV-046.06 admin: can edit outcomes (ACL)', shouldbe: true, value: adminCanEditOutcome && secureExistingOutcome.canWrite() });
     var fields = { id: outId, capability: capId, objective: 'ATF Sprint 7 admin baseline check', kpi: '[ATF S7] admin KPI', direction: 'higher_better', measurement_type: 'manual', period: 'monthly', target: 150, baseline: 90, baseline_change_reason: 'ATF Sprint 7: corrected starting value' };
     var save = W.runActionWithNote({ action: 'saveOutcome', fields: fields });
     assertEqual({ name: 'PIV-046.06 admin: changes the locked baseline ' + (save.error || JSON.stringify(save.errors || '')), shouldbe: true, value: !!save.ok });

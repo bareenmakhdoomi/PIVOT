@@ -18,9 +18,10 @@ Form({
     view: default_view,
     sections: [
         { caption: 'Assessment', content: [{ layout: 'two-column', leftElements: [{ field: 'number', type: 'table_field' }, { field: 'run_date', type: 'table_field' }, { field: 'trigger', type: 'table_field' }, { field: 'run_by', type: 'table_field' }], rightElements: [{ field: 'status', type: 'table_field' }, { field: 'overall_score', type: 'table_field' }, { field: 'duration', type: 'table_field' }, { field: 'duration_seconds', type: 'table_field' }, { field: 'sys_domain', type: 'table_field' }] }] },
-        { caption: 'Run summary', content: [{ layout: 'two-column', leftElements: [{ field: 'scored_count', type: 'table_field' }, { field: 'not_measured_count', type: 'table_field' }], rightElements: [{ field: 'inactive_count', type: 'table_field' }, { field: 'slow_count', type: 'table_field' }] }] },
+        { caption: 'Run summary', content: [{ layout: 'two-column', leftElements: [{ field: 'scored_count', type: 'table_field' }, { field: 'not_measured_count', type: 'table_field' }, { field: 'opportunities_created', type: 'table_field' }], rightElements: [{ field: 'inactive_count', type: 'table_field' }, { field: 'slow_count', type: 'table_field' }] }] },
         { caption: 'Timed run test', content: [{ layout: 'one-column', elements: [{ field: 'timed_test_status', type: 'table_field' }, { field: 'timed_test_threshold_seconds', type: 'table_field' }, { field: 'timed_test_slow_capabilities', type: 'table_field' }, { field: 'timed_test_slowest3', type: 'table_field' }] }] },
         { caption: 'Log', content: [{ layout: 'one-column', elements: [{ field: 'log', type: 'table_field' }] }] },
+        { caption: 'Work notes', content: [{ layout: 'one-column', elements: [{ field: 'work_notes', type: 'table_field' }, { type: 'formatter', formatterRef: 'Activities_Filtered' }] }] },
     ],
 })
 
@@ -58,8 +59,8 @@ Form({
     sections: [
         { caption: 'Business outcome', content: [{ layout: 'two-column', leftElements: [{ field: 'capability', type: 'table_field' }, { field: 'kpi', type: 'table_field' }, { field: 'direction', type: 'table_field' }, { field: 'period', type: 'table_field' }], rightElements: [{ field: 'owner', type: 'table_field' }, { field: 'status', type: 'table_field' }, { field: 'important_objective', type: 'table_field' }, { field: 'low_volume_expected', type: 'table_field' }] }] },
         { caption: 'Objective', content: [{ layout: 'one-column', elements: [{ field: 'objective', type: 'table_field' }, { field: 'expected_benefit', type: 'table_field' }] }] },
-        { caption: 'Measurement', content: [{ layout: 'two-column', leftElements: [{ field: 'measurement_type', type: 'table_field' }, { field: 'kpi_table', type: 'table_field' }, { field: 'kpi_aggregate', type: 'table_field' }, { field: 'kpi_field', type: 'table_field' }], rightElements: [{ field: 'baseline', type: 'table_field' }, { field: 'baseline_date', type: 'table_field' }, { field: 'current_value', type: 'table_field' }, { field: 'target', type: 'table_field' }] }] },
-        { caption: 'Manual value', content: [{ layout: 'two-column', leftElements: [{ field: 'manual_value', type: 'table_field' }], rightElements: [{ field: 'manual_value_date', type: 'table_field' }] }] },
+        { caption: 'Measurement', content: [{ layout: 'two-column', leftElements: [{ field: 'measurement_type', type: 'table_field' }, { field: 'value_source', type: 'table_field' }, { field: 'kpi_table', type: 'table_field' }, { field: 'kpi_aggregate', type: 'table_field' }, { field: 'kpi_field', type: 'table_field' }], rightElements: [{ field: 'baseline', type: 'table_field' }, { field: 'baseline_date', type: 'table_field' }, { field: 'current_value', type: 'table_field' }, { field: 'target', type: 'table_field' }] }] },
+        { caption: 'Manual value', content: [{ layout: 'two-column', leftElements: [{ field: 'manual_value', type: 'table_field' }, { field: 'manual_value_by', type: 'table_field' }], rightElements: [{ field: 'manual_value_date', type: 'table_field' }] }] },
         { caption: 'KPI filter and baseline change', content: [{ layout: 'one-column', elements: [{ field: 'kpi_filter', type: 'table_field' }, { field: 'baseline_change_reason', type: 'table_field' }, { field: 'sys_domain', type: 'table_field' }] }] },
     ],
 })
@@ -68,7 +69,7 @@ Form({
     table: 'x_enno_pivot_outcome_result',
     view: default_view,
     sections: [
-        { caption: 'Outcome result', content: [{ layout: 'two-column', leftElements: [{ field: 'assessment', type: 'table_field' }, { field: 'outcome', type: 'table_field' }, { field: 'outcome_status', type: 'table_field' }], rightElements: [{ field: 'baseline', type: 'table_field' }, { field: 'actual', type: 'table_field' }, { field: 'target', type: 'table_field' }, { field: 'improvement_pct', type: 'table_field' }, { field: 'sys_domain', type: 'table_field' }] }] },
+        { caption: 'Outcome result', content: [{ layout: 'two-column', leftElements: [{ field: 'assessment', type: 'table_field' }, { field: 'outcome', type: 'table_field' }, { field: 'value_source', type: 'table_field' }, { field: 'outcome_status', type: 'table_field' }], rightElements: [{ field: 'baseline', type: 'table_field' }, { field: 'actual', type: 'table_field' }, { field: 'target', type: 'table_field' }, { field: 'improvement_pct', type: 'table_field' }, { field: 'manual_value_by', type: 'table_field' }, { field: 'manual_value_date', type: 'table_field' }, { field: 'sys_domain', type: 'table_field' }] }] },
     ],
 })
 

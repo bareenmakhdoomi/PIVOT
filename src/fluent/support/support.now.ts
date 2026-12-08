@@ -91,3 +91,11 @@ Record({
     table: 'sys_app_module',
     data: { title: 'Support Requests', application: pivotMenu, link_type: 'FILTER', name: 'x_enno_pivot_support_request', filter: 'ORDERBYDESCsys_created_on', hint: 'Requests sent from Contact Support', roles: ['x_enno_pivot.admin'], active: true, order: 390 },
 })
+
+// Store certification: "App Privacy Policy" in the PIVOT application menu, for every PIVOT role.
+// Opens the workspace on the Privacy Policy view (deep link ?view=privacy-policy).
+Record({
+    $id: Now.ID['pivot-module-app-privacy-policy'],
+    table: 'sys_app_module',
+    data: { title: 'App Privacy Policy', application: pivotMenu, link_type: 'DIRECT', query: 'x_enno_pivot_workspace.do?view=privacy-policy', hint: 'How PIVOT handles your data', roles: ['x_enno_pivot.viewer'], active: true, order: 120 },
+})
