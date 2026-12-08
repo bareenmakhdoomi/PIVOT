@@ -4,6 +4,7 @@ import { s7ScoringRules, s7ScoringRun } from './sprint7-scoring-tests.now'
 import { s7GapRules, s7GapRecords, s7OutcomeRules, s7OutcomeRun } from './sprint7-gap-outcome-tests.now'
 import { s7FullRun, s7SecurityViewer, s7SecurityAnalyst, s7SecurityOwner, s7SecurityAdmin, s7SecurityNoRole } from './sprint7-fullrun-security-tests.now'
 import { stry0015366RunTimeLimit } from './stry0015366-run-time-limit.now'
+import { stry0015417HighUsageRule, stry0015417HighUsageGapRun } from './stry0015417-high-usage-threshold.now'
 import { stry0015440OpportunityAnalyst, stry0015440OpportunityViewer } from './stry0015440-opportunity-role-tests.now'
 
 // PIV-044.08 / PIV-045.08 / PIV-046.07 – one parent suite with a child suite per area. Run "PIVOT Regression" to run them all.
@@ -29,7 +30,7 @@ export const gapSuite = TestSuite({
     name: 'PIVOT Regression – Gap Rules',
     description: 'PIV-045.01–.05: idle licences, shelfware, low adoption, not measured, weak outcome, adoption potential; no duplicates; Rejected and Done stay closed.',
     parent: pivotRegression,
-    tests: [s7GapRules, s7GapRecords],
+    tests: [s7GapRules, s7GapRecords, stry0015417HighUsageRule, stry0015417HighUsageGapRun],
 })
 
 export const outcomeSuite = TestSuite({

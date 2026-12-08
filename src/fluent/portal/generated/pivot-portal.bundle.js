@@ -155,7 +155,8 @@ const SCOPE = 'x_enno_pivot';
 const PROP_META = [
   ['utilization_threshold', 'Idle licence threshold', '%', 'Idle licences opportunity when utilization is below this.'],
   ['low_score_threshold', 'Low adoption threshold', 'score', 'Low adoption / adoption potential when the score is below this.'],
-  ['high_usage_threshold', 'High usage threshold', 'score', 'Score that counts as high usage (weak outcome rule).'],
+  ['high_usage_threshold', 'High usage threshold (legacy)', 'score', 'Legacy high usage threshold property.'],
+  ['gap.high_usage_threshold', 'High usage threshold', 'score', 'Agreed definition of high usage (70 or more by default) used by the Weak outcome rule.'],
   ['default_days_back', 'Default look-back', 'days', 'Default look-back when a capability has no Days back value and for new capabilities.'],
   ['priority_now', 'Priority for Now', '', 'Priority at or above this goes to Now.'],
   ['priority_next', 'Priority for Next', '', 'Priority at or above this (and below Now) goes to Next.'],
@@ -558,7 +559,8 @@ function createPV(first, api) {
       const out = [], res = latestRes(), ores = latestOutRes();
       S.outcomes.forEach(o => {
         const r = res[o.capability], or = ores[o.id] || {}, c = cap(o.capability); if (!r || r.score == null || !c || o.active === false) return; // PIV-040: active outcomes only, as the gap rules
-        if (r.score >= P('high_usage_threshold') && or.status === 'below_target') out.push({ kind: 'high_usage_below_target', capability: c.name, capabilityId: c.id, outcome: o.kpi, score: r.score, current: or.actual, target: o.target, text: c.name + ' is used a lot (score ' + Math.round(r.score) + ') but \u201c' + o.kpi + '\u201d is below target: ' + (or.actual == null ? '\u2014' : fmt.num(or.actual, 1)) + ' against a target of ' + (o.target == null ? '\u2014' : fmt.num(o.target, 1)) + '.' });
+        const hi = P('gap.high_usage_threshold') != null ? P('gap.high_usage_threshold') : P('high_usage_threshold');
+        if (r.score >= hi && or.status === 'below_target') out.push({ kind: 'high_usage_below_target', capability: c.name, capabilityId: c.id, outcome: o.kpi, score: r.score, current: or.actual, target: o.target, text: c.name + ' is used a lot (score ' + Math.round(r.score) + ') but \u201c' + o.kpi + '\u201d is below target: ' + (or.actual == null ? '\u2014' : fmt.num(or.actual, 1)) + ' against a target of ' + (o.target == null ? '\u2014' : fmt.num(o.target, 1)) + '.' });
         if (r.score < P('low_score_threshold') && o.important_objective) out.push({ kind: 'low_usage_important', capability: c.name, capabilityId: c.id, outcome: o.objective, score: r.score, text: c.name + ' has low usage (score ' + Math.round(r.score) + ') but supports an important objective: \u201c' + o.objective + '\u201d.' });
       });
       return out;
@@ -654,7 +656,7 @@ const st = {
 };
 
 /* ---------- small helpers ---------- */
-const hi = () => S.prop('high_usage_threshold'), lo = () => S.prop('low_score_threshold');
+const hi = () => { const g = S.prop('gap.high_usage_threshold'); return g != null ? g : S.prop('high_usage_threshold'); }, lo = () => S.prop('low_score_threshold');
 const BAND = {
   strong: { cls: 'prov', label: 'Strong usage', short: 'STRONG', color: '#2f347d' },
   moderate: { cls: 'adop', label: 'Moderate usage', short: 'MODERATE', color: '#4e55a6' },
@@ -1347,7 +1349,7 @@ function reportsView() {
 /* =====================================================================
    SETTINGS (admin) \u2014 the PIVOT system properties
    ===================================================================== */
-const SET_TABS = { 'Scoring & priority': ['utilization_threshold', 'low_score_threshold', 'high_usage_threshold', 'priority_now', 'priority_next', 'default_days_back', 'slow_capability_seconds'], 'AI features': ['ai_enabled'], 'Data sources': [], 'Access': [], 'Notifications': ['admin_group'], 'Support': ['support_email', 'support_critical_email', 'privacy_email'] };
+const SET_TABS = { 'Scoring & priority': ['utilization_threshold', 'low_score_threshold', 'gap.high_usage_threshold', 'priority_now', 'priority_next', 'default_days_back', 'slow_capability_seconds'], 'AI features': ['ai_enabled'], 'Data sources': [], 'Access': [], 'Notifications': ['admin_group'], 'Support': ['support_email', 'support_critical_email', 'privacy_email'] };
 function settingsView() {
   const s = st.settings, edit = S.can('settings.edit'), props = S.properties(), pend = Object.keys(s.pending).length;
   const row = p => {
@@ -1837,6 +1839,6 @@ function mount(host) {
       const retry = document.getElementById('pivotRetry'); if (retry) retry.addEventListener('click', () => window.location.reload());
     });
 }
-window.x_enno_pivot_portal = { mount, version: '0e26dc15453b' };
+window.x_enno_pivot_portal = { mount, version: 'bd4f3dde48a5' };
 
 })();

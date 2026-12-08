@@ -134,6 +134,7 @@ export const PROPERTIES: { [name: string]: { type: 'number' | 'string' | 'boolea
     utilization_threshold: { type: 'number', def: '60' },
     low_score_threshold: { type: 'number', def: '40' },
     high_usage_threshold: { type: 'number', def: '70' },
+    'gap.high_usage_threshold': { type: 'number', def: '70' },
     default_days_back: { type: 'number', def: '90' },
     priority_now: { type: 'number', def: '2' },
     priority_next: { type: 'number', def: '1' },
@@ -150,6 +151,15 @@ export const PROPERTIES: { [name: string]: { type: 'number' | 'string' | 'boolea
     support_email: { type: 'string', def: 'contact@enablenow.com' },
     support_critical_email: { type: 'string', def: 'appsupport@enablenow.com' },
     privacy_email: { type: 'string', def: 'contact@enablenow.com' },
+}
+
+/** Resolves the high-usage adoption score threshold (default 70), preferring x_enno_pivot.gap.high_usage_threshold. */
+export function resolveHighUsageThreshold(gapProp: unknown, legacyProp?: unknown): number {
+    const gap = String(gapProp === undefined || gapProp === null ? '' : gapProp).trim()
+    if (gap !== '' && !isNaN(Number(gap))) return Number(gap)
+    const legacy = String(legacyProp === undefined || legacyProp === null ? '' : legacyProp).trim()
+    if (legacy !== '' && !isNaN(Number(legacy))) return Number(legacy)
+    return Number(PROPERTIES['gap.high_usage_threshold'].def)
 }
 
 /** Validates one property change. `current` holds the other current values (short names). */
@@ -373,7 +383,7 @@ export const GAP_RULES: GapRule[] = [
             if (!c.installed || c.score === null || c.score < t.highUsage) return { gaps: [], notes: [] }
             const weak = outcomes.find((o) => o.active && o.status === 'below_target')
             return { gaps: weak ? [{
-                type: 'weak_outcome', measured: String(Math.round(c.score)), kpi: weak.kpi,
+                type: 'weak_outcome', measured: String(Math.round(c.score)), threshold: t.highUsage, kpi: weak.kpi,
                 current: weak.current === null ? '—' : String(weak.current), target: weak.target === null ? '—' : String(weak.target),
             }] : [], notes: [] }
         },

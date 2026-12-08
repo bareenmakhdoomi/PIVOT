@@ -9,7 +9,8 @@ const SCOPE = 'x_enno_pivot';
 const PROP_META = [
   ['utilization_threshold', 'Idle licence threshold', '%', 'Idle licences opportunity when utilization is below this.'],
   ['low_score_threshold', 'Low adoption threshold', 'score', 'Low adoption / adoption potential when the score is below this.'],
-  ['high_usage_threshold', 'High usage threshold', 'score', 'Score that counts as high usage (weak outcome rule).'],
+  ['high_usage_threshold', 'High usage threshold (legacy)', 'score', 'Legacy high usage threshold property.'],
+  ['gap.high_usage_threshold', 'High usage threshold', 'score', 'Agreed definition of high usage (70 or more by default) used by the Weak outcome rule.'],
   ['default_days_back', 'Default look-back', 'days', 'Default look-back when a capability has no Days back value and for new capabilities.'],
   ['priority_now', 'Priority for Now', '', 'Priority at or above this goes to Now.'],
   ['priority_next', 'Priority for Next', '', 'Priority at or above this (and below Now) goes to Next.'],
@@ -412,7 +413,8 @@ export function createPV(first, api) {
       const out = [], res = latestRes(), ores = latestOutRes();
       S.outcomes.forEach(o => {
         const r = res[o.capability], or = ores[o.id] || {}, c = cap(o.capability); if (!r || r.score == null || !c || o.active === false) return; // PIV-040: active outcomes only, as the gap rules
-        if (r.score >= P('high_usage_threshold') && or.status === 'below_target') out.push({ kind: 'high_usage_below_target', capability: c.name, capabilityId: c.id, outcome: o.kpi, score: r.score, current: or.actual, target: o.target, text: c.name + ' is used a lot (score ' + Math.round(r.score) + ') but “' + o.kpi + '” is below target: ' + (or.actual == null ? '—' : fmt.num(or.actual, 1)) + ' against a target of ' + (o.target == null ? '—' : fmt.num(o.target, 1)) + '.' });
+        const hi = P('gap.high_usage_threshold') != null ? P('gap.high_usage_threshold') : P('high_usage_threshold');
+        if (r.score >= hi && or.status === 'below_target') out.push({ kind: 'high_usage_below_target', capability: c.name, capabilityId: c.id, outcome: o.kpi, score: r.score, current: or.actual, target: o.target, text: c.name + ' is used a lot (score ' + Math.round(r.score) + ') but “' + o.kpi + '” is below target: ' + (or.actual == null ? '—' : fmt.num(or.actual, 1)) + ' against a target of ' + (o.target == null ? '—' : fmt.num(o.target, 1)) + '.' });
         if (r.score < P('low_score_threshold') && o.important_objective) out.push({ kind: 'low_usage_important', capability: c.name, capabilityId: c.id, outcome: o.objective, score: r.score, text: c.name + ' has low usage (score ' + Math.round(r.score) + ') but supports an important objective: “' + o.objective + '”.' });
       });
       return out;

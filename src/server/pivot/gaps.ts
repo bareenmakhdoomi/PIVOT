@@ -1,7 +1,7 @@
 // PIV-028 / 029 / 030 – gap rules: turn one assessment's results into opportunities.
 // The decisions are pure functions in rules.ts (evaluateGaps); this module reads and writes the records.
 import { gs, GlideRecord } from '@servicenow/glide'
-import { SCOPE, PROPERTIES, GAP_TYPES, GAP_RULES, OPP_ACTIVE, gapConfig, fillTemplate, impactFromStatus, GapCapability, GapOutcome } from './rules.ts'
+import { SCOPE, PROPERTIES, GAP_TYPES, GAP_RULES, OPP_ACTIVE, gapConfig, fillTemplate, impactFromStatus, resolveHighUsageThreshold, GapCapability, GapOutcome } from './rules.ts'
 
 const T = {
     capability: SCOPE + '_capability', result: SCOPE + '_result', opportunity: SCOPE + '_opportunity',
@@ -38,7 +38,8 @@ function writeAssessmentWorkNote(assessmentId: string, text: string) {
 /** Runs every gap rule for every active capability against the given assessment. */
 export function runGapRules(assessmentId: string, assessmentNumber: string, add: GapLog): GapSummary {
     const sum: GapSummary = { created: 0, updated: 0, resolved: 0, kept: 0, errors: 0 }
-    const limits = { utilization: Number(prop('utilization_threshold')), lowScore: Number(prop('low_score_threshold')), highUsage: Number(prop('high_usage_threshold')) }
+    const highUsage = resolveHighUsageThreshold(gs.getProperty(SCOPE + '.gap.high_usage_threshold', ''), prop('high_usage_threshold'))
+    const limits = { utilization: Number(prop('utilization_threshold')), lowScore: Number(prop('low_score_threshold')), highUsage }
     const cfg = gapConfig(prop('gap_rule_config'))
 
     // outcomes per capability (inactive outcomes count as retired – PIV-029.02 / .06)
