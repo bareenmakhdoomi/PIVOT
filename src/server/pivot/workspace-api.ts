@@ -4,7 +4,7 @@
 // messages for the UI) and again in the table business rules.
 import { gs, GlideRecord, GlideRecordSecure, GlideAggregate, GlideDateTime } from '@servicenow/glide'
 import {
-    SCOPE, FAMILIES, PROPERTIES, Errors, initialsOf, priorityOf, priorityReason, validateScores, validateRejection, OPP_ACTIVE,
+    SCOPE, FAMILIES, PROPERTIES, PROPERTY_PATHS, Errors, initialsOf, priorityOf, priorityReason, validateScores, validateRejection, OPP_ACTIVE,
     validateCapability, validateOutcome, validateManualValueDate, validateProperty,
 } from './rules.ts'
 import { startRunNow } from './assessment.ts'
@@ -63,7 +63,7 @@ const canWork = () => isRole('analyst') || isRole('admin')
 function props(): { [k: string]: string } {
     const out: { [k: string]: string } = {}
     Object.keys(PROPERTIES).forEach((k) => {
-        out[k] = gs.getProperty(SCOPE + '.' + k, PROPERTIES[k].def)
+        out[k] = gs.getProperty(SCOPE + '.' + (PROPERTY_PATHS[k] || k), PROPERTIES[k].def)
     })
     return out
 }
@@ -599,11 +599,12 @@ function mapFamily(b: any): Result {
 
 function setProp(b: any): Result {
     if (!isRole('admin')) return deny('Only PIVOT admins can change PIVOT properties.')
-    const short = String(b.name || '').replace(SCOPE + '.', '')
+    const suppliedName = String(b.name || '')
+    const short = suppliedName.indexOf(SCOPE + '.') === 0 ? suppliedName.slice((SCOPE + '.').length) : suppliedName
     const v = validateProperty(short, b.value, props())
     if (v.error) return { ok: false, error: v.error }
     // Saved on the sys_properties record: gs.setProperty does not persist when called from the REST API (found in Sprint 6 testing)
-    const name = SCOPE + '.' + short
+    const name = SCOPE + '.' + (PROPERTY_PATHS[short] || short)
     const pr = new GlideRecord('sys_properties')
     pr.addQuery('name', name)
     pr.setLimit(1)

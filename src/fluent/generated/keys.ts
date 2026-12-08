@@ -1111,6 +1111,10 @@ declare global {
                         table: 'sys_script'
                         id: 'd675635953714c45a6b4cca42127f7fd'
                     }
+                    'br-gap-threshold-validation': {
+                        table: 'sys_script'
+                        id: '1b63c48a8d1c4f4aa6b7b117ae488252'
+                    }
                     'br-opportunity-priority': {
                         table: 'sys_script'
                         id: 'e255a198aab74d1591028a0e125f3ac4'

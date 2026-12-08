@@ -1,7 +1,7 @@
 // PIV-028 / 029 / 030 – gap rules: turn one assessment's results into opportunities.
 // The decisions are pure functions in rules.ts (evaluateGaps); this module reads and writes the records.
 import { gs, GlideRecord } from '@servicenow/glide'
-import { SCOPE, PROPERTIES, GAP_TYPES, GAP_RULES, OPP_ACTIVE, gapConfig, fillTemplate, impactFromStatus, GapCapability, GapOutcome } from './rules.ts'
+import { SCOPE, PROPERTIES, PROPERTY_PATHS, GAP_TYPES, GAP_RULES, OPP_ACTIVE, gapConfig, fillTemplate, impactFromStatus, GapCapability, GapOutcome } from './rules.ts'
 
 const T = {
     capability: SCOPE + '_capability', result: SCOPE + '_result', opportunity: SCOPE + '_opportunity',
@@ -10,7 +10,7 @@ const T = {
 const str = (gr: any, f: string): string => { const v = gr.getValue(f); return v === null || v === undefined ? '' : String(v) }
 const num = (gr: any, f: string): number | null => { const v = str(gr, f); return v === '' || isNaN(Number(v)) ? null : Number(v) }
 const bool = (gr: any, f: string) => str(gr, f) === '1' || str(gr, f) === 'true'
-const prop = (name: string) => gs.getProperty(SCOPE + '.' + name, PROPERTIES[name] ? PROPERTIES[name].def : '')
+const prop = (name: string) => gs.getProperty(SCOPE + '.' + (PROPERTY_PATHS[name] || name), PROPERTIES[name] ? PROPERTIES[name].def : '')
 const OPEN = OPP_ACTIVE
 
 export type GapLog = (level: 'info' | 'warn' | 'error', step: number, message: string) => void

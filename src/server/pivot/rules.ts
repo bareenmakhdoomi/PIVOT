@@ -152,30 +152,41 @@ export const PROPERTIES: { [name: string]: { type: 'number' | 'string' | 'boolea
     privacy_email: { type: 'string', def: 'contact@enablenow.com' },
 }
 
+/** Canonical system-property paths for settings whose workspace keys remain stable aliases. */
+export const PROPERTY_PATHS: { [key: string]: string } = {
+    utilization_threshold: 'gap.utilization_threshold',
+    low_score_threshold: 'gap.score_threshold',
+}
+
 /** Validates one property change. `current` holds the other current values (short names). */
 export function validateProperty(short: string, value: unknown, current: { [k: string]: string }): { error?: string; value?: string } {
-    const p = PROPERTIES[short]
+    const key = short === PROPERTY_PATHS.utilization_threshold ? 'utilization_threshold'
+        : short === PROPERTY_PATHS.low_score_threshold ? 'low_score_threshold' : short
+    const p = PROPERTIES[key]
     if (!p) return { error: 'Unknown property.' }
     if (p.type === 'boolean') return { value: value === true || value === 'true' ? 'true' : 'false' }
-    if (short === 'log_level') {
+    if (key === 'log_level') {
         const level = String(value || '').trim().toLowerCase()
         if (['info', 'warn', 'error'].indexOf(level) < 0) return { error: 'Choose info, warn or error.' }
         return { value: level }
     }
-    if (short === 'gap_rule_config') { try { if (!isBlank(value)) JSON.parse(String(value)) } catch (ex) { return { error: 'Enter valid JSON.' } } return { value: String(value || '').trim().slice(0, 8000) } }
-    if (/_email$/.test(short)) { const m = String(value || '').trim(); return /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[A-Za-z]{2,}$/.test(m) ? { value: m.slice(0, 100) } : { error: 'Enter a valid email address, for example support@company.com.' } }
+    if (key === 'gap_rule_config') { try { if (!isBlank(value)) JSON.parse(String(value)) } catch (ex) { return { error: 'Enter valid JSON.' } } return { value: String(value || '').trim().slice(0, 8000) } }
+    if (/_email$/.test(key)) { const m = String(value || '').trim(); return /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[A-Za-z]{2,}$/.test(m) ? { value: m.slice(0, 100) } : { error: 'Enter a valid email address, for example support@company.com.' } }
     if (p.type === 'string') return isBlank(value) ? { error: 'Enter a value.' } : { value: String(value).trim().slice(0, 100) }
     const n = Number(value)
+    if ((key === 'utilization_threshold' || key === 'low_score_threshold') &&
+        (isBlank(value) || isNaN(n) || !isFinite(n) || n < 0 || n > 100 || !isWhole(n)))
+        return { error: 'Threshold must be a whole number from 0 to 100' }
     if (isBlank(value) || isNaN(n)) return { error: 'Enter a number.' }
-    if (short !== 'timed_run_threshold_minutes' && /threshold/.test(short) && !(n >= 0 && n <= 100 && isWhole(n))) return { error: 'Threshold must be a whole number from 0 to 100' }
-    if (/^priority_weight_/.test(short) && !(n >= 0 && n <= 10)) return { error: 'Enter a weight from 0 to 10.' }
-    if ((short === 'default_days_back') && !(n >= 1 && n <= 365 && isWhole(n))) return { error: 'Enter 1 to 365 days.' }
-    if ((short === 'slow_capability_seconds') && !(n >= 1 && n <= 3600 && isWhole(n))) return { error: 'Enter 1 to 3600 seconds.' }
-    if ((short === 'max_run_minutes') && !(n >= 0 && n <= 1440 && isWhole(n))) return { error: 'Enter 0 to 1440 minutes (0 = no limit).' }
-    if ((short === 'timed_run_threshold_minutes') && !(n >= 0 && n <= 1440 && isWhole(n))) return { error: 'Enter 0 to 1440 minutes (0 = no threshold).' }
-    if (short === 'priority_next' && !(n > 0)) return { error: 'Enter a number above 0.' }
-    if (short === 'priority_next' && n >= Number(current.priority_now)) return { error: 'Must be lower than "Priority for Now" (' + current.priority_now + ').' }
-    if (short === 'priority_now' && n <= Number(current.priority_next)) return { error: 'Must be higher than "Priority for Next" (' + current.priority_next + ').' }
+    if (key !== 'timed_run_threshold_minutes' && /threshold/.test(key) && !(n >= 0 && n <= 100 && isWhole(n))) return { error: 'Threshold must be a whole number from 0 to 100' }
+    if (/^priority_weight_/.test(key) && !(n >= 0 && n <= 10)) return { error: 'Enter a weight from 0 to 10.' }
+    if ((key === 'default_days_back') && !(n >= 1 && n <= 365 && isWhole(n))) return { error: 'Enter 1 to 365 days.' }
+    if ((key === 'slow_capability_seconds') && !(n >= 1 && n <= 3600 && isWhole(n))) return { error: 'Enter 1 to 3600 seconds.' }
+    if ((key === 'max_run_minutes') && !(n >= 0 && n <= 1440 && isWhole(n))) return { error: 'Enter 0 to 1440 minutes (0 = no limit).' }
+    if ((key === 'timed_run_threshold_minutes') && !(n >= 0 && n <= 1440 && isWhole(n))) return { error: 'Enter 0 to 1440 minutes (0 = no threshold).' }
+    if (key === 'priority_next' && !(n > 0)) return { error: 'Enter a number above 0.' }
+    if (key === 'priority_next' && n >= Number(current.priority_now)) return { error: 'Must be lower than "Priority for Now" (' + current.priority_now + ').' }
+    if (key === 'priority_now' && n <= Number(current.priority_next)) return { error: 'Must be higher than "Priority for Next" (' + current.priority_next + ').' }
     return { value: String(n) }
 }
 
