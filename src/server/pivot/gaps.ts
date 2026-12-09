@@ -80,7 +80,11 @@ export function runGapRules(assessmentId: string, assessmentNumber: string, add:
             GAP_RULES.forEach((rule) => {
                 try {
                     const ev = rule.evaluate(capability, outs, limits)
-                    ev.notes.forEach((n) => add('info', 7, name + ': ' + n + '.'))
+                    ev.notes.forEach((n) => {
+                        add('info', 7, name + ': ' + n + '.')
+                        if (rule.type === 'idle_licences' && n === 'Utilization not calculated: no purchase count')
+                            writeAssessmentWorkNote(assessmentId, name + ': ' + n)
+                    })
                     ev.gaps.forEach((g) => {
                         found[capId + '|' + g.type] = true
                         const tpl = cfg[g.type]
