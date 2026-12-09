@@ -111,6 +111,8 @@ export function outcomeBefore(current: any, previous: any) {
             period: current.getValue('period'),
         }))
         if (err) return stop(current, err)
+        // STRY0015383: expose the configured measurement source as a derived field.
+        current.setValue('value_source', current.getValue('measurement_type') === 'manual' ? 'manual' : 'calculated')
         // PIV-024.02 / .06 – a manual value cannot be dated in the future
         const valueDate = current.getValue('manual_value_date')
         const dateError = validateManualValueDate(valueDate, new GlideDateTime().getValue().split(' ')[0])
@@ -200,6 +202,8 @@ export function roadmapItemBefore(current: any) {
 export function outcomeDisplay(current: any) {
     try {
         if (current.isNewRecord()) return
+        // Keep the read-only source accurate on existing records created before STRY0015383.
+        current.setValue('value_source', current.getValue('measurement_type') === 'manual' ? 'manual' : 'calculated')
         const r = new GlideRecord(SCOPE + '_outcome_result')
         r.addQuery('outcome', current.getUniqueValue())
         r.setLimit(1)

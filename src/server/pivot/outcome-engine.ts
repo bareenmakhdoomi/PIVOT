@@ -131,6 +131,9 @@ export class PivotOutcomeEngine {
                 if (!exists) outcomeResult.initialize()
                 outcomeResult.setValue('assessment', id)
                 outcomeResult.setValue('outcome', outcomes.getUniqueValue())
+                outcomeResult.setValue('value_source', str(outcomes, 'measurement_type') === 'manual' ? 'manual' : 'calculated')
+                outcomeResult.setValue('manual_value_by', str(outcomes, 'manual_value_by'))
+                outcomeResult.setValue('manual_value_date', str(outcomes, 'manual_value_date'))
                 outcomeResult.setValue('capability', str(outcomes, 'capability'))
                 outcomeResult.setValue('baseline', num(outcomes, 'baseline') === null ? '' : num(outcomes, 'baseline'))
                 outcomeResult.setValue('actual', actual === null ? '' : actual)
@@ -146,6 +149,8 @@ export class PivotOutcomeEngine {
                     outcomes.setValue('current_value_date', new GlideDateTime().getValue().split(' ')[0])
                 }
                 outcomes.setValue('status', status.status)
+                // STRY0015383 / PIV-024.08: outcomes created before Value source existed get it on the next run, so list filters find them
+                outcomes.setValue('value_source', str(outcomes, 'measurement_type') === 'manual' ? 'manual' : 'calculated')
                 outcomes.update()
             } catch (ex) {
                 add('error', 5, 'Outcome ' + outcomeNumber + ' ("' + str(outcomes, 'kpi') + '") in assessment ' + assessmentNumber + ' could not be measured: ' + ex)

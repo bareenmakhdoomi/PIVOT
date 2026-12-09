@@ -43,7 +43,7 @@ Test({
         if (seed.filter) {
             var clauses = seed.filter.split('^');
             for (var j = 0; j < clauses.length; j++) {
-                var field = clauses[j].match(/^([a-zA-Z0-9_]+)/);
+                var field = clauses[j].match(/^([a-z0-9_]+)/); // field names are lower case; operators such as ISNOTEMPTY are upper case
                 if (field) assertEqual({ name: ids[i] + ' filter field exists: ' + field[1], shouldbe: true, value: table.isValidField(field[1]) });
             }
             table.addEncodedQuery(seed.filter);

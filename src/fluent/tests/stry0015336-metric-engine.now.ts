@@ -33,7 +33,6 @@ Test({
         return row.next();
     };
     try {
-        var errorStart = new GlideDateTime().getValue();
         var engine = new x_enno_pivot.PivotMetricEngine();
         engine.run('');
         var invalidId = '00000000000000000000000000000000';
@@ -46,13 +45,9 @@ Test({
         while (noInvalidResults.next()) invalidResultCount++;
         assertEqual({ name: 'invalid assessment writes no Results', shouldbe: 0, value: invalidResultCount });
 
-        var errors = new GlideRecord('syslog');
-        errors.addQuery('message', 'PivotMetricEngine: assessment not found');
-        errors.addQuery('sys_created_on', '>=', errorStart);
-        errors.query();
-        var errorCount = 0;
-        while (errors.next()) errorCount++;
-        assertEqual({ name: 'empty and invalid assessments log the required error', shouldbe: true, value: errorCount >= 2 });
+        // The PIVOT scope may not read syslog; the engine's answer carries the same "assessment not found" result.
+        var emptyRun = engine.run(''), invalidRun = engine.run(invalidId);
+        assertEqual({ name: 'empty and invalid assessments are refused as not found', shouldbe: true, value: String(emptyRun && emptyRun.detail) === 'assessment not found' && String(invalidRun && invalidRun.detail) === 'assessment not found' });
 
         var assessment = new GlideRecord(ASSESSMENT);
         assessment.initialize();
@@ -88,8 +83,8 @@ Test({
         assertEqual({ name: 'active capability receives a Result', shouldbe: true, value: activeHasResult });
         assertEqual({ name: 'inactive capability receives no Result', shouldbe: false, value: inactiveHasResult });
         stepResult.setOutputMessage('Active fixture measured=' + activeHasResult + '; inactive fixture skipped=' + !inactiveHasResult +
-            '; invalid assessment error entries=' + errorCount + '.');
-        return summary.count >= 1 && activeHasResult && !inactiveHasResult && errorCount >= 2 && invalidResultCount === 0;
+            '; empty/invalid assessments refused as not found.');
+        return summary.count >= 1 && activeHasResult && !inactiveHasResult && String(emptyRun && emptyRun.detail) === 'assessment not found' && String(invalidRun && invalidRun.detail) === 'assessment not found' && invalidResultCount === 0;
     } finally {
         if (assessmentId) {
             var results = new GlideRecord(RESULT);

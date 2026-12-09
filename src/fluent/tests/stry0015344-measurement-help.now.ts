@@ -13,12 +13,14 @@ Test({
         script: `(function(outputs, steps, params, stepResult, assertEqual) {
     var R = require('x_enno_pivot/pivot/0.0.1/src/server/pivot/rules.ts');
     var hintFor = function(field) {
-        var dictionary = new GlideRecord('sys_dictionary');
-        dictionary.addQuery('name', 'x_enno_pivot_capability');
-        dictionary.addQuery('element', field);
-        dictionary.setLimit(1);
-        dictionary.query();
-        return dictionary.next() ? String(dictionary.getValue('hint') || '') : '';
+        // Field hints are stored in sys_documentation (the label record), not on sys_dictionary.
+        var doc = new GlideRecord('sys_documentation');
+        doc.addQuery('name', 'x_enno_pivot_capability');
+        doc.addQuery('element', field);
+        doc.addQuery('language', 'en');
+        doc.setLimit(1);
+        doc.query();
+        return doc.next() ? String(doc.getValue('hint') || '') : '';
     };
     var tableHint = hintFor('measure_table');
     var filterHint = hintFor('measure_filter');

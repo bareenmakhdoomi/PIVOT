@@ -1,5 +1,5 @@
 import '@servicenow/sdk/global'
-import { Table, ChoiceColumn, DecimalColumn, ReferenceColumn, DomainIdColumn, StringColumn } from '@servicenow/sdk/core'
+import { Table, ChoiceColumn, DecimalColumn, ReferenceColumn, DomainIdColumn, StringColumn, DateColumn } from '@servicenow/sdk/core'
 
 // PIV-005 Outcome Result – one row per outcome per assessment (snapshot)
 export const x_enno_pivot_outcome_result = Table({
@@ -8,6 +8,9 @@ export const x_enno_pivot_outcome_result = Table({
     schema: {
         assessment: ReferenceColumn({ label: 'Assessment', referenceTable: 'x_enno_pivot_assessment', mandatory: true }),
         outcome: ReferenceColumn({ label: 'Business Outcome', referenceTable: 'x_enno_pivot_business_outcome', mandatory: true }),
+        value_source: ChoiceColumn({ label: 'Value source', readOnly: true, choices: { calculated: { label: 'Calculated', sequence: 10 }, manual: { label: 'Entered manually', sequence: 20 } } }),
+        manual_value_by: ReferenceColumn({ label: 'Value entered by', referenceTable: 'sys_user', readOnly: true }),
+        manual_value_date: DateColumn({ label: 'Value date', readOnly: true }),
         capability: ReferenceColumn({ label: 'Capability', referenceTable: 'x_enno_pivot_capability', hint: 'Capability of the business outcome when it was measured (PIV-026.02).' }),
         baseline: DecimalColumn({ label: 'Baseline' }),
         actual: DecimalColumn({ label: 'Actual' }),

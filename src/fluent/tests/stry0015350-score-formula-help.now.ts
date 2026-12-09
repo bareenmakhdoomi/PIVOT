@@ -21,7 +21,9 @@ Test({
     if (!found) return false;
 
     var expected = 'Score = actual / target x 100, capped at 100. Licensed but not installed: score 0. Missing data: Not Measured (score is empty, not 0).';
-    assertEqual({ name: 'Score help text explains formula and edge cases', shouldbe: expected, value: dictionary.getValue('hint') });
+    // Field hints are stored in sys_documentation (the label record), not on sys_dictionary.
+    var doc = new GlideRecord('sys_documentation'); doc.addQuery('name', 'x_enno_pivot_result'); doc.addQuery('element', 'score'); doc.addQuery('language', 'en'); doc.setLimit(1); doc.query();
+    assertEqual({ name: 'Score help text explains formula and edge cases', shouldbe: expected, value: doc.next() ? String(doc.getValue('hint')) : '' });
     stepResult.setOutputMessage('The Result Score dictionary hint explains the formula, cap, licensed-but-not-installed behavior, and missing-data behavior.');
     return true;
 })(outputs, steps, params, stepResult, assertEqual);`,

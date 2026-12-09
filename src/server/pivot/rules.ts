@@ -134,6 +134,7 @@ export const PROPERTIES: { [name: string]: { type: 'number' | 'string' | 'boolea
     utilization_threshold: { type: 'number', def: '60' },
     low_score_threshold: { type: 'number', def: '40' },
     high_usage_threshold: { type: 'number', def: '70' },
+    'gap.high_usage_threshold': { type: 'number', def: '70' },
     default_days_back: { type: 'number', def: '90' },
     priority_now: { type: 'number', def: '2' },
     priority_next: { type: 'number', def: '1' },
@@ -152,30 +153,51 @@ export const PROPERTIES: { [name: string]: { type: 'number' | 'string' | 'boolea
     privacy_email: { type: 'string', def: 'contact@enablenow.com' },
 }
 
+/** Canonical system-property paths for settings whose workspace keys remain stable aliases. */
+export const PROPERTY_PATHS: { [key: string]: string } = {
+    utilization_threshold: 'gap.utilization_threshold',
+    low_score_threshold: 'gap.score_threshold',
+}
+
+/** Resolves the high-usage adoption score threshold (default 70), preferring x_enno_pivot.gap.high_usage_threshold. */
+export function resolveHighUsageThreshold(gapProp: unknown, legacyProp?: unknown): number {
+    const gap = String(gapProp === undefined || gapProp === null ? '' : gapProp).trim()
+    if (gap !== '' && !isNaN(Number(gap))) return Number(gap)
+    const legacy = String(legacyProp === undefined || legacyProp === null ? '' : legacyProp).trim()
+    if (legacy !== '' && !isNaN(Number(legacy))) return Number(legacy)
+    return Number(PROPERTIES['gap.high_usage_threshold'].def)
+}
+
+
 /** Validates one property change. `current` holds the other current values (short names). */
 export function validateProperty(short: string, value: unknown, current: { [k: string]: string }): { error?: string; value?: string } {
-    const p = PROPERTIES[short]
+    const key = short === PROPERTY_PATHS.utilization_threshold ? 'utilization_threshold'
+        : short === PROPERTY_PATHS.low_score_threshold ? 'low_score_threshold' : short
+    const p = PROPERTIES[key]
     if (!p) return { error: 'Unknown property.' }
     if (p.type === 'boolean') return { value: value === true || value === 'true' ? 'true' : 'false' }
-    if (short === 'log_level') {
+    if (key === 'log_level') {
         const level = String(value || '').trim().toLowerCase()
         if (['info', 'warn', 'error'].indexOf(level) < 0) return { error: 'Choose info, warn or error.' }
         return { value: level }
     }
-    if (short === 'gap_rule_config') { try { if (!isBlank(value)) JSON.parse(String(value)) } catch (ex) { return { error: 'Enter valid JSON.' } } return { value: String(value || '').trim().slice(0, 8000) } }
-    if (/_email$/.test(short)) { const m = String(value || '').trim(); return /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[A-Za-z]{2,}$/.test(m) ? { value: m.slice(0, 100) } : { error: 'Enter a valid email address, for example support@company.com.' } }
+    if (key === 'gap_rule_config') { try { if (!isBlank(value)) JSON.parse(String(value)) } catch (ex) { return { error: 'Enter valid JSON.' } } return { value: String(value || '').trim().slice(0, 8000) } }
+    if (/_email$/.test(key)) { const m = String(value || '').trim(); return /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[A-Za-z]{2,}$/.test(m) ? { value: m.slice(0, 100) } : { error: 'Enter a valid email address, for example support@company.com.' } }
     if (p.type === 'string') return isBlank(value) ? { error: 'Enter a value.' } : { value: String(value).trim().slice(0, 100) }
     const n = Number(value)
+    if ((key === 'utilization_threshold' || key === 'low_score_threshold') &&
+        (isBlank(value) || isNaN(n) || !isFinite(n) || n < 0 || n > 100 || !isWhole(n)))
+        return { error: 'Threshold must be a whole number from 0 to 100' }
     if (isBlank(value) || isNaN(n)) return { error: 'Enter a number.' }
-    if (short !== 'timed_run_threshold_minutes' && /threshold/.test(short) && !(n >= 0 && n <= 100 && isWhole(n))) return { error: 'Threshold must be a whole number from 0 to 100' }
-    if (/^priority_weight_/.test(short) && !(n >= 0 && n <= 10)) return { error: 'Enter a weight from 0 to 10.' }
-    if ((short === 'default_days_back') && !(n >= 1 && n <= 365 && isWhole(n))) return { error: 'Enter 1 to 365 days.' }
-    if ((short === 'slow_capability_seconds') && !(n >= 1 && n <= 3600 && isWhole(n))) return { error: 'Enter 1 to 3600 seconds.' }
-    if ((short === 'max_run_minutes') && !(n >= 0 && n <= 1440 && isWhole(n))) return { error: 'Enter 0 to 1440 minutes (0 = no limit).' }
-    if ((short === 'timed_run_threshold_minutes') && !(n >= 0 && n <= 1440 && isWhole(n))) return { error: 'Enter 0 to 1440 minutes (0 = no threshold).' }
-    if (short === 'priority_next' && !(n > 0)) return { error: 'Enter a number above 0.' }
-    if (short === 'priority_next' && n >= Number(current.priority_now)) return { error: 'Must be lower than "Priority for Now" (' + current.priority_now + ').' }
-    if (short === 'priority_now' && n <= Number(current.priority_next)) return { error: 'Must be higher than "Priority for Next" (' + current.priority_next + ').' }
+    if (key !== 'timed_run_threshold_minutes' && /threshold/.test(key) && !(n >= 0 && n <= 100 && isWhole(n))) return { error: 'Threshold must be a whole number from 0 to 100' }
+    if (/^priority_weight_/.test(key) && !(n >= 0 && n <= 10)) return { error: 'Enter a weight from 0 to 10.' }
+    if ((key === 'default_days_back') && !(n >= 1 && n <= 365 && isWhole(n))) return { error: 'Enter 1 to 365 days.' }
+    if ((key === 'slow_capability_seconds') && !(n >= 1 && n <= 3600 && isWhole(n))) return { error: 'Enter 1 to 3600 seconds.' }
+    if ((key === 'max_run_minutes') && !(n >= 0 && n <= 1440 && isWhole(n))) return { error: 'Enter 0 to 1440 minutes (0 = no limit).' }
+    if ((key === 'timed_run_threshold_minutes') && !(n >= 0 && n <= 1440 && isWhole(n))) return { error: 'Enter 0 to 1440 minutes (0 = no threshold).' }
+    if (key === 'priority_next' && !(n > 0)) return { error: 'Enter a number above 0.' }
+    if (key === 'priority_next' && n >= Number(current.priority_now)) return { error: 'Must be lower than "Priority for Now" (' + current.priority_now + ').' }
+    if (key === 'priority_now' && n <= Number(current.priority_next)) return { error: 'Must be higher than "Priority for Next" (' + current.priority_next + ').' }
     return { value: String(n) }
 }
 
@@ -332,34 +354,71 @@ export function fillTemplate(text: string, data: { [k: string]: unknown }) {
 export type GapCapability = { name: string; licensed: boolean; installed: boolean; score: number | null; utilization: number | null; purchased: number | null; allocated: number | null }
 export type GapOutcome = { kpi: string; status: string; active: boolean; important: boolean; lowVolume: boolean; current: number | null; target: number | null }
 export type Gap = { type: GapType; measured: string; threshold?: number; kpi?: string; current?: string; target?: string }
+export type GapEvaluation = { gaps: Gap[]; notes: string[] }
+export type GapThresholds = { utilization: number; lowScore: number; highUsage: number }
+export type GapRule = { type: GapType; evaluate: (capability: GapCapability, outcomes: GapOutcome[], thresholds: GapThresholds) => GapEvaluation }
+
+/** Registered independently so a failing rule does not prevent other rules running for the same capability. */
+export const GAP_RULES: GapRule[] = [
+    {
+        type: 'shelfware',
+        evaluate: (c) => ({ gaps: c.licensed && !c.installed ? [{ type: 'shelfware', measured: 'licensed, not installed' }] : [], notes: [] }),
+    },
+    {
+        type: 'idle_licences',
+        evaluate: (c, _outcomes, t) => {
+            const gaps: Gap[] = [], notes: string[] = []
+            if (c.licensed) {
+                if (!(c.purchased !== null && c.purchased > 0)) notes.push('Utilization not calculated: no purchase count')
+                else if (c.utilization !== null && c.utilization < t.utilization)
+                    gaps.push({ type: 'idle_licences', measured: Math.round(c.utilization) + '%', threshold: t.utilization })
+            }
+            return { gaps, notes }
+        },
+    },
+    {
+        type: 'low_adoption',
+        evaluate: (c, outcomes, t) => {
+            if (!c.installed || c.score === null || c.score >= t.lowScore) return { gaps: [], notes: [] }
+            if (outcomes.some((o) => o.active && o.lowVolume))
+                return { gaps: [], notes: ['Low adoption skipped: low volume expected'] }
+            return { gaps: [{ type: 'low_adoption', measured: String(Math.round(c.score)), threshold: t.lowScore }], notes: [] }
+        },
+    },
+    {
+        type: 'not_measured',
+        evaluate: (c) => ({ gaps: c.installed && c.score === null && c.licensed ? [{ type: 'not_measured', measured: 'no score' }] : [], notes: [] }),
+    },
+    {
+        type: 'weak_outcome',
+        evaluate: (c, outcomes, t) => {
+            if (!c.installed || c.score === null || c.score < t.highUsage) return { gaps: [], notes: [] }
+            const weak = outcomes.find((o) => o.active && o.status === 'below_target')
+            return { gaps: weak ? [{
+                type: 'weak_outcome', measured: String(Math.round(c.score)), threshold: t.highUsage, kpi: weak.kpi,
+                current: weak.current === null ? '—' : String(weak.current), target: weak.target === null ? '—' : String(weak.target),
+            }] : [], notes: [] }
+        },
+    },
+    {
+        type: 'adoption_potential',
+        evaluate: (c, outcomes, t) => {
+            if (!c.installed || c.score === null || c.score >= t.lowScore) return { gaps: [], notes: [] }
+            const important = outcomes.find((o) => o.active && o.important)
+            return { gaps: important ? [{ type: 'adoption_potential', measured: String(Math.round(c.score)), kpi: important.kpi }] : [], notes: [] }
+        },
+    },
+]
 
 /** Which gaps apply to one capability (PIV-028.03–.06, PIV-029.04–.06). Notes explain rules that were skipped. */
-export function evaluateGaps(c: GapCapability, outcomes: GapOutcome[], t: { utilization: number; lowScore: number; highUsage: number }): { gaps: Gap[]; notes: string[] } {
-    const gaps: Gap[] = [], notes: string[] = []
-    const live = outcomes.filter((o) => o.active)
-    if (c.licensed && !c.installed) gaps.push({ type: 'shelfware', measured: 'licensed, not installed' })
-    if (c.licensed) {
-        if (!(c.purchased !== null && c.purchased > 0)) notes.push('Utilization not calculated: no purchase count')
-        else if (c.utilization !== null && c.utilization < t.utilization) gaps.push({ type: 'idle_licences', measured: Math.round(c.utilization) + '%', threshold: t.utilization })
-    }
-    if (c.installed) {
-        if (c.score === null) {
-            if (c.licensed) gaps.push({ type: 'not_measured', measured: 'no score' })
-        } else {
-            const low = c.score < t.lowScore
-            if (low) {
-                if (live.some((o) => o.lowVolume)) notes.push('Low adoption skipped: low volume expected')
-                else gaps.push({ type: 'low_adoption', measured: String(Math.round(c.score)), threshold: t.lowScore })
-                const imp = live.filter((o) => o.important)[0]
-                if (imp) gaps.push({ type: 'adoption_potential', measured: String(Math.round(c.score)), kpi: imp.kpi })
-            }
-            if (c.score >= t.highUsage) {
-                const weak = live.filter((o) => o.status === 'below_target')[0]
-                if (weak) gaps.push({ type: 'weak_outcome', measured: String(Math.round(c.score)), kpi: weak.kpi, current: weak.current === null ? '—' : String(weak.current), target: weak.target === null ? '—' : String(weak.target) })
-            }
-        }
-    }
-    return { gaps, notes }
+export function evaluateGaps(c: GapCapability, outcomes: GapOutcome[], t: GapThresholds): GapEvaluation {
+    const result: GapEvaluation = { gaps: [], notes: [] }
+    GAP_RULES.forEach((rule) => {
+        const evaluation = rule.evaluate(c, outcomes, t)
+        result.gaps.push.apply(result.gaps, evaluation.gaps)
+        result.notes.push.apply(result.notes, evaluation.notes)
+    })
+    return result
 }
 
 /** PIV-033.02 / .03 – roadmap phase from priority: Now at or above priority_now (2), Next from priority_next (1)

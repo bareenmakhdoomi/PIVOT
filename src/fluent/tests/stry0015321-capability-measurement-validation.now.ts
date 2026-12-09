@@ -40,7 +40,11 @@ Test({
     atf.server.runServerSideScript({
         $id: Now.ID['atf-stry0015321-capability-measurement-validation-check'],
         script: `(function(outputs, steps, params, stepResult, assertEqual) {
-    var id = outputs.record_id;
+    // Outputs of an earlier step are not visible here; find the Capability the setup step created.
+    var mine = new GlideRecord('x_enno_pivot_capability'); mine.addQuery('name', 'STARTSWITH', '[ATF] STRY0015321 measurement validation'); mine.orderByDesc('sys_created_on'); mine.setLimit(1); mine.query();
+    var id = mine.next() ? mine.getUniqueValue() : '';
+    assertEqual({ name: 'setup Capability found', shouldbe: true, value: !!id });
+    if (!id) return false;
     var W = require('x_enno_pivot/pivot/0.0.1/src/server/pivot/workspace-api.ts');
     var read = function() { var g = new GlideRecord('x_enno_pivot_capability'); return g.get(id) ? g : null; };
     var fields = function(overrides) {

@@ -4,7 +4,7 @@
 // messages for the UI) and again in the table business rules.
 import { gs, GlideRecord, GlideRecordSecure, GlideAggregate, GlideDateTime } from '@servicenow/glide'
 import {
-    SCOPE, FAMILIES, PROPERTIES, Errors, initialsOf, priorityOf, priorityReason, validateScores, validateRejection, OPP_ACTIVE,
+    SCOPE, FAMILIES, PROPERTIES, PROPERTY_PATHS, Errors, initialsOf, priorityOf, priorityReason, validateScores, validateRejection, OPP_ACTIVE,
     validateCapability, validateOutcome, validateManualValueDate, validateProperty,
 } from './rules.ts'
 import { startRunNow } from './assessment.ts'
@@ -63,7 +63,7 @@ const canWork = () => isRole('analyst') || isRole('admin')
 function props(): { [k: string]: string } {
     const out: { [k: string]: string } = {}
     Object.keys(PROPERTIES).forEach((k) => {
-        out[k] = gs.getProperty(SCOPE + '.' + k, PROPERTIES[k].def)
+        out[k] = gs.getProperty(SCOPE + '.' + (PROPERTY_PATHS[k] || k), PROPERTIES[k].def)
     })
     return out
 }
@@ -247,7 +247,7 @@ function buildSnapshot() {
         if (str(bo, 'manual_value_by')) userIds.push(str(bo, 'manual_value_by'))
         outcomes.push({
             id: bo.getUniqueValue(), capability: str(bo, 'capability'), objective: str(bo, 'objective'), kpi: str(bo, 'kpi'), direction: str(bo, 'direction') || 'higher_better',
-            measurement_type: str(bo, 'measurement_type') || 'calculated', kpi_table: str(bo, 'kpi_table'), kpi_filter: str(bo, 'kpi_filter'),
+            measurement_type: str(bo, 'measurement_type') || 'calculated', value_source: str(bo, 'measurement_type') || 'calculated', kpi_table: str(bo, 'kpi_table'), kpi_filter: str(bo, 'kpi_filter'),
             kpi_aggregate: str(bo, 'kpi_aggregate') || 'count', kpi_field: str(bo, 'kpi_field'), baseline: num(bo, 'baseline'),
             baseline_date: str(bo, 'baseline_date') ? ms(str(bo, 'baseline_date') + ' 12:00:00') : null, baseline_change_reason: str(bo, 'baseline_change_reason'),
             target: num(bo, 'target'), period: str(bo, 'period') || 'monthly', owner: str(bo, 'owner'), ownerName: str(bo, 'owner') ? bo.getDisplayValue('owner') : '', ownerActive: !str(bo, 'owner') || String((bo as any).owner.active) !== 'false', expected_benefit: str(bo, 'expected_benefit'),
@@ -578,7 +578,7 @@ function updateCapability(b: any): Result {
     if (f.target !== undefined) gr.setValue('target_value', f.target === '' || f.target === null ? '' : String(Number(f.target)))
     if (f.active !== undefined) gr.setValue('active', !!f.active)
     const r = save(gr)
-    if (r.ok) r.note = 'Capability settings saved. Measurement settings are used from the next assessment run.'
+    if (r.ok) r.note = 'Saved. New settings are used from the next assessment run.' // PIV-067.06 / STRY0015321 wording
     return r
 }
 
@@ -599,11 +599,12 @@ function mapFamily(b: any): Result {
 
 function setProp(b: any): Result {
     if (!isRole('admin')) return deny('Only PIVOT admins can change PIVOT properties.')
-    const short = String(b.name || '').replace(SCOPE + '.', '')
+    const suppliedName = String(b.name || '')
+    const short = suppliedName.indexOf(SCOPE + '.') === 0 ? suppliedName.slice((SCOPE + '.').length) : suppliedName
     const v = validateProperty(short, b.value, props())
     if (v.error) return { ok: false, error: v.error }
     // Saved on the sys_properties record: gs.setProperty does not persist when called from the REST API (found in Sprint 6 testing)
-    const name = SCOPE + '.' + short
+    const name = SCOPE + '.' + (PROPERTY_PATHS[short] || short)
     const pr = new GlideRecord('sys_properties')
     pr.addQuery('name', name)
     pr.setLimit(1)
