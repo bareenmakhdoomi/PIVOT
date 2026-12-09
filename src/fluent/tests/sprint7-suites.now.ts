@@ -8,6 +8,7 @@ import { stry0015417HighUsageRule, stry0015417HighUsageGapRun } from './stry0015
 import { stry0015419LowVolumeSuppression } from './stry0015419-low-volume-suppression.now'
 import { stry0015432PriorityReason } from './stry0015432-priority-reason.now'
 import { stry0015440OpportunityAnalyst, stry0015440OpportunityViewer } from './stry0015440-opportunity-role-tests.now'
+import { stry0015451StatusLifecycle } from './stry0015451-assessment-status-lifecycle.now'
 
 // PIV-044.08 / PIV-045.08 / PIV-046.07 – one parent suite with a child suite per area. Run "PIVOT Regression" to run them all.
 // Quick rule tests come first in each child suite; the tests with a full assessment run (a few minutes each) come last.
@@ -48,7 +49,7 @@ export const fullRunSuite = TestSuite({
     name: 'PIVOT Regression – Full run',
     description: 'PIV-046.01–.03 and STRY0015366: full run lifecycle, results and logs, missing table, timeout completion with warnings, and empty limit.',
     parent: pivotRegression,
-    tests: [s7FullRun, stry0015366RunTimeLimit],
+    tests: [s7FullRun, stry0015366RunTimeLimit, stry0015451StatusLifecycle],
 })
 
 export const securitySuite = TestSuite({
