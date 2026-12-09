@@ -394,7 +394,7 @@ export function createPV(first, api) {
 
     // ----- dashboard (B12) -----
     dashboard() {
-      const a = store.latest(), caps = store.capabilities({ view: 'active' }), outs = store.outcomes(), rm = store.roadmap();
+      const a = store.latest(), caps = store.capabilities({ view: 'active' }), outs = store.outcomes().filter(o => o.active !== false), rm = store.roadmap(); // inactive outcomes are skipped by every run
       const byStatus = { improved: 0, on_target: 0, below_target: 0, not_measured: 0 }; outs.forEach(o => { byStatus[o.status] = (byStatus[o.status] || 0) + 1; });
       const licensed = caps.filter(c => c.licensed);
       return {
