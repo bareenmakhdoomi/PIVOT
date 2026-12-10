@@ -6,6 +6,7 @@ import { s7FullRun, s7SecurityViewer, s7SecurityAnalyst, s7SecurityOwner, s7Secu
 import { stry0015366RunTimeLimit } from './stry0015366-run-time-limit.now'
 import { stry0015417HighUsageRule, stry0015417HighUsageGapRun } from './stry0015417-high-usage-threshold.now'
 import { stry0015419LowVolumeSuppression } from './stry0015419-low-volume-suppression.now'
+import { stry0015430PriorityWithoutOutcome } from './stry0015430-priority-without-outcome.now'
 import { stry0015432PriorityReason } from './stry0015432-priority-reason.now'
 import { stry0015440OpportunityAnalyst, stry0015440OpportunityViewer } from './stry0015440-opportunity-role-tests.now'
 import { stry0015451StatusLifecycle } from './stry0015451-assessment-status-lifecycle.now'
@@ -33,7 +34,7 @@ export const gapSuite = TestSuite({
     name: 'PIVOT Regression – Gap Rules',
     description: 'PIV-045.01–.05: idle licences, shelfware, low adoption, not measured, weak outcome, adoption potential; no duplicates; Rejected and Done stay closed.',
     parent: pivotRegression,
-    tests: [s7GapRules, s7GapRecords, stry0015417HighUsageRule, stry0015417HighUsageGapRun, stry0015419LowVolumeSuppression, stry0015432PriorityReason],
+    tests: [s7GapRules, s7GapRecords, stry0015417HighUsageRule, stry0015417HighUsageGapRun, stry0015419LowVolumeSuppression, stry0015430PriorityWithoutOutcome, stry0015432PriorityReason],
 })
 
 export const outcomeSuite = TestSuite({
