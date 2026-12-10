@@ -52,6 +52,7 @@ export const x_enno_pivot_business_outcome = Table({
         expected_benefit: StringColumn({ label: 'Expected benefit', maxLength: 500 }),
         status: ChoiceColumn({ dropdown: 'dropdown_without_none',
             label: 'Status', default: 'not_measured',
+            hint: 'Copied from the latest Outcome Result. On target: actual meets or beats the target. Improved: better than the baseline but not at target. Below target: equal to or worse than the baseline. Not measured: no baseline, no actual or no target.',
             choices: { improved: { label: 'Improved', sequence: 10 }, on_target: { label: 'On target', sequence: 20 }, below_target: { label: 'Below target', sequence: 30 }, not_measured: { label: 'Not measured', sequence: 40 } },
         }),
         low_volume_expected: BooleanColumn({ label: 'Low volume expected', default: 'false', hint: 'Stops "low adoption" gaps' }),
