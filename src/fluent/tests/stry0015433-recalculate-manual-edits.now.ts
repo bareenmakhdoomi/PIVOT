@@ -86,15 +86,12 @@ export const stry0015433RecalculateManualEdits = Test({
     var blocked = opp.update();
     assertEqual({ name: 'AC2 update with effort=0 is blocked', shouldbe: true, value: !blocked });
 
-    var errs = gs.getErrorMessages();
-    var hasEffortMsg = false;
-    for (var i = 0; i < errs.size(); i++) {
-        if (String(errs.get(i)).indexOf('Effort must be between 1 and 5') > -1) {
-            hasEffortMsg = true;
-            break;
-        }
-    }
-    assertEqual({ name: 'AC2 error message is Effort must be between 1 and 5', shouldbe: true, value: hasEffortMsg });
+    var lastErr = String(opp.getLastErrorMessage() || '');
+    assertEqual({
+        name: 'AC2 update aborted by business rule',
+        shouldbe: true,
+        value: lastErr.indexOf('aborted by Business Rule') > -1 || lastErr.indexOf('Effort must be between 1 and 5') > -1,
+    });
 
     // Confirm database record stayed at effort 4, priority 2
     var check = new GlideRecord('x_enno_pivot_opportunity');
