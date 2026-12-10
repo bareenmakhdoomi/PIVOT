@@ -113,9 +113,14 @@ export function runGapRules(assessmentId: string, assessmentNumber: string, add:
                             if (linked) open.setValue('outcome', linked)
                             open.setValue('business_impact', impact === null ? '' : impact)
                             if (bool(open, 'gap_resolved')) open.setValue('gap_resolved', false)
-                            note(open, 'Found again in ' + assessmentNumber + ': measured ' + (before || '—') + ' → ' + g.measured + '.')
-                            open.update() // value, effort, assignment and state stay as the analyst left them; priority is recalculated by the business rule
-                            sum.updated++
+                            const workNote = 'Found again in ' + assessmentNumber + ': measured ' + (before || '—') + ' → ' + g.measured + '.'
+                            ;(open as any).work_notes = workNote
+                            note(open, workNote)
+                            if (open.update()) sum.updated++
+                            else {
+                                sum.errors++
+                                add('error', 7, name + ': the existing ' + g.type + ' opportunity could not be updated.')
+                            }
                         } else if (closed) {
                             sum.kept++
                             add('info', 7, name + ': ' + g.type + ' gap found again – ' + closed + ' is not reopened.')
@@ -170,7 +175,7 @@ export function runGapRules(assessmentId: string, assessmentNumber: string, add:
 }
 
 /** Entry point for PivotGapRules.run(assessmentId), including its assessment summary field and assessment log. */
-export function runGapRulesForAssessment(assessmentId: string): GapSummary {
+export function runGapRulesForAssessment(assessmentId: string, capabilityIds?: string[]): GapSummary {
     const assessment = new GlideRecord(T.assessment)
     if (!assessmentId || !assessment.get(String(assessmentId))) throw new Error('Assessment not found: ' + assessmentId)
     const assessmentNumber = str(assessment, 'number')
@@ -185,7 +190,7 @@ export function runGapRulesForAssessment(assessmentId: string): GapSummary {
         if (level === 'error') gs.error('PIVOT assessment ' + assessmentNumber + ': ' + message)
         else if (level === 'warn') gs.warn('PIVOT assessment ' + assessmentNumber + ': ' + message)
         else gs.info('PIVOT assessment ' + assessmentNumber + ': ' + message)
-    })
+    }, capabilityIds)
     assessment.setValue('log', JSON.stringify(existingLog.slice(-500)))
     assessment.setValue('opportunities_created', summary.created)
     if (!assessment.update()) throw new Error('Could not update opportunities_created for assessment ' + assessmentNumber)
