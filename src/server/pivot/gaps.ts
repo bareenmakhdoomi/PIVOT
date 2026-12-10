@@ -36,8 +36,9 @@ function writeAssessmentWorkNote(assessmentId: string, text: string) {
 }
 
 /** Runs every gap rule for every active capability against the given assessment. */
-export function runGapRules(assessmentId: string, assessmentNumber: string, add: GapLog): GapSummary {
+export function runGapRules(assessmentId: string, assessmentNumber: string, add: GapLog, capabilityIds?: string[]): GapSummary {
     const sum: GapSummary = { created: 0, updated: 0, resolved: 0, kept: 0, errors: 0 }
+    if (capabilityIds && !capabilityIds.length) return sum
     const highUsage = resolveHighUsageThreshold(gs.getProperty(SCOPE + '.gap.high_usage_threshold', ''), prop('high_usage_threshold'))
     const limits = { utilization: Number(prop('utilization_threshold')), lowScore: Number(prop('low_score_threshold')), highUsage }
     const cfg = gapConfig(prop('gap_rule_config'))
@@ -64,6 +65,7 @@ export function runGapRules(assessmentId: string, assessmentNumber: string, add:
     const found: { [key: string]: boolean } = {}
     const c = new GlideRecord(T.capability)
     c.addQuery('active', true)
+    if (capabilityIds) c.addQuery('sys_id', 'IN', capabilityIds.join(','))
     c.query()
     while (c.next()) {
         const capId = c.getUniqueValue(), name = str(c, 'name')
@@ -155,6 +157,7 @@ export function runGapRules(assessmentId: string, assessmentNumber: string, add:
     const op = new GlideRecord(T.opportunity)
     op.addQuery('state', 'IN', OPEN.join(','))
     op.addQuery('type', 'IN', GAP_TYPES.join(','))
+    if (capabilityIds) op.addQuery('capability', 'IN', capabilityIds.join(','))
     op.query()
     while (op.next()) {
         if (found[str(op, 'capability') + '|' + str(op, 'type')] || bool(op, 'gap_resolved')) continue

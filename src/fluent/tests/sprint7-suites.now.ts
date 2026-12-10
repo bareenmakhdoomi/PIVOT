@@ -7,6 +7,7 @@ import { stry0015366RunTimeLimit } from './stry0015366-run-time-limit.now'
 import { stry0015417HighUsageRule, stry0015417HighUsageGapRun } from './stry0015417-high-usage-threshold.now'
 import { stry0015432PriorityReason } from './stry0015432-priority-reason.now'
 import { stry0015440OpportunityAnalyst, stry0015440OpportunityViewer } from './stry0015440-opportunity-role-tests.now'
+import { stry0015414GapRuleThresholds } from './stry0015414-gap-rules.now'
 
 // PIV-044.08 / PIV-045.08 / PIV-046.07 – one parent suite with a child suite per area. Run "PIVOT Regression" to run them all.
 // Quick rule tests come first in each child suite; the tests with a full assessment run (a few minutes each) come last.
@@ -32,6 +33,13 @@ export const gapSuite = TestSuite({
     description: 'PIV-045.01–.05: idle licences, shelfware, low adoption, not measured, weak outcome, adoption potential; no duplicates; Rejected and Done stay closed.',
     parent: pivotRegression,
     tests: [s7GapRules, s7GapRecords, stry0015417HighUsageRule, stry0015417HighUsageGapRun, stry0015432PriorityReason],
+})
+
+export const pivotGapRulesStorySuite = TestSuite({
+    $id: Now.ID['atf-suite-pivot-gap-rules-story'],
+    name: 'PIVOT Gap Rules',
+    description: 'STRY0015414: isolated tests for both sides of the Shelfware, Idle licences, Low adoption and Not measured rules, plus score-threshold override and restoration.',
+    tests: [s7GapRules, stry0015414GapRuleThresholds],
 })
 
 export const outcomeSuite = TestSuite({
