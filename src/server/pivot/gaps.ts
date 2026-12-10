@@ -169,16 +169,24 @@ export function runGapRules(assessmentId: string, assessmentNumber: string, add:
     return sum
 }
 
-/** Entry point for PivotGapRules.run(assessmentId), including its assessment summary field. */
+/** Entry point for PivotGapRules.run(assessmentId), including its assessment summary field and assessment log. */
 export function runGapRulesForAssessment(assessmentId: string): GapSummary {
     const assessment = new GlideRecord(T.assessment)
     if (!assessmentId || !assessment.get(String(assessmentId))) throw new Error('Assessment not found: ' + assessmentId)
     const assessmentNumber = str(assessment, 'number')
+    let existingLog: { ts: number; level: string; step: number; message: string }[] = []
+    try {
+        const parsed = JSON.parse(str(assessment, 'log') || '[]')
+        if (Array.isArray(parsed)) existingLog = parsed
+    } catch (ex) { existingLog = [] }
+
     const summary = runGapRules(String(assessmentId), assessmentNumber, (level, _step, message) => {
+        existingLog.push({ ts: new Date().getTime(), level, step: 6, message })
         if (level === 'error') gs.error('PIVOT assessment ' + assessmentNumber + ': ' + message)
         else if (level === 'warn') gs.warn('PIVOT assessment ' + assessmentNumber + ': ' + message)
         else gs.info('PIVOT assessment ' + assessmentNumber + ': ' + message)
     })
+    assessment.setValue('log', JSON.stringify(existingLog.slice(-500)))
     assessment.setValue('opportunities_created', summary.created)
     if (!assessment.update()) throw new Error('Could not update opportunities_created for assessment ' + assessmentNumber)
     return summary

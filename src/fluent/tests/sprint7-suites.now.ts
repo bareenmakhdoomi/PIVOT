@@ -5,9 +5,13 @@ import { s7GapRules, s7GapRecords, s7OutcomeRules, s7OutcomeRun } from './sprint
 import { s7FullRun, s7SecurityViewer, s7SecurityAnalyst, s7SecurityOwner, s7SecurityAdmin, s7SecurityNoRole } from './sprint7-fullrun-security-tests.now'
 import { stry0015366RunTimeLimit } from './stry0015366-run-time-limit.now'
 import { stry0015417HighUsageRule, stry0015417HighUsageGapRun } from './stry0015417-high-usage-threshold.now'
+import { stry0015419LowVolumeSuppression } from './stry0015419-low-volume-suppression.now'
+import { stry0015430PriorityWithoutOutcome } from './stry0015430-priority-without-outcome.now'
 import { stry0015432PriorityReason } from './stry0015432-priority-reason.now'
+import { stry0015433RecalculateManualEdits } from './stry0015433-recalculate-manual-edits.now'
 import { stry0015440OpportunityAnalyst, stry0015440OpportunityViewer } from './stry0015440-opportunity-role-tests.now'
 import { stry0015414GapRuleThresholds } from './stry0015414-gap-rules.now'
+import { stry0015451StatusLifecycle } from './stry0015451-assessment-status-lifecycle.now'
 
 // PIV-044.08 / PIV-045.08 / PIV-046.07 – one parent suite with a child suite per area. Run "PIVOT Regression" to run them all.
 // Quick rule tests come first in each child suite; the tests with a full assessment run (a few minutes each) come last.
@@ -32,7 +36,7 @@ export const gapSuite = TestSuite({
     name: 'PIVOT Regression – Gap Rules',
     description: 'PIV-045.01–.05: idle licences, shelfware, low adoption, not measured, weak outcome, adoption potential; no duplicates; Rejected and Done stay closed.',
     parent: pivotRegression,
-    tests: [s7GapRules, s7GapRecords, stry0015417HighUsageRule, stry0015417HighUsageGapRun, stry0015432PriorityReason],
+    tests: [s7GapRules, s7GapRecords, stry0015417HighUsageRule, stry0015417HighUsageGapRun, stry0015419LowVolumeSuppression, stry0015430PriorityWithoutOutcome, stry0015432PriorityReason, stry0015433RecalculateManualEdits],
 })
 
 export const pivotGapRulesStorySuite = TestSuite({
@@ -55,7 +59,7 @@ export const fullRunSuite = TestSuite({
     name: 'PIVOT Regression – Full run',
     description: 'PIV-046.01–.03 and STRY0015366: full run lifecycle, results and logs, missing table, timeout completion with warnings, and empty limit.',
     parent: pivotRegression,
-    tests: [s7FullRun, stry0015366RunTimeLimit],
+    tests: [s7FullRun, stry0015366RunTimeLimit, stry0015451StatusLifecycle],
 })
 
 export const securitySuite = TestSuite({

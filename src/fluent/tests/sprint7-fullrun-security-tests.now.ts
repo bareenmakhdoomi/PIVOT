@@ -8,7 +8,7 @@ import { viewer, analyst, business_owner, admin } from '../roles/roles.now'
 export const s7FullRun = Test({
     $id: Now.ID['atf-s7-full-run'],
     name: 'PIVOT S7 – Full assessment run (PIV-046.01–.03)',
-    description: 'Queues an assessment (Queued), runs it (Running → Complete) and checks: run date, run by and duration set, under 10 minutes; at least one Result, Opportunity and Roadmap item; log steps in order from discover to notify; a capability on u_does_not_exist is Not Measured, the log names the table and the run still completes. All data is rolled back.',
+    description: 'Runs a queued Assessment through PivotAssessment.run(), checks first-step orchestration and the complete-record early exit, plus run date, run by, duration, results, opportunities, roadmap and missing-table handling. All data is rolled back.',
     active: true,
     failOnServerError: false,
 }, (atf) => {
@@ -38,7 +38,7 @@ export const s7FullRun = Test({
     a.get(q.sysId);
     assertEqual({ name: 'PIV-046.02 status Queued before the run', shouldbe: 'queued', value: a.getValue('status') });
     var started = new GlideDateTime().getNumericValue();
-    var run = A.run(q.sysId);
+    var run = new x_enno_pivot.PivotAssessment().run(q.sysId);
     var seconds = Math.round((new GlideDateTime().getNumericValue() - started) / 1000);
     assertEqual({ name: 'PIV-046.01 run completes: ' + run.message, shouldbe: true, value: run.ok });
     a.get(q.sysId);
@@ -75,6 +75,7 @@ export const s7FullRun = Test({
     assertEqual({ name: 'PIV-046.02 last step in the log is notify', shouldbe: 'notify', value: names[names.length - 1] });
     assertEqual({ name: 'PIV-046.02 every step logged once, in order', shouldbe: A.STEPS.join(','), value: names.join(',') });
     assertEqual({ name: 'PIV-046.02 the run was set to Running (Started line)', shouldbe: true, value: log.length > 0 && String(log[0].message).indexOf('Started by') === 0 });
+    assertEqual({ name: 'STRY0015449 first orchestration step starts with discover', shouldbe: true, value: names.length > 0 && names[0] === 'discover' });
 
     // PIV-046.03 – the missing table
     var r = new GlideRecord('x_enno_pivot_result');
@@ -89,7 +90,30 @@ export const s7FullRun = Test({
     }
     var text = a.getValue('log') || '';
     assertEqual({ name: 'PIV-046.03 log names the table u_does_not_exist', shouldbe: true, value: text.indexOf('Measure table u_does_not_exist does not exist') > -1 });
-    stepResult.setOutputMessage('PIV-046.01–.03: ' + run.number + ' ' + status + ' in ' + seconds + ' s; steps ' + names.join(' > ') + '.');
+
+    var completed = new GlideRecord('x_enno_pivot_assessment');
+    completed.initialize();
+    completed.setValue('status', 'complete');
+    completed.setValue('trigger', 'run_now');
+    var completedId = completed.insert();
+    assertEqual({ name: 'STRY0015449 completed assessment fixture created', shouldbe: true, value: !!completedId });
+    if (!completedId) return false;
+    completed.get(completedId);
+    var completeNumber = completed.getValue('number');
+    var completeLogStart = new GlideDateTime().getValue();
+    var alreadyDone = new x_enno_pivot.PivotAssessment().run(completedId);
+    assertEqual({ name: 'STRY0015449 completed assessment is not rerun', shouldbe: false, value: alreadyDone.ok });
+    assertEqual({ name: 'STRY0015449 complete assessment exits with expected message', shouldbe: 'Assessment already complete', value: alreadyDone.message });
+    completed.get(completedId);
+    assertEqual({ name: 'STRY0015449 completed assessment remains complete', shouldbe: 'complete', value: completed.getValue('status') });
+    var completeLog = new GlideRecord('syslog');
+    completeLog.addQuery('message', 'PIVOT assessment ' + completeNumber + ': Assessment already complete');
+    completeLog.addQuery('sys_created_on', '>=', completeLogStart);
+    completeLog.setLimit(1);
+    completeLog.query();
+    assertEqual({ name: 'STRY0015449 already-complete message is logged', shouldbe: true, value: completeLog.hasNext() });
+
+    stepResult.setOutputMessage('PIV-046 and STRY0015449: ' + run.number + ' completed in ' + seconds + ' s; first step ' + names[0] + '; already-complete run exited and logged.');
     return true;
 })(outputs, steps, params, stepResult, assertEqual);`,
     })
