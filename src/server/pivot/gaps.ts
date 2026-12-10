@@ -167,9 +167,14 @@ export function runGapRules(assessmentId: string, assessmentNumber: string, add:
     while (op.next()) {
         if (found[str(op, 'capability') + '|' + str(op, 'type')] || bool(op, 'gap_resolved')) continue
         op.setValue('gap_resolved', true)
-        note(op, 'Gap no longer detected in ' + assessmentNumber + '.')
-        op.update() // the state is not changed – an analyst confirms the closure
-        sum.resolved++
+        const workNote = 'Gap no longer detected in ' + assessmentNumber
+        ;(op as any).work_notes = workNote
+        note(op, workNote + '.')
+        if (op.update()) sum.resolved++
+        else {
+            sum.errors++
+            add('error', 7, str(op, 'number') + ': the resolved-gap note could not be saved.')
+        }
     }
     return sum
 }
