@@ -1099,6 +1099,14 @@ declare global {
                         table: 'sys_atf_step'
                         id: 'b2f8a0c8f2a74f878ee96a6cbcf2f8ea'
                     }
+                    'atf-stry0015418-weak-outcome': {
+                        table: 'sys_atf_test'
+                        id: '345699c31df4407090de89fab8854144'
+                    }
+                    'atf-stry0015418-weak-outcome-step': {
+                        table: 'sys_atf_step'
+                        id: '55e5ec8ad30d41f69bec0aaa6d8941a2'
+                    }
                     'atf-stry0015419-low-volume': {
                         table: 'sys_atf_test'
                         id: '633045eac82b48aa9fdb0eaca40d0d0c'
@@ -2537,6 +2545,14 @@ declare global {
                                 }
                             }
                             element: 'current_value'
+                        }
+                    },
+                    {
+                        table: 'sys_atf_test_suite_test'
+                        id: '08f59b4f77cf46be9e1723e6a3a03920'
+                        key: {
+                            test_suite: '754b8660c35a4141a7bc8fdc66d51972'
+                            test: '345699c31df4407090de89fab8854144'
                         }
                     },
                     {
@@ -11321,6 +11337,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_element_mapping'
+                        id: '7c96d258610d41cf87d2cbcd66406fdc'
+                        key: {
+                            id: '55e5ec8ad30d41f69bec0aaa6d8941a2'
+                            table: 'var__m_atf_input_variable_41de4a935332120028bc29cac2dc349a'
+                            field: 'script'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: '7d50930bd6434d17a7a941d5a2931c76'
                         deleted: true
@@ -14878,6 +14903,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_variable_value'
+                        id: 'b19bd6bab025415da9d469252d650684'
+                        key: {
+                            document_key: '55e5ec8ad30d41f69bec0aaa6d8941a2'
+                            variable: '42f2564b73031300440211d8faf6a777'
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: 'b1ad645b3597479d9406f7da51c1de5a'
                         key: {
@@ -18214,6 +18247,14 @@ declare global {
                         key: {
                             name: 'x_enno_pivot_ai_log'
                             element: 'sys_domain'
+                        }
+                    },
+                    {
+                        table: 'sys_variable_value'
+                        id: 'deb9f41373794b76889e4eb38eddf8e3'
+                        key: {
+                            document_key: '55e5ec8ad30d41f69bec0aaa6d8941a2'
+                            variable: '989d9e235324220002c6435723dc3484'
                         }
                     },
                     {

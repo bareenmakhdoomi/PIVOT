@@ -5,6 +5,7 @@ import { s7GapRules, s7GapRecords, s7OutcomeRules, s7OutcomeRun } from './sprint
 import { s7FullRun, s7SecurityViewer, s7SecurityAnalyst, s7SecurityOwner, s7SecurityAdmin, s7SecurityNoRole } from './sprint7-fullrun-security-tests.now'
 import { stry0015366RunTimeLimit } from './stry0015366-run-time-limit.now'
 import { stry0015417HighUsageRule, stry0015417HighUsageGapRun } from './stry0015417-high-usage-threshold.now'
+import { stry0015418WeakOutcomeRule } from './stry0015418-weak-outcome-rule.now'
 import { stry0015419LowVolumeSuppression } from './stry0015419-low-volume-suppression.now'
 import { stry0015430PriorityWithoutOutcome } from './stry0015430-priority-without-outcome.now'
 import { stry0015431OutcomeImpactMapping } from './stry0015431-outcome-impact-mapping.now'
@@ -37,7 +38,7 @@ export const gapSuite = TestSuite({
     name: 'PIVOT Regression – Gap Rules',
     description: 'PIV-045.01–.05: idle licences, shelfware, low adoption, not measured, weak outcome, adoption potential; no duplicates; Rejected and Done stay closed.',
     parent: pivotRegression,
-    tests: [s7GapRules, s7GapRecords, stry0015417HighUsageRule, stry0015417HighUsageGapRun, stry0015419LowVolumeSuppression, stry0015430PriorityWithoutOutcome, stry0015431OutcomeImpactMapping, stry0015432PriorityReason, stry0015433RecalculateManualEdits],
+    tests: [s7GapRules, s7GapRecords, stry0015417HighUsageRule, stry0015417HighUsageGapRun, stry0015418WeakOutcomeRule, stry0015419LowVolumeSuppression, stry0015430PriorityWithoutOutcome, stry0015431OutcomeImpactMapping, stry0015432PriorityReason, stry0015433RecalculateManualEdits],
 })
 
 export const pivotGapRulesStorySuite = TestSuite({
