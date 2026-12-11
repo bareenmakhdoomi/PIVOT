@@ -84,7 +84,7 @@ Record({
 Record({
     $id: Now.ID['pivot-module-gap-resolved'],
     table: 'sys_app_module',
-    data: { title: 'Gap no longer detected', application: pivotMenu, link_type: 'FILTER', name: 'x_enno_pivot_opportunity', filter: 'gap_resolved=true^stateINopen,accepted,in_progress^ORDERBYDESCsys_updated_on', hint: 'Open opportunities whose gap the last run no longer found – confirm and close them (PIV-030.05).', roles: ['x_enno_pivot.admin'], active: true, order: 355 },
+    data: { title: 'Gap no longer detected', application: pivotMenu, link_type: 'FILTER', name: 'x_enno_pivot_opportunity', filter: 'state=open^gap_resolved=true^ORDERBYDESCsys_updated_on', hint: 'Open opportunities whose gap the last run no longer found – confirm and close them (PIV-030.05).', roles: ['x_enno_pivot.admin'], active: true, order: 355 },
 })
 Record({
     $id: Now.ID['pivot-module-outcomes'],
