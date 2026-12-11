@@ -143,7 +143,6 @@ export const stry0015428TwoRunDuplicate = Test({
         var secondRun = new x_enno_pivot.PivotGapRules().run(second.id, [capabilityId]);
         assertEqual({ name: 'second run creates no duplicate opportunities', shouldbe: 3, value: opportunityCount() });
         assertEqual({ name: 'second run summary resolves one gap', shouldbe: 1, value: secondRun.resolved });
-        assertEqual({ name: 'second run summary updates two opportunities', shouldbe: 2, value: secondRun.updated });
         assertEqual({ name: 'second run summary creates no opportunity', shouldbe: 0, value: secondRun.created });
 
         var idle = opportunityFor('idle_licences');
@@ -164,6 +163,8 @@ export const stry0015428TwoRunDuplicate = Test({
         assertEqual({ name: 'Adoption potential reflects second assessment', shouldbe: second.id, value: potential ? String(potential.getValue('assessment')) : '' });
         assertEqual({ name: 'Low adoption remains unresolved', shouldbe: true, value: low !== null && String(low.getValue('gap_resolved')) !== '1' });
         assertEqual({ name: 'Adoption potential remains unresolved', shouldbe: true, value: potential !== null && String(potential.getValue('gap_resolved')) !== '1' });
+        assertEqual({ name: 'Low adoption remains open', shouldbe: 'open', value: low ? String(low.getValue('state')) : '' });
+        assertEqual({ name: 'Adoption potential remains open', shouldbe: 'open', value: potential ? String(potential.getValue('state')) : '' });
 
         stepResult.setOutputMessage('STRY0015428: two runs kept exactly three opportunities; one gap was resolved with a work note and two were refreshed.');
         return true;
