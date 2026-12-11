@@ -1115,6 +1115,14 @@ declare global {
                         table: 'sys_atf_step'
                         id: '3f80885f986f49a5b635155d3ade9faf'
                     }
+                    'atf-stry0015431-outcome-impact-mapping': {
+                        table: 'sys_atf_test'
+                        id: 'b3d08358360b478e92cb418c1c131f54'
+                    }
+                    'atf-stry0015431-outcome-impact-mapping-step': {
+                        table: 'sys_atf_step'
+                        id: 'b0c080d04e6e42f0a8a196631444f310'
+                    }
                     'atf-stry0015432-priority-reason': {
                         table: 'sys_atf_test'
                         id: '66e649f1765e48039580675ae1e776e6'
@@ -2936,6 +2944,14 @@ declare global {
                         key: {
                             name: 'x_enno_pivot_assessment'
                             element: 'number'
+                        }
+                    },
+                    {
+                        table: 'sys_variable_value'
+                        id: '10a66549e02047b591a2b4c29a675491'
+                        key: {
+                            document_key: 'b0c080d04e6e42f0a8a196631444f310'
+                            variable: '42f2564b73031300440211d8faf6a777'
                         }
                     },
                     {
@@ -12864,6 +12880,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_variable_value'
+                        id: '953d0dabb49f4531898b5ce8e2b4f78b'
+                        key: {
+                            document_key: 'b0c080d04e6e42f0a8a196631444f310'
+                            variable: '989d9e235324220002c6435723dc3484'
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: '956418d08a8049d5a3e5579900d3741f'
                         key: {
@@ -13644,6 +13668,15 @@ declare global {
                         id: '9f6ebc9b617e4411aec498cf6253473b'
                         key: {
                             endpoint: 'x_enno_pivot_admin_guide.do'
+                        }
+                    },
+                    {
+                        table: 'sys_element_mapping'
+                        id: '9f8483b037e54b46a276d2424b7bef1d'
+                        key: {
+                            id: 'b0c080d04e6e42f0a8a196631444f310'
+                            table: 'var__m_atf_input_variable_41de4a935332120028bc29cac2dc349a'
+                            field: 'script'
                         }
                     },
                     {
@@ -19379,6 +19412,14 @@ declare global {
                         key: {
                             document_key: '7448af8df3e14c26b0160735b9c69d58'
                             variable: 'ff06ab840f20101091d0f00c97767e6d'
+                        }
+                    },
+                    {
+                        table: 'sys_atf_test_suite_test'
+                        id: 'f26afdeb3db742238f54a0554b88c8a1'
+                        key: {
+                            test_suite: '754b8660c35a4141a7bc8fdc66d51972'
+                            test: 'b3d08358360b478e92cb418c1c131f54'
                         }
                     },
                     {
