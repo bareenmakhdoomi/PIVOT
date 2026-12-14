@@ -38,7 +38,6 @@
     email.setSubject('PIVOT run ' + (failed ? 'failed' : 'complete') + ': ' + num + (has ? ', score ' + score : ''));
     var base = gs.getProperty('glide.servlet.uri') || '';
     var link = base + 'x_enno_pivot?id=x_enno_pivot_home&view=assessments&run=' + encodeURIComponent(num);
-    var group = gs.getProperty('x_enno_pivot.admin_group', 'PIVOT Admins');
 
     // ---- building blocks
     var pill = function (text, bg, fg) { return '<span style="display:inline-block;padding:4px 10px;border-radius:999px;background:' + bg + ';color:' + fg + ';font-size:12px;font-weight:700;font-family:' + FONT + '">' + esc(text) + '</span>'; };
@@ -98,11 +97,9 @@
             + '<div style="font-size:12px;color:' + MUTED + ';margin-top:12px">Review before use. AI never changes PIVOT numbers itself.</div>');
     }
 
-    // ---- button + footer
+    // ---- button
     h += '<tr><td align="center" style="padding:6px 24px 24px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#26358a" style="border-radius:10px;background:#26358a;background-image:linear-gradient(135deg,#1b276b,#303a91)">'
         + '<a href="' + esc(link) + '" style="display:inline-block;padding:12px 26px;font-family:' + FONT + ';font-size:14px;font-weight:700;color:#ffffff;text-decoration:none">Open ' + esc(num) + ' in PIVOT</a></td></tr></table></td></tr>'
-        + '<tr><td style="padding:14px 24px 20px;border-top:1px solid ' + LINE + ';font-family:' + FONT + ';font-size:11px;line-height:1.5;color:' + MUTED + '">'
-        + 'You get this email because you started this run or you are a member of ' + esc(group) + '. Sent by PIVOT on ' + esc(gs.getProperty('instance_name')) + '.'
-        + '</td></tr></table></td></tr></table>';
+        + '</table></td></tr></table>';
     template.print(h);
 })(current, template, email, email_action, event);
