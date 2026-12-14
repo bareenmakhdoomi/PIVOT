@@ -2,11 +2,11 @@ import '@servicenow/sdk/global'
 import { Test } from '@servicenow/sdk/core'
 import { admin, analyst } from '../roles/roles.now'
 
-// PIV-034.07 – a successful run and a forced failure of the priority step
+// PIV-034.07 / STRY0015452 – successful run and forced step failures
 Test({
     $id: Now.ID['atf-engine-success-failure'],
     name: 'PIVOT – Assessment run: success and forced failure',
-    description: 'A normal run ends Complete (or Completed with warnings) with the 8 step lines in order: discover, measure, score, outcomes, gaps, priority, roadmap, notify. A run whose priority step is forced to throw ends Failed, logs "Step priority failed", and has no roadmap or notify line. Needs no other assessment Queued or Running.',
+    description: 'A normal run ends Complete (or Completed with warnings) with the 8 step lines in order: discover, measure, score, outcomes, gaps, priority, roadmap, notify. Runs forced to fail in score and priority end Failed, log the failed step and error, and do not run later steps. Needs no other assessment Queued or Running.',
     active: true,
     failOnServerError: false,
 }, (atf) => {
@@ -45,6 +45,13 @@ Test({
     assertEqual({ name: 'forced failure → Failed', shouldbe: 'failed', value: r2.status });
     assertEqual({ name: 'failed step named', shouldbe: true, value: r2.log.indexOf('Step priority failed') > -1 });
     assertEqual({ name: 'roadmap step not run', shouldbe: 'discover,measure,score,outcomes,gaps', value: r2.steps });
+
+    var scoreFailure = A.runAssessment('run_now', gs.getUserID(), { failAt: 'score' });
+    assertEqual({ name: 'score failure run created', shouldbe: true, value: !!scoreFailure.sysId });
+    var r3 = names(scoreFailure.sysId);
+    assertEqual({ name: 'score exception marks assessment Failed', shouldbe: 'failed', value: r3.status });
+    assertEqual({ name: 'score failure logs step and error message', shouldbe: true, value: /Step score failed: Forced failure for the test/.test(r3.log) });
+    assertEqual({ name: 'score failure stops before later steps', shouldbe: 'discover,measure', value: r3.steps });
     stepResult.setOutputMessage('Success and failure paths passed.');
     return true;
 })(outputs, steps, params, stepResult, assertEqual);`,
