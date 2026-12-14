@@ -2,11 +2,11 @@ import '@servicenow/sdk/global'
 import { Test } from '@servicenow/sdk/core'
 import { admin, analyst } from '../roles/roles.now'
 
-// PIV-034.07 / STRY0015452 – successful run and forced step failures
+// PIV-034.07 / STRY0015452 / STRY0015453 – scheduled run audit fields and forced step failures
 Test({
     $id: Now.ID['atf-engine-success-failure'],
     name: 'PIVOT – Assessment run: success and forced failure',
-    description: 'A normal run ends Complete (or Completed with warnings) with the 8 step lines in order: discover, measure, score, outcomes, gaps, priority, roadmap, notify. Runs forced to fail in score and priority end Failed, log the failed step and error, and do not run later steps. Needs no other assessment Queued or Running.',
+    description: 'A weekly assessment run records run date, scheduled execution user, and positive duration. It completes with the 8 steps in order. Runs forced to fail in score and priority end Failed, log the failed step and error, and do not run later steps. Needs no other assessment Queued or Running.',
     active: true,
     failOnServerError: false,
 }, (atf) => {
@@ -18,14 +18,26 @@ Test({
         var a = new GlideRecord('x_enno_pivot_assessment'); a.get(id);
         var log = JSON.parse(a.getValue('log') || '[]'), out = [];
         for (var i = 0; i < log.length; i++) { var m = /^([a-z]+): \\d+ .* in [\\d.]+ s$/.exec(log[i].message); if (m) out.push(m[1]); }
-        return { status: a.getValue('status'), steps: out.join(','), log: a.getValue('log') || '', duration: a.getValue('duration'), runDate: a.getValue('run_date') };
+        return { status: a.getValue('status'), steps: out.join(','), log: a.getValue('log') || '', duration: a.getValue('duration'), runDate: a.getValue('run_date'), runBy: a.getValue('run_by') };
     };
-    var ok = A.runAssessment('run_now', gs.getUserID());
-    assertEqual({ name: 'run started', shouldbe: true, value: !!ok.sysId });
-    var r1 = names(ok.sysId);
+    var scheduledUser = gs.getUserID();
+    var scheduledStart = new GlideDateTime().getValue();
+    A.weeklyJob();
+    var scheduled = new GlideRecord('x_enno_pivot_assessment');
+    scheduled.addQuery('trigger', 'weekly');
+    scheduled.addQuery('run_by', scheduledUser);
+    scheduled.addQuery('run_date', '>=', scheduledStart);
+    scheduled.orderByDesc('run_date');
+    scheduled.setLimit(1);
+    scheduled.query();
+    var scheduledId = scheduled.next() ? String(scheduled.getUniqueValue()) : '';
+    assertEqual({ name: 'scheduled assessment was created', shouldbe: true, value: !!scheduledId });
+    var r1 = names(scheduledId);
     assertEqual({ name: 'status Complete', shouldbe: true, value: r1.status == 'complete' || r1.status == 'complete_with_warnings' });
     assertEqual({ name: '8 steps in order', shouldbe: 'discover,measure,score,outcomes,gaps,priority,roadmap,notify', value: r1.steps });
-    assertEqual({ name: 'duration filled', shouldbe: true, value: !!r1.duration });
+    assertEqual({ name: 'scheduled run date recorded', shouldbe: true, value: !!r1.runDate });
+    assertEqual({ name: 'scheduled run by is the execution user', shouldbe: scheduledUser, value: r1.runBy });
+    assertEqual({ name: 'scheduled duration is greater than zero', shouldbe: true, value: !!r1.duration && new GlideDateTime(r1.duration).getNumericValue() > 0 });
     var discovery = /discover: (\\d+) capabilities created or updated/.exec(r1.log);
     if (discovery && Number(discovery[1]) > 0) {
         var found = new GlideRecord('x_enno_pivot_capability');
