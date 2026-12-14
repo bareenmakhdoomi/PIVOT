@@ -19,7 +19,7 @@ EmailNotification({
     $id: Now.ID['email-run-complete'],
     table: 'x_enno_pivot_assessment',
     name: 'PIVOT run complete',
-    description: 'Sent to every active PIVOT admin when an assessment completes (also Completed with warnings).',
+    description: 'Sent to the person who started the run (Run Now) and the members of the run email group when an assessment completes (also Completed with warnings).',
     active: true,
     triggerConditions: { generationType: 'event', eventName: 'x_enno_pivot.run_complete' },
     recipientDetails: { eventParm2WithRecipient: true, sendToCreator: true }, // the admin who started the run gets it too
@@ -34,7 +34,7 @@ EmailNotification({
     $id: Now.ID['email-run-failed'],
     table: 'x_enno_pivot_assessment',
     name: 'PIVOT run failed',
-    description: 'Sent to every active PIVOT admin when an assessment fails, with the failed step and error.',
+    description: 'Sent to the person who started the run (Run Now) and the members of the run email group when an assessment fails, with the failed step and error.',
     active: true,
     triggerConditions: { generationType: 'event', eventName: 'x_enno_pivot.run_failed' },
     recipientDetails: { eventParm2WithRecipient: true, sendToCreator: true }, // the admin who started the run gets it too

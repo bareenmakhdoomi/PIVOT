@@ -889,7 +889,7 @@ export function ask(question: string, channel?: string): AiResult {
         }
         case 'runnow': { // PIV-060.01
             if (!isRole('admin')) return done('Only PIVOT admins can start a run.')
-            return done('Start a new PIVOT assessment run now? It runs in the background and emails the PIVOT admins when it ends.', [], { confirm: { kind: 'runNow', text: 'Start a run' } })
+            return done('Start a new PIVOT assessment run now? It runs in the background and emails you and the run email group when it ends.', [], { confirm: { kind: 'runNow', text: 'Start a run' } })
         }
         case 'assign': { // PIV-060.02
             if (!canSuggest()) return done('Only analysts and admins can assign opportunities.')

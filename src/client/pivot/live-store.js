@@ -20,7 +20,7 @@ const PROP_META = [
   ['slow_capability_seconds', 'Slow capability warning', 's', 'Log a warning when one capability takes longer.'],
   ['log_level', 'Assessment log level', '', 'Controls PIVOT assessment log detail. Error skips per-capability timing entries.'],
   ['timed_run_threshold_minutes', 'Timed run threshold', 'minutes', 'Architect-agreed full assessment time limit; 0 disables the threshold.'],
-  ['admin_group', 'Run email recipients', '', 'Group whose active members also get the run complete / failed emails. Every active PIVOT admin always gets them.'],
+  ['admin_group', 'Run email recipients', '', 'Group whose active members get the run complete / failed emails. The admin who starts a run with Run Now gets them too; other PIVOT admins only if they are in this group.'],
   ['ai_enabled', 'AI features (Now Assist)', '', 'Turns all PIVOT AI features on or off. PIVOT works fully without them (NFR-AI-02).'],
   ['support_email', 'Support email', '', 'Contact Support requests are emailed here and the address is shown on the page.'],
   ['support_critical_email', 'Critical issue email', '', 'Shown for production outages; Critical requests are also emailed here.'],
