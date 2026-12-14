@@ -58,7 +58,11 @@ export function createPV(first, api) {
   const now = () => S.serverNow + (Date.now() - T0);
 
   function ingest(snap) {
+    // Names typed all in lower case in the user record ("bareen makhdoomi") are shown with capitals.
+    const properName = n => (typeof n === 'string' && n && n === n.toLowerCase() ? n.replace(/(^|[\s'-])([a-z])/g, (m, p1, c) => p1 + c.toUpperCase()) : n);
     D.users = snap.users || {};
+    Object.keys(D.users).forEach(k => { const u = D.users[k]; if (u && u.name) u.name = properName(u.name).replace(/\s{2,}/g, ' '); });
+    D.properName = properName;
     D.families = snap.families || [];
     D.families.forEach(f => { LABELS.family[f.value] = f.label; });
     D.instance = snap.instance || {};
@@ -382,7 +386,7 @@ export function createPV(first, api) {
     _outRow(x, ores) {
       const y = clone(x), r = (ores || latestOutRes())[x.id] || outcomeEval(x, null);
       y.current_value = r.actual; y.improvement = r.improvement; y.status = r.status || 'not_measured'; y.statusLabel = LABELS.outcome[y.status];
-      y.capabilityName = (cap(x.capability) || {}).name || ''; y.ownerName = x.ownerName || fmt.user(x.owner); y.ownerActive = x.ownerActive !== false;
+      y.capabilityName = (cap(x.capability) || {}).name || ''; y.ownerName = x.ownerName ? (D.properName ? D.properName(x.ownerName) : x.ownerName).replace(/\s{2,}/g, ' ') : fmt.user(x.owner); y.ownerActive = x.ownerActive !== false;
       y.trend = completedRuns().slice(-8).map(a => { const rr = (S.outcomeResults[a.number] || {})[x.id]; return rr ? rr.actual : null; });
       return y;
     },
