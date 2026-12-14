@@ -497,11 +497,27 @@ function openOutcome(id) {
 /* Live progress card for a queued or running assessment (Assessments page and the run dialog). */
 const RUN_STEPS = ['Start', 'Discover', 'Measure', 'Score', 'Outcomes', 'Gaps', 'Priority', 'Roadmap', 'Notify', 'Complete'];
 function runProgressCard(a, opts) {
-  const log = (a && a.log) || [], step = log.length ? Math.min(10, Math.max(...log.map(l => l.step || 0))) : 0;
-  const queued = !step, pct = queued ? 4 : Math.min(96, Math.round((step - 0.5) * 10));
-  const msg = log.length ? log[log.length - 1].message : 'Waiting for the background job to pick it up…';
-  const steps = RUN_STEPS.map((n, i) => { const k = i + 1, cls = k < step ? 'done' : k === step ? 'now' : ''; return `<li class="${cls}"><span class="run-step-mark" aria-hidden="true">${k < step ? '<i class="ic" data-icon="check" data-size="12" aria-hidden="true"></i>' : k}</span><span class="run-step-name">${n}</span></li>`; }).join('');
-  return `<section class="run-card" role="status" aria-live="polite" aria-label="${esc(a.number)} progress"><div class="run-card-head"><span class="run-spinner" aria-hidden="true"></span><div class="run-card-title"><b>${esc(a.number)} is ${queued ? 'starting' : 'running'}</b><span>${queued ? 'Queued' : 'Step ' + step + ' of 10 · ' + RUN_STEPS[step - 1]}</span></div><strong class="run-pct">${pct}%</strong></div><div class="run-bar" aria-hidden="true"><i style="width:${pct}%"></i></div><ol class="run-steps" aria-label="Run steps">${steps}</ol><p class="run-msg">${esc(msg)}</p><div class="run-foot"><small>Started by ${esc(a.byName || '—')} · ${esc(a.trigger || 'Run Now')} · runs in the background, you can keep working. Admins get an email when it finishes.</small>${opts && opts.open ? `<button class="btn" data-asm="${esc(a.number)}">Open run</button>` : ''}</div></section>`;
+  opts = opts || {};
+  const log = (a && a.log) || [], last = log.length ? Math.min(10, Math.max(...log.map(l => l.step || 0))) : 0;
+  const failed = a.status === 'failed', done = !opts.starting && (a.status === 'complete' || a.status === 'complete_with_warnings' || failed);
+  const queued = !done && !last, pct = done ? 100 : queued ? 4 : Math.min(96, Math.round((last - 0.5) * 10));
+  const secsTaken = a.duration ? Math.max(1, Math.round(a.duration / 1000)) : null;
+  const title = opts.starting ? 'Starting a new assessment' : done ? esc(a.number) + (failed ? ' failed' : ' complete') : esc(a.number) + (queued ? ' is starting' : ' is running');
+  const sub = opts.starting ? 'Sending the request…' : done
+    ? (failed ? 'Stopped at step ' + last + ' · ' + RUN_STEPS[last - 1] : 'All 10 steps finished' + (secsTaken ? ' in ' + secsTaken + ' s' : '') + (a.overall_score != null ? ' · Platform Value Score ' + F.num(a.overall_score, 1) : ''))
+    : queued ? 'Queued' : 'Step ' + last + ' of 10 · ' + RUN_STEPS[last - 1];
+  const msg = opts.starting ? 'PIVOT is queuing the run. This card updates on its own.' : log.length ? log[log.length - 1].message : 'Waiting for the background job to pick it up…';
+  const steps = RUN_STEPS.map((n, i) => {
+    const k = i + 1, ok = done && !failed ? true : k < last, now = !done && k === last, bad = failed && k === last;
+    const cls = bad ? 'fail' : ok ? 'done' : now ? 'now' : '';
+    const mark = bad ? '<i class="ic" data-icon="x" data-size="12" aria-hidden="true"></i>' : ok ? '<i class="ic" data-icon="check" data-size="12" aria-hidden="true"></i>' : k;
+    return `<li class="${cls}"><span class="run-step-mark" aria-hidden="true">${mark}</span><span class="run-step-name">${n}</span></li>`;
+  }).join('');
+  const head = done ? `<span class="run-done-mark ${failed ? 'fail' : ''}" aria-hidden="true"><i class="ic" data-icon="${failed ? 'x' : 'check'}" data-size="16" aria-hidden="true"></i></span>` : '<span class="run-spinner" aria-hidden="true"></span>';
+  const foot = done
+    ? `<small>${failed ? 'The run failed. Open it to see the error in the step log.' : 'Results, opportunities and the roadmap are updated. The run email was sent to you and ' + esc(S.prop('admin_group')) + '.'}</small><span class="run-actions"><button class="btn primary" data-asm="${esc(a.number)}">View assessment run</button><button class="btn" data-action="dismissRunCard">Dismiss</button></span>`
+    : `<small>${opts.starting ? 'Runs in the background, you can keep working.' : 'Started by ' + esc(a.byName || '—') + ' · ' + esc(a.trigger || 'Run Now') + ' · runs in the background, you can keep working.'}</small>${opts.open && !opts.starting ? `<button class="btn" data-asm="${esc(a.number)}">Open run</button>` : ''}`;
+  return `<section class="run-card ${done ? (failed ? 'is-failed' : 'is-done') : ''}" role="status" aria-live="polite" aria-label="${opts.starting ? 'New assessment' : esc(a.number)} progress"><div class="run-card-head">${head}<div class="run-card-title"><b>${title}</b><span>${sub}</span></div><strong class="run-pct">${pct}%</strong></div><div class="run-bar" aria-hidden="true"><i style="width:${pct}%"></i></div><ol class="run-steps" aria-label="Run steps">${steps}</ol><p class="run-msg">${esc(msg)}</p><div class="run-foot">${foot}</div></section>`;
 }
 function openAssessment(num) {
   if (!S.assessment(num)) { notify(S.hasRun() ? 'Assessment ' + num + ' was not found.' : 'No assessment has run yet.', 'error'); return; }
@@ -567,7 +583,7 @@ function confirmRunNow() {
   openModal({
     eyebrow: () => 'RUN NOW', title: () => 'Start an assessment now?', live: 'run',
     render: () => { const r = S.running(); return `<p class="record-desc" style="font-size:12px">PIVOT runs the same steps as the weekly job (Sunday 02:00): discover, measure (usage and licence utilization), score, outcomes, gaps (the six rules), priority, roadmap and notify. It runs in the background and emails ${esc(S.prop('admin_group'))} when it finishes. Only one assessment can run at a time.</p>${r ? `<div class="opportunity"><i class="ic" data-icon="info" data-size="14" aria-hidden="true"></i> ${esc(r.number)} is already running (step ${Math.max(...r.log.map(l => l.step))} of 10).</div>` : ''}${err ? `<div class="formerror" role="alert">${esc(err)}</div>` : ''}<div class="formactions"><button class="btn primary" data-action="startRun" autofocus>Start assessment</button><button class="btn" data-action="closeModal">Cancel</button></div>`; },
-    wire: body => { body.onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.action === 'startRun') { S.runNow().then(r => { if (r.ok) { closeModal(); st.startedRun = r.number; st.openOnDone = r.number; notify(r.number + ' started. Progress is shown on the Assessments page.'); if (st.view === 'Assessments') render(true); else go('Assessments'); } else { err = r.error; drawModal(); } }); } }; }
+    wire: body => { body.onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.action === 'startRun') { closeModal(); st.runCard = { number: null }; if (st.view === 'Assessments') render(true); else go('Assessments'); S.runNow().then(r => { if (r.ok) { st.runCard = { number: r.number }; notify(r.number + ' started.'); } else { st.runCard = null; notify(r.error || 'The assessment could not be started.', 'error'); } if (st.view === 'Assessments') render(true); }); } }; }
   });
 }
 function openSchedule() {
@@ -694,16 +710,23 @@ function roadmapView() {
 function assessmentsView() {
   const a = S.latest(), runs = S.assessments(), caps = S.capabilities({ view: 'active' });
   let running = S.running();
-  const started = st.startedRun && S.assessment(st.startedRun);
-  if (started && started.status !== 'queued' && started.status !== 'running') st.startedRun = null;
-  const shownRun = running || (st.startedRun ? started : null);
-  if (!running && shownRun) running = shownRun;
+  const rc = st.runCard;
+  let runCard = '';
+  if (rc && !rc.number) runCard = runProgressCard({ number: 'new', log: [] }, { starting: true });
+  else if (rc) {
+    const x = S.assessment(rc.number);
+    const active = x && (x.status === 'queued' || x.status === 'running');
+    if (!x) runCard = runProgressCard({ number: rc.number, log: [], status: 'queued', trigger: 'Run Now' }, { open: false });
+    else runCard = runProgressCard(active && running && running.number === rc.number ? running : x, { open: true });
+    if (active && !running) running = x;
+  } else if (running) runCard = runProgressCard(running, { open: true });
+  if (rc && !rc.number && !running) running = { number: 'new' };
   const inst = caps.filter(c => c.installed), meas = inst.filter(c => c.score != null);
   const famCov = families().filter(f => inst.some(c => c.family === f)).map(f => { const i = inst.filter(c => c.family === f); return [L.family[f], i.filter(c => c.score != null).length, i.length]; });
   const warn = a.log.filter(l => l.level === 'warn'), errs = a.log.filter(l => l.level === 'error'), failed = runs.filter(r => r.status === 'failed');
   const runsPage = pageSlice(runs, 'assessments', 5);
   return heading('PIVOT / ASSESSMENTS', 'Assessments', 'Each run discovers capabilities, measures usage, scores them, reads outcome KPIs, applies the gap rules and rebuilds the roadmap. Weekly on Sunday 02:00, or Run Now.', `<button class="btn" data-action="exportRuns">Export results <i class="ic" data-icon="download" data-size="16" aria-hidden="true"></i></button>${gated('assessment.run', `<button class="btn primary" data-action="runNow" ${running ? 'disabled title="' + esc(running.number) + ' is running"' : ''}><i class="ic" data-icon="play" data-size="16" aria-hidden="true"></i> Run assessment now</button>`)}`)
-    + (shownRun ? runProgressCard(shownRun, { open: true }) : '')
+    + runCard
     + `<div class="kpis">${kpi('LATEST ASSESSMENT', esc(F.dateShort(a.run_date)), esc(a.number) + ' · ' + esc(a.trigger), '<i class="ic" data-icon="history" data-size="20" aria-hidden="true"></i>', '', `data-asm="${esc(a.number)}" role="button" tabindex="0"`)}${kpi('MEASUREMENT COVERAGE', inst.length ? Math.round(meas.length / inst.length * 100) + '%' : '—', meas.length + ' of ' + inst.length + ' installed capabilities scored', '<i class="ic" data-icon="circle-check" data-size="20" aria-hidden="true"></i>', 'green')}${kpi('NOT MEASURED', a.counts.notMeasured, 'No measure or target — excluded, not 0', '<i class="ic" data-icon="circle-dashed" data-size="20" aria-hidden="true"></i>', 'orange')}${kpi('SCORE CHANGE', sign(a.previousScore == null ? null : a.overall_score - a.previousScore), 'Platform Value Score ' + F.num(a.overall_score, 1), '<i class="ic" data-icon="trending-up" data-size="20" aria-hidden="true"></i>', 'purple')}</div>`
     + `<div class="detail-grid" style="margin:12px 0"><section class="panel"><h3>Measurement coverage by family</h3><div class="detailfacts" style="margin-top:12px">${famCov.map(([n, m, t]) => `<span>${esc(n)}</span><b>${Math.round(m / t * 100)}% · ${m} of ${t}</b>`).join('')}</div></section><section class="panel"><h3>Exceptions in ${esc(a.number)}</h3><div class="detailfacts" style="margin-top:12px"><span>Warnings</span><b>${warn.length}</b><span>Errors</span><b>${errs.length}</b><span>Stale source data</span><b>${caps.filter(c => c.stale).map(c => esc(c.name)).join(', ') || 'None'}</b><span>Failed runs (history)</span><b>${failed.map(r => esc(r.number)).join(', ') || 'None'}</b></div>${warn.map(w => `<p class="record-desc"><i class="ic" data-icon="triangle-alert" data-size="14" aria-hidden="true"></i> Step ${w.step}: ${esc(w.message)}</p>`).join('')}</section></div>`
     + sectionHead('Assessment runs', runs.length + ' ' + PL(runs.length, 'run', 'runs') + ', newest first. Open a run for its 10-step log' + (AI.enabled() ? ' and AI briefing.' : '.'), `<button class="btn" data-action="schedule">Schedule</button>`)
@@ -1178,6 +1201,7 @@ document.addEventListener('click', e => {
   switch (a) {
     case 'closeModal': closeModal(); break;
     case 'runNow': closeModal(true); confirmRunNow(); break;
+    case 'dismissRunCard': st.runCard = null; render(true); break;
     case 'schedule': openSchedule(); break;
     case 'rules': openRules(); break;
     case 'ask': openAsk(); break;
@@ -1253,7 +1277,6 @@ S.subscribe(ev => {
     if (ev.done) {
       const a = S.assessment(ev.number);
       notify(ev.number + (a && a.status === 'failed' ? ' failed. ' : ' complete. ') + 'The run email was sent to you and ' + S.prop('admin_group') + '.', a && a.status === 'failed' ? 'error' : undefined);
-      if (st.openOnDone === ev.number) { st.openOnDone = null; st.startedRun = null; render(true); openAssessment(ev.number); return; }
     }
     const live = ['Dashboard', 'Assessments', 'Analytics Studio', 'Reports'].includes(st.view) || ev.done;
     if (live && !document.activeElement.matches('input, textarea, select')) render(true); else renderTopbar();

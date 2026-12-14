@@ -298,7 +298,9 @@ export function createPV(first, api) {
     runNow() {
       if (!S.engine) return Promise.resolve({ ok: false, error: 'The assessment engine arrives in Sprint 4. Runs cannot be started from PIVOT yet.' });
       if (!can('assessment.run')) return denied('Only PIVOT admins can start a run.');
-      return act({ action: 'runNow' }); // PIV-036 – queued on the server and run in the background by the event
+      // PIV-036 – queued on the server and run in the background by the event. Answer at once; the reload that starts the
+      // progress poll runs behind it, so the progress card appears without waiting for the full data load.
+      return act({ action: 'runNow' }, { reload: false }).then(r => { if (r.ok) reload().catch(() => {}); return r; });
     },
 
     // ----- opportunities -----
