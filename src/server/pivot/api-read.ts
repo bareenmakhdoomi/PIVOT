@@ -315,6 +315,8 @@ export function assessmentResults(request: any) {
             reason: str(r, 'reason'),
             measurement_status: str(r, 'measurement_status'),
             utilization: num(r, 'utilization'),
+            entitled: num(r, 'entitled_count'), // licence rows only: purchased and allocated counts for the utilization line
+            allocated: num(r, 'allocated_count'),
         })
     }
     return { assessment: str(a, 'number'), items: results }
