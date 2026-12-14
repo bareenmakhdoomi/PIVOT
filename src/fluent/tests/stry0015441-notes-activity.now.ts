@@ -68,11 +68,11 @@ export const stry0015441NotesActivity = Test({
     var oppNumber = String(opp.getValue('number'));
 
     // AC2: Empty / whitespace note returns "Write a note first." and saves nothing
-    var emptyRes = W.handleAction({ action: 'note', number: oppNumber, text: '' });
+    var emptyRes = W.runActionWithNote({ action: 'note', number: oppNumber, text: '' });
     assertEqual({ name: 'AC2 empty note ok=false', shouldbe: false, value: emptyRes.ok });
     assertEqual({ name: 'AC2 empty note error message', shouldbe: 'Write a note first.', value: emptyRes.error });
 
-    var wsRes = W.handleAction({ action: 'note', number: oppNumber, text: '   ' });
+    var wsRes = W.runActionWithNote({ action: 'note', number: oppNumber, text: '   ' });
     assertEqual({ name: 'AC2 whitespace note ok=false', shouldbe: false, value: wsRes.ok });
     assertEqual({ name: 'AC2 whitespace note error message', shouldbe: 'Write a note first.', value: wsRes.error });
 
@@ -83,7 +83,7 @@ export const stry0015441NotesActivity = Test({
 
     // AC1: Valid note saves to activity_log with user and timestamp
     var noteText = 'Reviewed with service owner; proceeding next sprint.';
-    var addRes = W.handleAction({ action: 'note', number: oppNumber, text: '  ' + noteText + '  ' });
+    var addRes = W.runActionWithNote({ action: 'note', number: oppNumber, text: '  ' + noteText + '  ' });
     assertEqual({ name: 'AC1 add note ok=true', shouldbe: true, value: addRes.ok });
 
     var chkAfter = new GlideRecord('x_enno_pivot_opportunity');
@@ -96,8 +96,14 @@ export const stry0015441NotesActivity = Test({
     assertEqual({ name: 'AC1 latest entry has numeric timestamp', shouldbe: true, value: typeof latest.ts === 'number' && latest.ts > 0 });
     assertEqual({ name: 'AC1 latest entry marked note=true', shouldbe: true, value: latest.note === true });
 
-    // Verify snapshot returns the activity array and analyst in users map for dialog display
-    var snap = W.snapshot();
+    // Verify bootstrap snapshot returns the activity array and analyst in users map for dialog display
+    var rawJson = '';
+    W.bootstrap(null, {
+        setStatus: function () {},
+        setContentType: function () {},
+        getStreamWriter: function () { return { writeString: function (s) { rawJson = s; } }; },
+    });
+    var snap = JSON.parse(rawJson).result;
     var snapOpp = null;
     for (var i = 0; i < snap.opportunities.length; i++) {
         if (snap.opportunities[i].number === oppNumber) { snapOpp = snap.opportunities[i]; break; }
