@@ -183,8 +183,62 @@ export function runDiscovery(runStartedAt?: string, licensesOnly = false, appsOn
     const seeded: string[] = []
     const defaultDaysBack = toInt(gs.getProperty(SCOPE + '.default_days_back', PROPERTIES.default_days_back.def)) || 90
 
+    // Speed: one read of the existing capabilities per source (instead of one query per discovered item); items whose
+    // discovery-owned fields did not change are not saved one by one – their last_discovered is set in bulk afterwards.
+    const known: { [k: string]: { id: string; name: string; family: string; notFound: boolean; seeded: boolean; measured: boolean; v: { [f: string]: string } } } = {}
+    const loaded: { [source: string]: boolean } = {}
+    const touched: string[] = []
+    const FAST_FIELDS = ['licensed', 'installed', 'app_scope', 'version', 'active', 'entitled_count', 'allocated_count']
+    const truthy = (v: string) => v === '1' || v === 'true'
+    const loadSource = (source: string) => {
+        if (loaded[source]) return
+        loaded[source] = true
+        const g = new GlideRecord(CAP)
+        g.addQuery('source', source)
+        g.addNotNullQuery('source_id')
+        g.query()
+        while (g.next()) {
+            const k = source + '|' + str(g, 'source_id')
+            if (known[k]) continue
+            const v: { [f: string]: string } = {}
+            FAST_FIELDS.forEach((f) => { v[f] = str(g, f) })
+            known[k] = { id: g.getUniqueValue(), name: str(g, 'name'), family: str(g, 'product_family'), notFound: truthy(str(g, 'not_found')), seeded: truthy(str(g, 'seed_applied')), measured: !!(str(g, 'measure_table') || str(g, 'target_value')), v }
+        }
+    }
+    const same = (stored: string, value: any) => {
+        if (typeof value === 'boolean') return truthy(stored) === value
+        if (value === null || value === undefined || value === '') return stored === ''
+        return stored === String(value)
+    }
+    /** True when the stored record already holds everything this run would write (except last_discovered). */
+    const unchanged = (source: string, key: string, name: string, data: { [f: string]: any }, family: string) => {
+        loadSource(source)
+        const k = known[source + '|' + key.slice(0, 255)]
+        if (!k || k.notFound || k.name !== name.slice(0, 100)) return null
+        if (family && !k.family) return null // an empty family is about to be filled
+        if (SEED_MEASURES[key] && !k.seeded && !k.measured) return null // starter settings may apply
+        for (const f of Object.keys(data)) { if (!(f in k.v) || !same(k.v[f], data[f])) return null }
+        return k.id
+    }
+    const touchFound = () => {
+        for (let i = 0; i < touched.length; i += 400) {
+            const t = new GlideRecord(CAP)
+            t.addQuery('sys_id', 'IN', touched.slice(i, i + 400).join(','))
+            t.setValue('last_discovered', startValue)
+            t.setWorkflow(false) // only the discovery timestamp changes; no business rule or audit entry is needed for it
+            t.updateMultiple()
+        }
+        touched.length = 0
+    }
+
     /** Reuse the same source + name record when an item's source ID has changed. */
     function upsertDiscoveredCapability(source: string, key: string, name: string, data: { [f: string]: any }, family: string, counts: Counts) {
+        const sameId = unchanged(source, key, name, data, family)
+        if (sameId) {
+            touched.push(sameId)
+            counts.updated++
+            return
+        }
         const match = findOrInitializeCapability(name, source, key, defaultDaysBack)
         const gr = match.record
         Object.keys(data).forEach((f) => gr.setValue(f, data[f]))
@@ -306,6 +360,7 @@ export function runDiscovery(runStartedAt?: string, licensesOnly = false, appsOn
     }
 
     if (licensesOnly) {
+        touchFound()
         s.ok = !log.some((l) => l.level === 'error')
         add(s.ok ? 'info' : 'warn', 'License discovery ' + (s.ok ? 'complete' : 'finished with errors') + ': ' + s.licences.read + ' subscriptions checked.')
         return s
@@ -339,6 +394,7 @@ export function runDiscovery(runStartedAt?: string, licensesOnly = false, appsOn
     }
 
     if (appsOnly) {
+        touchFound()
         add('info', 'Apps: found ' + s.apps.read + ', created ' + s.apps.created + ', updated ' + s.apps.updated + ', set inactive ' + s.apps.setInactive + (s.excluded.length ? '. ' + s.excluded.length + ' app excluded: ' + s.excluded.join(', ') : '') + '.')
         s.ok = !log.some((l) => l.level === 'error')
         add(s.ok ? 'info' : 'warn', 'App discovery ' + (s.ok ? 'complete' : 'finished with errors') + ': ' + s.apps.read + ' active apps checked.')
@@ -407,11 +463,14 @@ export function runDiscovery(runStartedAt?: string, licensesOnly = false, appsOn
     }
 
     if (pluginsOnly) {
+        touchFound()
         add('info', 'Plugins: found ' + s.plugins.read + ', created ' + s.plugins.created + ', updated ' + s.plugins.updated + ', set inactive ' + s.plugins.setInactive + '.')
         s.ok = !log.some((l) => l.level === 'error')
         add(s.ok ? 'info' : 'warn', 'Plugin discovery ' + (s.ok ? 'complete' : 'finished with errors') + ': ' + s.plugins.read + ' active plugins checked.')
         return s
     }
+
+    touchFound()
 
     // ---- no longer found (PIV-013): flag, never delete ---------------------------------------------
     try {

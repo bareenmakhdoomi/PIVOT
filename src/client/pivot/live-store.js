@@ -146,11 +146,16 @@ export function createPV(first, api) {
     if (!active || progressTimer || !api.running) { if (!active) S.progress = null; return; }
     progressTimer = setInterval(() => {
       api.running().then(p => {
-        if (!p || !p.number) { clearInterval(progressTimer); progressTimer = null; S.progress = null; reload().catch(() => {}); return; }
+        if (!p || !p.number) {
+          const ended = (S.progress && S.progress.number) || ((S.assessments.find(a => a.status === 'running' || a.status === 'queued') || {}).number);
+          clearInterval(progressTimer); progressTimer = null; S.progress = null;
+          reload().then(() => { if (ended) emit({ type: 'run', number: ended, done: true }); }).catch(() => {});
+          return;
+        }
         const changed = !S.progress || S.progress.step !== p.step || S.progress.last_message !== p.last_message;
         S.progress = p; if (changed) emit({ type: 'run', number: p.number });
       }).catch(() => {});
-    }, 5000);
+    }, 3000);
   }
   function act(body, opts) {
     return api.act(body)

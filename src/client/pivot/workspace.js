@@ -567,7 +567,7 @@ function confirmRunNow() {
   openModal({
     eyebrow: () => 'RUN NOW', title: () => 'Start an assessment now?', live: 'run',
     render: () => { const r = S.running(); return `<p class="record-desc" style="font-size:12px">PIVOT runs the same steps as the weekly job (Sunday 02:00): discover, measure (usage and licence utilization), score, outcomes, gaps (the six rules), priority, roadmap and notify. It runs in the background and emails ${esc(S.prop('admin_group'))} when it finishes. Only one assessment can run at a time.</p>${r ? `<div class="opportunity"><i class="ic" data-icon="info" data-size="14" aria-hidden="true"></i> ${esc(r.number)} is already running (step ${Math.max(...r.log.map(l => l.step))} of 10).</div>` : ''}${err ? `<div class="formerror" role="alert">${esc(err)}</div>` : ''}<div class="formactions"><button class="btn primary" data-action="startRun" autofocus>Start assessment</button><button class="btn" data-action="closeModal">Cancel</button></div>`; },
-    wire: body => { body.onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.action === 'startRun') { S.runNow().then(r => { if (r.ok) { closeModal(); st.startedRun = r.number; notify(r.number + ' started. Progress is shown on the Assessments page.'); if (st.view === 'Assessments') render(true); else go('Assessments'); } else { err = r.error; drawModal(); } }); } }; }
+    wire: body => { body.onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.action === 'startRun') { S.runNow().then(r => { if (r.ok) { closeModal(); st.startedRun = r.number; st.openOnDone = r.number; notify(r.number + ' started. Progress is shown on the Assessments page.'); if (st.view === 'Assessments') render(true); else go('Assessments'); } else { err = r.error; drawModal(); } }); } }; }
   });
 }
 function openSchedule() {
@@ -1250,7 +1250,11 @@ document.addEventListener('submit', e => {
 S.subscribe(ev => {
   if (ev.type === 'role') { closeModal(true); toggleProfile(false); st.settings.pending = {}; st.settings.errors = {}; render(true); return; }
   if (ev.type === 'run') {
-    if (ev.done) notify(ev.number + ' complete. "PIVOT run complete" email sent to ' + S.prop('admin_group') + '.');
+    if (ev.done) {
+      const a = S.assessment(ev.number);
+      notify(ev.number + (a && a.status === 'failed' ? ' failed. ' : ' complete. ') + 'The run email was sent to you and ' + S.prop('admin_group') + '.', a && a.status === 'failed' ? 'error' : undefined);
+      if (st.openOnDone === ev.number) { st.openOnDone = null; st.startedRun = null; render(true); openAssessment(ev.number); return; }
+    }
     const live = ['Dashboard', 'Assessments', 'Analytics Studio', 'Reports'].includes(st.view) || ev.done;
     if (live && !document.activeElement.matches('input, textarea, select')) render(true); else renderTopbar();
     if (modal && (modal.live === 'run' || ev.done)) drawModal();
