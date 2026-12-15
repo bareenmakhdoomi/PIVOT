@@ -17,5 +17,5 @@ Record({
 List({
     table: 'x_enno_pivot_business_outcome',
     view: default_view,
-    columns: ['kpi', 'objective', 'measurement_type', 'baseline', 'current_value', 'target', 'status', 'owner'],
+    columns: ['kpi', 'objective', 'measurement_type', 'baseline', 'current_value', 'target', 'status', 'important_objective', 'owner'],
 })

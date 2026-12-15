@@ -51,7 +51,8 @@ export function runGapRules(assessmentId: string, assessmentNumber: string, add:
         const cap = str(o, 'capability')
         if (!cap) continue
         ;(outcomes[cap] = outcomes[cap] || []).push({
-            id: o.getUniqueValue(), kpi: str(o, 'kpi'), status: str(o, 'status'), active: str(o, 'active') === '' || bool(o, 'active'),
+            id: o.getUniqueValue(), kpi: str(o, 'kpi'), status: str(o, 'status'),
+            active: (str(o, 'active') === '' || bool(o, 'active')) && str(o, 'status').toLowerCase() !== 'retired',
             important: bool(o, 'important_objective'), lowVolume: bool(o, 'low_volume_expected'), current: num(o, 'current_value'), target: num(o, 'target'),
         })
     }
