@@ -232,7 +232,7 @@ function mapColumn(cl) {
   if (!cl.items.length) return '<div class="emptycol">No matching capabilities</div>';
   const key = 'map:' + st.map.mode + ':' + cl.label, limit = st.more[key] || 5, rest = cl.items.length - limit;
   return cl.items.slice(0, limit).map(tileMarkup).join('')
-    + (rest > 0 ? `<button class="btn map-more" data-more="${esc(key)}" aria-label="Load ${Math.min(10, rest)} more in ${esc(cl.label)}" title="${rest} more in this column">Load more · ${rest}</button>` : '');
+    + (rest > 0 ? `<button class="btn map-more" data-more="${esc(key)}" aria-label="Load ${Math.min(10, rest)} more in ${esc(cl.label)}" title="${rest} more in this column">+${rest} more</button>` : '');
 }
 function elementMap() {
   const q = st.map.q.toLowerCase(), all = S.capabilities({ view: 'active' });
