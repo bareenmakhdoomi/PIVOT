@@ -116,3 +116,13 @@ Record({
     table: 'sys_app_module',
     data: { title: 'Properties', application: pivotMenu, link_type: 'FILTER', name: 'sys_properties', filter: 'nameSTARTSWITHx_enno_pivot.', roles: ['x_enno_pivot.admin'], active: true, order: 230 },
 })
+Record({
+    $id: Now.ID['pivot-module-weekly-schedule'],
+    table: 'sys_app_module',
+    data: {
+        title: 'Weekly assessment schedule', application: pivotMenu, link_type: 'DIRECT',
+        query: 'sysauto_script.do?sys_id=77843af778b5490eb3f20d46c4b09c5d',
+        hint: 'Change the day or time of the PIVOT weekly assessment. PIVOT admins only.',
+        roles: ['x_enno_pivot.admin'], active: true, order: 235,
+    },
+})

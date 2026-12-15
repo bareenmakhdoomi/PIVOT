@@ -94,7 +94,7 @@ The run-time guardrail is `x_enno_pivot.max_run_minutes`, also in System Propert
 
 ## Schedule
 
-The scheduled job **PIVOT weekly assessment** runs every **Sunday at 02:00** (instance time). To change the day or time, open System Definition > Scheduled Jobs, open the job and change Run / Day / Time. Only one assessment runs at a time; a run queued or running blocks the next one, and the weekly job skips with "PIVOT weekly run skipped: assessment already running".
+The scheduled job **PIVOT weekly assessment** runs every **Sunday at 02:00** (instance time). PIVOT admins can open **PIVOT > Administration > Weekly assessment schedule** and change **Run / Day / Time**. Analysts cannot open or change this job. Only one assessment runs at a time; a run queued or running blocks the next one, and the weekly job skips with "PIVOT weekly run skipped: assessment already running".
 
 ## Run Now
 
