@@ -23,6 +23,16 @@ Record({
     },
 })
 
+// PIV-064 – Portal: the same workspace on the PIVOT Service Portal (/x_enno_pivot), opened in a new browser tab.
+Record({
+    $id: Now.ID['pivot-module-portal'],
+    table: 'sys_app_module',
+    data: {
+        title: 'Portal', application: pivotMenu, link_type: 'DIRECT', query: 'x_enno_pivot?id=x_enno_pivot_home', window_name: '_blank',
+        hint: 'Open the PIVOT portal in a new tab', roles: ['x_enno_pivot.viewer'], active: true, order: 105,
+    },
+})
+
 // PIV-032.02 – My Opportunities: the active opportunities assigned to the signed-in user (any PIVOT role).
 Record({
     $id: Now.ID['pivot-module-my-opportunities'],

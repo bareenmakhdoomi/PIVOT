@@ -1519,6 +1519,10 @@ declare global {
                         table: 'sys_app_module'
                         id: '3872b3d04cc349df8739e2587e85db35'
                     }
+                    'pivot-module-portal': {
+                        table: 'sys_app_module'
+                        id: 'c987df9f207d4132a1bfcd2a9a58a537'
+                    }
                     'pivot-module-properties': {
                         table: 'sys_app_module'
                         id: '121ffc02c2e74189a612caaa80105bb1'
