@@ -2,11 +2,11 @@ import '@servicenow/sdk/global'
 import { Test } from '@servicenow/sdk/core'
 import { admin, analyst } from '../roles/roles.now'
 
-// PIV-034.07 / STRY0015452 / STRY0015453 – scheduled run audit fields and forced step failures
+// PIV-034.07 / STRY0015452 / STRY0015453 / STRY0015456 – scheduled run audit fields and forced step failures
 Test({
     $id: Now.ID['atf-engine-success-failure'],
     name: 'PIVOT – Assessment run: success and forced failure',
-    description: 'A weekly assessment run records run date, scheduled execution user, and positive duration. It completes with the 8 steps in order. Runs forced to fail in score and priority end Failed, log the failed step and error, and do not run later steps. Needs no other assessment Queued or Running.',
+    description: 'The installed weekly assessment job is active for Sunday at 02:00. A weekly run records run date, execution user, and positive duration. It completes with the 8 steps in order. Runs forced to fail in score and priority end Failed, log the failed step and error, and do not run later steps. Needs no other assessment Queued or Running.',
     active: true,
     failOnServerError: false,
 }, (atf) => {
@@ -14,6 +14,17 @@ Test({
         $id: Now.ID['atf-engine-success-failure-step'],
         script: `(function(outputs, steps, params, stepResult, assertEqual) {
     var A = require('x_enno_pivot/pivot/0.0.1/src/server/pivot/assessment.ts');
+    var job = new GlideRecord('sysauto_script');
+    job.addQuery('name', 'PIVOT weekly assessment');
+    job.setLimit(1);
+    job.query();
+    var hasJob = job.next();
+    assertEqual({ name: 'weekly assessment job is installed', shouldbe: true, value: hasJob });
+    if (!hasJob) return false;
+    assertEqual({ name: 'weekly assessment job is active', shouldbe: '1', value: job.getValue('active') });
+    assertEqual({ name: 'weekly assessment schedule is Weekly', shouldbe: 'Weekly', value: job.getDisplayValue('run_type') });
+    assertEqual({ name: 'weekly assessment schedule is Sunday', shouldbe: 'Sunday', value: job.getDisplayValue('run_dayofweek') });
+    assertEqual({ name: 'weekly assessment time is 02:00:00', shouldbe: true, value: /(?:^| )02:00:00$/.test(String(job.getValue('run_time') || '')) });
     var names = function (id) {
         var a = new GlideRecord('x_enno_pivot_assessment'); a.get(id);
         var log = JSON.parse(a.getValue('log') || '[]'), out = [];
