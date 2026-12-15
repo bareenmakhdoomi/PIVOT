@@ -108,17 +108,19 @@ export const stry0015416ImportantObjectiveFlag = Test({
     // AC1: Business owner creates/saves outcome with important_objective=true
     var saveRes = W.runActionWithNote({
         action: 'saveOutcome',
-        capability: capId,
-        objective: 'Increase digital workflow adoption',
-        kpi: 'Digital adoption rate',
-        direction: 'higher_better',
-        measurement_type: 'manual',
-        target: 75,
-        period: 'monthly',
-        important_objective: true,
-        low_volume_expected: false,
+        fields: {
+            capability: capId,
+            objective: 'Increase digital workflow adoption',
+            kpi: 'Digital adoption rate',
+            direction: 'higher_better',
+            measurement_type: 'manual',
+            target: 75,
+            period: 'monthly',
+            important_objective: true,
+            low_volume_expected: false,
+        },
     });
-    assertEqual({ name: 'AC1: business owner saveOutcome ok=true', shouldbe: true, value: saveRes.ok });
+    assertEqual({ name: 'AC1: business owner saveOutcome ok=true ' + (saveRes.error || JSON.stringify(saveRes.errors || '')), shouldbe: true, value: !!saveRes.ok });
 
     var bo = new GlideRecord('x_enno_pivot_business_outcome');
     assertEqual({ name: 'AC1: saved outcome found', shouldbe: true, value: bo.get(saveRes.id) });
