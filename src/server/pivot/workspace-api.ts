@@ -206,7 +206,7 @@ function buildSnapshot() {
         while (o.next()) {
             const n = numberOf[str(o, 'assessment')]
             const raw = rawImprovement(num(o, 'baseline'), num(o, 'target'), num(o, 'actual')) // S237: improvement is capped at 100; beaten keeps the full figure
-            if (n) outcomeResults[n][str(o, 'outcome')] = { actual: num(o, 'actual'), improvement: num(o, 'improvement_pct'), status: str(o, 'outcome_status') || 'not_measured', beaten: raw !== null && raw > 100 ? raw : null }
+            if (n) outcomeResults[n][str(o, 'outcome')] = { actual: num(o, 'actual'), improvement: num(o, 'improvement_pct') === null ? null : Math.min(100, num(o, 'improvement_pct') as number), status: str(o, 'outcome_status') || 'not_measured', beaten: raw !== null && raw > 100 ? raw : null }
         }
     }
 

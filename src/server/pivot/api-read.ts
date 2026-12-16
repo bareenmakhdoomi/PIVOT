@@ -267,7 +267,7 @@ export function outcome(request: any) {
     r.orderByDesc('sys_created_on')
     r.setLimit(8)
     r.query()
-    while (r.next()) results.push({ assessment: r.getDisplayValue('assessment'), date: str(r, 'sys_created_on'), baseline: num(r, 'baseline'), actual: num(r, 'actual'), target: num(r, 'target'), improvement_pct: num(r, 'improvement_pct'), status: str(r, 'outcome_status'), reason: str(r, 'reason') })
+    while (r.next()) results.push({ assessment: r.getDisplayValue('assessment'), date: str(r, 'sys_created_on'), baseline: num(r, 'baseline'), actual: num(r, 'actual'), target: num(r, 'target'), improvement_pct: num(r, 'improvement_pct') === null ? null : Math.min(100, num(r, 'improvement_pct') as number), status: str(r, 'outcome_status'), reason: str(r, 'reason') })
     return Object.assign(outcomeRow(o), { period: str(o, 'period'), kpi_table: str(o, 'kpi_table'), kpi_filter: str(o, 'kpi_filter'), expected_benefit: str(o, 'expected_benefit'), results })
 }
 export function assessments(request: any) {
