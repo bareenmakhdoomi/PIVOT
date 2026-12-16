@@ -404,7 +404,7 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
             if (!br.ok) add('warn', 9, br.message.indexOf('Briefing not created') === 0 ? br.message : 'Briefing not created: ' + br.message)
             else if (/Briefing created/.test(br.message)) add('info', 9, br.message)
             a.get(sysId) // re-read so the briefing saved by the AI step is not overwritten by the next save
-            gs.eventQueue(EVENT_COMPLETE, a, sysId, adminRecipients())
+            gs.eventQueue(EVENT_COMPLETE, a, sysId, runRecipients(a))
             return { count: 1, unit: 'event', detail: EVENT_COMPLETE }
         })
 
@@ -419,28 +419,38 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
         add('error', 10, 'Step ' + (current || 'start') + ' failed: ' + msg)
         gs.error('PIVOT assessment ' + number + ' failed in step ' + current + ': ' + msg)
         save({ status: 'failed', duration: duration(), duration_seconds: durationSeconds() })
-        try { gs.eventQueue(EVENT_FAILED, a, sysId, adminRecipients()) } catch (e2) { /* the failure is already logged */ }
+        try { gs.eventQueue(EVENT_FAILED, a, sysId, runRecipients(a)) } catch (e2) { /* the failure is already logged */ }
         return { ok: false, number, sysId, overallScore: null, message: number + ' failed in step ' + current + ': ' + msg }
     }
 }
 
-/** PIV-042.01 / PIV-070.06 – run emails go to every active user with x_enno_pivot.admin (direct or through a contained
- *  role) and to the active members of the group named in x_enno_pivot.admin_group: comma-separated sys_ids for parm2. */
-export function adminRecipients(): string {
+/** PIV-042.01 / PIV-070.06 – who gets the run complete / failed email (comma-separated sys_ids for parm2):
+ *  the person who started the run with Run Now (the signed-in user; a weekly run has nobody) and the active members of
+ *  the group named in x_enno_pivot.admin_group. Holding the PIVOT admin role alone no longer adds anyone. */
+export function runRecipients(a?: any): string {
     const ids: string[] = []
-    const r = new GlideRecord('sys_user_has_role')
-    r.addEncodedQuery('role.name=' + SCOPE + '.admin^user.active=true')
-    r.query()
-    while (r.next()) { const u = str(r, 'user'); if (u && ids.indexOf(u) < 0) ids.push(u) }
+    const add = (u: string) => { if (u && ids.indexOf(u) < 0) ids.push(u) }
+    if (a && str(a, 'trigger') === 'run_now') {
+        const starter = str(a, 'run_by')
+        if (/^[0-9a-f]{32}$/i.test(starter)) {
+            const u = new GlideRecord('sys_user')
+            u.addEncodedQuery('sys_id=' + starter + '^active=true')
+            u.setLimit(1)
+            u.query()
+            if (u.hasNext()) add(starter)
+        }
+    }
     const group = String(prop('admin_group') || '').trim()
     if (group) {
         const m = new GlideRecord('sys_user_grmember')
         m.addEncodedQuery('group.name=' + group + '^user.active=true')
         m.query()
-        while (m.next()) { const u = str(m, 'user'); if (u && ids.indexOf(u) < 0) ids.push(u) }
+        while (m.next()) add(str(m, 'user'))
     }
     return ids.join(',')
 }
+/** Old name, kept for callers outside this module. */
+export function adminRecipients(): string { return runRecipients() }
 
 /** Script action on x_enno_pivot.run_assessment (PIV-036.02): parm1 = assessment sys_id. */
 export function onRunEvent(parm1: string) {

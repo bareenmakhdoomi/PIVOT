@@ -1,7 +1,7 @@
 // PIV-028 / 029 / 030 – gap rules: turn one assessment's results into opportunities.
 // The decisions are pure functions in rules.ts (evaluateGaps); this module reads and writes the records.
 import { gs, GlideRecord } from '@servicenow/glide'
-import { SCOPE, PROPERTIES, GAP_TYPES, GAP_RULES, OPP_ACTIVE, gapConfig, fillTemplate, impactFromStatus, GapCapability, GapOutcome } from './rules.ts'
+import { SCOPE, PROPERTIES, PROPERTY_PATHS, GAP_TYPES, GAP_RULES, OPP_ACTIVE, gapConfig, fillTemplate, impactFromStatus, resolveHighUsageThreshold, GapCapability, GapOutcome } from './rules.ts'
 
 const T = {
     capability: SCOPE + '_capability', result: SCOPE + '_result', opportunity: SCOPE + '_opportunity',
@@ -10,7 +10,7 @@ const T = {
 const str = (gr: any, f: string): string => { const v = gr.getValue(f); return v === null || v === undefined ? '' : String(v) }
 const num = (gr: any, f: string): number | null => { const v = str(gr, f); return v === '' || isNaN(Number(v)) ? null : Number(v) }
 const bool = (gr: any, f: string) => str(gr, f) === '1' || str(gr, f) === 'true'
-const prop = (name: string) => gs.getProperty(SCOPE + '.' + name, PROPERTIES[name] ? PROPERTIES[name].def : '')
+const prop = (name: string) => gs.getProperty(SCOPE + '.' + (PROPERTY_PATHS[name] || name), PROPERTIES[name] ? PROPERTIES[name].def : '')
 const OPEN = OPP_ACTIVE
 
 export type GapLog = (level: 'info' | 'warn' | 'error', step: number, message: string) => void
@@ -36,9 +36,11 @@ function writeAssessmentWorkNote(assessmentId: string, text: string) {
 }
 
 /** Runs every gap rule for every active capability against the given assessment. */
-export function runGapRules(assessmentId: string, assessmentNumber: string, add: GapLog): GapSummary {
+export function runGapRules(assessmentId: string, assessmentNumber: string, add: GapLog, capabilityIds?: string[]): GapSummary {
     const sum: GapSummary = { created: 0, updated: 0, resolved: 0, kept: 0, errors: 0 }
-    const limits = { utilization: Number(prop('utilization_threshold')), lowScore: Number(prop('low_score_threshold')), highUsage: Number(prop('high_usage_threshold')) }
+    if (capabilityIds && !capabilityIds.length) return sum
+    const highUsage = resolveHighUsageThreshold(gs.getProperty(SCOPE + '.gap.high_usage_threshold', ''), prop('high_usage_threshold'))
+    const limits = { utilization: Number(prop('utilization_threshold')), lowScore: Number(prop('low_score_threshold')), highUsage }
     const cfg = gapConfig(prop('gap_rule_config'))
 
     // outcomes per capability (inactive outcomes count as retired – PIV-029.02 / .06)
@@ -49,7 +51,8 @@ export function runGapRules(assessmentId: string, assessmentNumber: string, add:
         const cap = str(o, 'capability')
         if (!cap) continue
         ;(outcomes[cap] = outcomes[cap] || []).push({
-            id: o.getUniqueValue(), kpi: str(o, 'kpi'), status: str(o, 'status'), active: str(o, 'active') === '' || bool(o, 'active'),
+            id: o.getUniqueValue(), kpi: str(o, 'kpi'), status: str(o, 'status'),
+            active: (str(o, 'active') === '' || bool(o, 'active')) && str(o, 'status').toLowerCase() !== 'retired',
             important: bool(o, 'important_objective'), lowVolume: bool(o, 'low_volume_expected'), current: num(o, 'current_value'), target: num(o, 'target'),
         })
     }
@@ -63,6 +66,7 @@ export function runGapRules(assessmentId: string, assessmentNumber: string, add:
     const found: { [key: string]: boolean } = {}
     const c = new GlideRecord(T.capability)
     c.addQuery('active', true)
+    if (capabilityIds) c.addQuery('sys_id', 'IN', capabilityIds.join(','))
     c.query()
     while (c.next()) {
         const capId = c.getUniqueValue(), name = str(c, 'name')
@@ -79,7 +83,11 @@ export function runGapRules(assessmentId: string, assessmentNumber: string, add:
             GAP_RULES.forEach((rule) => {
                 try {
                     const ev = rule.evaluate(capability, outs, limits)
-                    ev.notes.forEach((n) => add('info', 7, name + ': ' + n + '.'))
+                    ev.notes.forEach((n) => {
+                        add('info', 7, name + ': ' + n + '.')
+                        if (rule.type === 'idle_licences' && n === 'Utilization not calculated: no purchase count')
+                            writeAssessmentWorkNote(assessmentId, name + ': ' + n)
+                    })
                     ev.gaps.forEach((g) => {
                         found[capId + '|' + g.type] = true
                         const tpl = cfg[g.type]
@@ -106,9 +114,14 @@ export function runGapRules(assessmentId: string, assessmentNumber: string, add:
                             if (linked) open.setValue('outcome', linked)
                             open.setValue('business_impact', impact === null ? '' : impact)
                             if (bool(open, 'gap_resolved')) open.setValue('gap_resolved', false)
-                            note(open, 'Found again in ' + assessmentNumber + ': measured ' + (before || '—') + ' → ' + g.measured + '.')
-                            open.update() // value, effort, assignment and state stay as the analyst left them; priority is recalculated by the business rule
-                            sum.updated++
+                            const workNote = 'Found again in ' + assessmentNumber + ': measured ' + (before || '—') + ' → ' + g.measured + '.'
+                            ;(open as any).work_notes = workNote
+                            note(open, workNote)
+                            if (open.update()) sum.updated++
+                            else {
+                                sum.errors++
+                                add('error', 7, name + ': the existing ' + g.type + ' opportunity could not be updated.')
+                            }
                         } else if (closed) {
                             sum.kept++
                             add('info', 7, name + ': ' + g.type + ' gap found again – ' + closed + ' is not reopened.')
@@ -150,27 +163,41 @@ export function runGapRules(assessmentId: string, assessmentNumber: string, add:
     const op = new GlideRecord(T.opportunity)
     op.addQuery('state', 'IN', OPEN.join(','))
     op.addQuery('type', 'IN', GAP_TYPES.join(','))
+    if (capabilityIds) op.addQuery('capability', 'IN', capabilityIds.join(','))
     op.query()
     while (op.next()) {
         if (found[str(op, 'capability') + '|' + str(op, 'type')] || bool(op, 'gap_resolved')) continue
         op.setValue('gap_resolved', true)
-        note(op, 'Gap no longer detected in ' + assessmentNumber + '.')
-        op.update() // the state is not changed – an analyst confirms the closure
-        sum.resolved++
+        const workNote = 'Gap no longer detected in ' + assessmentNumber
+        ;(op as any).work_notes = workNote
+        note(op, workNote + '.')
+        if (op.update()) sum.resolved++
+        else {
+            sum.errors++
+            add('error', 7, str(op, 'number') + ': the resolved-gap note could not be saved.')
+        }
     }
     return sum
 }
 
-/** Entry point for PivotGapRules.run(assessmentId), including its assessment summary field. */
-export function runGapRulesForAssessment(assessmentId: string): GapSummary {
+/** Entry point for PivotGapRules.run(assessmentId), including its assessment summary field and assessment log. */
+export function runGapRulesForAssessment(assessmentId: string, capabilityIds?: string[]): GapSummary {
     const assessment = new GlideRecord(T.assessment)
     if (!assessmentId || !assessment.get(String(assessmentId))) throw new Error('Assessment not found: ' + assessmentId)
     const assessmentNumber = str(assessment, 'number')
+    let existingLog: { ts: number; level: string; step: number; message: string }[] = []
+    try {
+        const parsed = JSON.parse(str(assessment, 'log') || '[]')
+        if (Array.isArray(parsed)) existingLog = parsed
+    } catch (ex) { existingLog = [] }
+
     const summary = runGapRules(String(assessmentId), assessmentNumber, (level, _step, message) => {
+        existingLog.push({ ts: new Date().getTime(), level, step: 6, message })
         if (level === 'error') gs.error('PIVOT assessment ' + assessmentNumber + ': ' + message)
         else if (level === 'warn') gs.warn('PIVOT assessment ' + assessmentNumber + ': ' + message)
         else gs.info('PIVOT assessment ' + assessmentNumber + ': ' + message)
-    })
+    }, capabilityIds)
+    assessment.setValue('log', JSON.stringify(existingLog.slice(-500)))
     assessment.setValue('opportunities_created', summary.created)
     if (!assessment.update()) throw new Error('Could not update opportunities_created for assessment ' + assessmentNumber)
     return summary

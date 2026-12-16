@@ -86,6 +86,9 @@ type ResultValues = {
     durationMs: number
 }
 
+/** Per run: capability sys_ids that already have a Result for the assessment (filled at the start of measure()). */
+const existingResults: { [assessmentId: string]: { [capabilityId: string]: boolean } } = {}
+
 function _writeResult(assessmentId: string, values: ResultValues): void {
     const purchased = values.entitled
     const allocated = values.allocated !== null && values.allocated !== undefined && isFinite(values.allocated) && values.allocated > 0
@@ -93,12 +96,19 @@ function _writeResult(assessmentId: string, values: ResultValues): void {
         : 0
     const utilization = utilizationOf(purchased, allocated).utilization
     const result = new GlideRecord(T.result)
-    result.addQuery('assessment', assessmentId)
-    result.addQuery('capability', values.capability)
-    result.setLimit(1)
-    result.query()
-    const exists = result.next()
+    let exists = false
+    // Speed: a run's first pass knows which capabilities already have a Result for this assessment (normally none).
+    const known = existingResults[assessmentId]
+    if (!known || known[values.capability]) {
+        result.addQuery('assessment', assessmentId)
+        result.addQuery('capability', values.capability)
+        result.setLimit(1)
+        result.query()
+        exists = result.next()
+    }
     if (!exists) result.initialize()
+    // The values are calculated here (score 0–100, utilization), so the edit-time range rule is not needed.
+    result.setWorkflow(false)
 
     result.setValue('assessment', assessmentId)
     result.setValue('capability', values.capability)
@@ -209,6 +219,14 @@ export function run(assessmentId: string, options?: MeasureOptions): MeasureSumm
     ;(inact as any).addAggregate('COUNT')
     inact.query()
     if (inact.next()) inactive = Number((inact as any).getAggregate('COUNT')) || 0
+
+    // Which capabilities already have a Result for this assessment (re-measure); one query instead of one per capability.
+    const have: { [capabilityId: string]: boolean } = {}
+    const prior = new GlideRecord(T.result)
+    prior.addQuery('assessment', String(assessmentId))
+    prior.query()
+    while (prior.next()) have[str(prior, 'capability')] = true
+    existingResults[String(assessmentId)] = have
 
     const capabilities = new GlideRecord(T.capability)
     capabilities.addQuery('active', true)

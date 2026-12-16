@@ -1,16 +1,18 @@
 import '@servicenow/sdk/global'
-import { Property } from '@servicenow/sdk/core'
+import { Property, BusinessRule } from '@servicenow/sdk/core'
 import { viewer, admin } from '../roles/roles.now'
 
 // PIVOT system properties (design B7). Only x_enno_pivot.* properties – global properties are never changed (certification rule).
 const access = { read: [viewer], write: [admin] }
 
-Property({ $id: Now.ID['prop-utilization-threshold'], name: 'x_enno_pivot.utilization_threshold', type: 'integer', value: 60, roles: access,
+Property({ $id: Now.ID['prop-utilization-threshold'], name: 'x_enno_pivot.gap.utilization_threshold', type: 'integer', value: 60, roles: access,
     description: 'Idle licence threshold (%). An Idle licences opportunity is raised when licence utilization is below this. Applies from the next assessment run.' })
-Property({ $id: Now.ID['prop-low-score-threshold'], name: 'x_enno_pivot.low_score_threshold', type: 'integer', value: 40, roles: access,
+Property({ $id: Now.ID['prop-low-score-threshold'], name: 'x_enno_pivot.gap.score_threshold', type: 'integer', value: 40, roles: access,
     description: 'Low adoption threshold (score 0–100). Low adoption / adoption potential when the score is below this. Applies from the next assessment run.' })
 Property({ $id: Now.ID['prop-high-usage-threshold'], name: 'x_enno_pivot.high_usage_threshold', type: 'integer', value: 70, roles: access,
     description: 'High usage threshold (score 0–100) used by the weak outcome rule. Applies from the next assessment run.' })
+Property({ $id: Now.ID['prop-gap-high-usage-threshold'], name: 'x_enno_pivot.gap.high_usage_threshold', type: 'integer', value: 70, roles: access,
+    description: 'Agreed definition of high usage (adoption score 0–100, default 70). Capabilities scoring at or above this threshold count as high usage for the Weak outcome gap rule. Applies from the next gap run.' })
 Property({ $id: Now.ID['prop-default-days-back'], name: 'x_enno_pivot.default_days_back', type: 'integer', value: 90, roles: access,
     description: 'Default look-back in days when a capability has no Days back value, and for new capabilities.' })
 Property({ $id: Now.ID['prop-priority-now'], name: 'x_enno_pivot.priority_now', type: 'string', value: '2', roles: access,
@@ -37,3 +39,27 @@ Property({ $id: Now.ID['prop-priority-weight-impact'], name: 'x_enno_pivot.prior
     description: 'Weight of Business impact in the priority formula (PIV-031.06). 1 = the simple formula.' })
 Property({ $id: Now.ID['prop-gap-rule-config'], name: 'x_enno_pivot.gap_rule_config', type: 'string', value: '', roles: access,
     description: 'Optional JSON with the approved opportunity wording and default value / effort per gap type, e.g. {"shelfware":{"title":"…","text":"{capability} is licensed but not installed…","value":4,"effort":3}}. Placeholders: {capability} {measured} {threshold} {kpi} {current} {target} {purchased} {allocated} {assessment}. Empty = PIVOT defaults (PIV-028.07 / .08).' })
+
+BusinessRule({
+    $id: Now.ID['br-gap-threshold-validation'],
+    name: 'PIVOT – Validate gap thresholds',
+    table: 'sys_properties',
+    when: 'before',
+    action: ['insert', 'update'],
+    order: 90,
+    active: true,
+    script: `(function executeRule(current, previous) {
+    var name = current.getValue('name');
+    if (name !== 'x_enno_pivot.gap.utilization_threshold' && name !== 'x_enno_pivot.gap.score_threshold') return;
+
+    var raw = String(current.getValue('value') || '').trim();
+    var value = Number(raw);
+    if (!raw || isNaN(value) || !isFinite(value) || Math.floor(value) !== value || value < 0 || value > 100) {
+        var message = 'Threshold must be a whole number from 0 to 100';
+        gs.addErrorMessage(message);
+        current.value.setError(message);
+        current.setAbortAction(true);
+    }
+})(current, previous);`,
+    description: 'Rejects non-whole or out-of-range gap thresholds when a PIVOT system property is saved.',
+})

@@ -23,6 +23,16 @@ Record({
     },
 })
 
+// PIV-064 – Portal: the same workspace on the PIVOT Service Portal (/x_enno_pivot), opened in a new browser tab.
+Record({
+    $id: Now.ID['pivot-module-portal'],
+    table: 'sys_app_module',
+    data: {
+        title: 'Portal', application: pivotMenu, link_type: 'DIRECT', query: 'x_enno_pivot?id=x_enno_pivot_home', window_name: '_blank',
+        hint: 'Open the PIVOT portal in a new tab', roles: ['x_enno_pivot.viewer'], active: true, order: 105,
+    },
+})
+
 // PIV-032.02 – My Opportunities: the active opportunities assigned to the signed-in user (any PIVOT role).
 Record({
     $id: Now.ID['pivot-module-my-opportunities'],
@@ -84,7 +94,7 @@ Record({
 Record({
     $id: Now.ID['pivot-module-gap-resolved'],
     table: 'sys_app_module',
-    data: { title: 'Gap no longer detected', application: pivotMenu, link_type: 'FILTER', name: 'x_enno_pivot_opportunity', filter: 'gap_resolved=true^stateINopen,accepted,in_progress^ORDERBYDESCsys_updated_on', hint: 'Open opportunities whose gap the last run no longer found – confirm and close them (PIV-030.05).', roles: ['x_enno_pivot.admin'], active: true, order: 355 },
+    data: { title: 'Gap no longer detected', application: pivotMenu, link_type: 'FILTER', name: 'x_enno_pivot_opportunity', filter: 'state=open^gap_resolved=true^ORDERBYDESCsys_updated_on', hint: 'Open opportunities whose gap the last run no longer found – confirm and close them (PIV-030.05).', roles: ['x_enno_pivot.admin'], active: true, order: 355 },
 })
 Record({
     $id: Now.ID['pivot-module-outcomes'],
@@ -105,4 +115,14 @@ Record({
     $id: Now.ID['pivot-module-properties'],
     table: 'sys_app_module',
     data: { title: 'Properties', application: pivotMenu, link_type: 'FILTER', name: 'sys_properties', filter: 'nameSTARTSWITHx_enno_pivot.', roles: ['x_enno_pivot.admin'], active: true, order: 230 },
+})
+Record({
+    $id: Now.ID['pivot-module-weekly-schedule'],
+    table: 'sys_app_module',
+    data: {
+        title: 'Weekly assessment schedule', application: pivotMenu, link_type: 'DIRECT',
+        query: 'sysauto_script.do?sys_id=77843af778b5490eb3f20d46c4b09c5d',
+        hint: 'Change the day or time of the PIVOT weekly assessment. PIVOT admins only.',
+        roles: ['x_enno_pivot.admin'], active: true, order: 235,
+    },
 })

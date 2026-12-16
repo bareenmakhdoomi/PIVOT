@@ -149,7 +149,7 @@
 <p><strong>Baseline lock:</strong> the first measured value becomes the baseline and is then locked, so the improvement stays honest. Only a PIVOT admin can change a locked baseline, and only with a reason; the old value, new value and reason are stored. Improvement = (actual − baseline) ÷ (target − baseline), direction-aware.</p>
 <h2>Assessment runs</h2>
 <h3>Schedule</h3>
-<p>The scheduled job <strong>PIVOT weekly assessment</strong> runs every <strong>Sunday at 02:00</strong> (instance time). To change the day or time, open System Definition &gt; Scheduled Jobs, open the job and change Run / Day / Time. Only one assessment runs at a time; a run queued or running blocks the next one, and the weekly job skips with "PIVOT weekly run skipped: assessment already running".</p>
+<p>The scheduled job <strong>PIVOT weekly assessment</strong> runs every <strong>Sunday at 02:00</strong> (instance time). PIVOT admins can open <strong>PIVOT &gt; Administration &gt; Weekly assessment schedule</strong> and change <strong>Run / Day / Time</strong>. Analysts cannot open or change this job. Only one assessment runs at a time; a run queued or running blocks the next one, and the weekly job skips with "PIVOT weekly run skipped: assessment already running".</p>
 <h3>Run Now</h3>
 <p>Click <strong>Run assessment now</strong> on the Assessment list (PIVOT admins only), or <strong>+ Run assessment now</strong> in the workspace Assessments view. The run is queued and runs in the background; the list and the workspace show "step n of 10". A second click while one runs is refused with "An assessment is already running. Try again when it completes."</p>
 <h3>Read the run log</h3>

@@ -2,11 +2,11 @@ import '@servicenow/sdk/global'
 import { Test } from '@servicenow/sdk/core'
 import { admin, analyst } from '../roles/roles.now'
 
-// PIV-034.07 – a successful run and a forced failure of the priority step
+// PIV-034.07 / STRY0015452 / STRY0015453 / STRY0015456 – scheduled run audit fields and forced step failures
 Test({
     $id: Now.ID['atf-engine-success-failure'],
     name: 'PIVOT – Assessment run: success and forced failure',
-    description: 'A normal run ends Complete (or Completed with warnings) with the 8 step lines in order: discover, measure, score, outcomes, gaps, priority, roadmap, notify. A run whose priority step is forced to throw ends Failed, logs "Step priority failed", and has no roadmap or notify line. Needs no other assessment Queued or Running.',
+    description: 'The installed weekly assessment job is active for Sunday at 02:00. A weekly run records run date, execution user, and positive duration. It completes with the 8 steps in order. Runs forced to fail in score and priority end Failed, log the failed step and error, and do not run later steps. Needs no other assessment Queued or Running.',
     active: true,
     failOnServerError: false,
 }, (atf) => {
@@ -14,18 +14,41 @@ Test({
         $id: Now.ID['atf-engine-success-failure-step'],
         script: `(function(outputs, steps, params, stepResult, assertEqual) {
     var A = require('x_enno_pivot/pivot/0.0.1/src/server/pivot/assessment.ts');
+    var job = new GlideRecord('sysauto_script');
+    job.addQuery('name', 'PIVOT weekly assessment');
+    job.setLimit(1);
+    job.query();
+    var hasJob = job.next();
+    assertEqual({ name: 'weekly assessment job is installed', shouldbe: true, value: hasJob });
+    if (!hasJob) return false;
+    assertEqual({ name: 'weekly assessment job is active', shouldbe: '1', value: job.getValue('active') });
+    assertEqual({ name: 'weekly assessment schedule is Weekly', shouldbe: 'Weekly', value: job.getDisplayValue('run_type') });
+    assertEqual({ name: 'weekly assessment schedule is Sunday', shouldbe: 'Sunday', value: job.getDisplayValue('run_dayofweek') });
+    assertEqual({ name: 'weekly assessment time is 02:00:00', shouldbe: true, value: /(?:^| )02:00:00$/.test(String(job.getValue('run_time') || '')) });
     var names = function (id) {
         var a = new GlideRecord('x_enno_pivot_assessment'); a.get(id);
         var log = JSON.parse(a.getValue('log') || '[]'), out = [];
         for (var i = 0; i < log.length; i++) { var m = /^([a-z]+): \\d+ .* in [\\d.]+ s$/.exec(log[i].message); if (m) out.push(m[1]); }
-        return { status: a.getValue('status'), steps: out.join(','), log: a.getValue('log') || '', duration: a.getValue('duration'), runDate: a.getValue('run_date') };
+        return { status: a.getValue('status'), steps: out.join(','), log: a.getValue('log') || '', duration: a.getValue('duration'), runDate: a.getValue('run_date'), runBy: a.getValue('run_by') };
     };
-    var ok = A.runAssessment('run_now', gs.getUserID());
-    assertEqual({ name: 'run started', shouldbe: true, value: !!ok.sysId });
-    var r1 = names(ok.sysId);
+    var scheduledUser = gs.getUserID();
+    var scheduledStart = new GlideDateTime().getValue();
+    A.weeklyJob();
+    var scheduled = new GlideRecord('x_enno_pivot_assessment');
+    scheduled.addQuery('trigger', 'weekly');
+    scheduled.addQuery('run_by', scheduledUser);
+    scheduled.addQuery('run_date', '>=', scheduledStart);
+    scheduled.orderByDesc('run_date');
+    scheduled.setLimit(1);
+    scheduled.query();
+    var scheduledId = scheduled.next() ? String(scheduled.getUniqueValue()) : '';
+    assertEqual({ name: 'scheduled assessment was created', shouldbe: true, value: !!scheduledId });
+    var r1 = names(scheduledId);
     assertEqual({ name: 'status Complete', shouldbe: true, value: r1.status == 'complete' || r1.status == 'complete_with_warnings' });
     assertEqual({ name: '8 steps in order', shouldbe: 'discover,measure,score,outcomes,gaps,priority,roadmap,notify', value: r1.steps });
-    assertEqual({ name: 'duration filled', shouldbe: true, value: !!r1.duration });
+    assertEqual({ name: 'scheduled run date recorded', shouldbe: true, value: !!r1.runDate });
+    assertEqual({ name: 'scheduled run by is the execution user', shouldbe: scheduledUser, value: r1.runBy });
+    assertEqual({ name: 'scheduled duration is greater than zero', shouldbe: true, value: !!r1.duration && new GlideDateTime(r1.duration).getNumericValue() > 0 });
     var discovery = /discover: (\\d+) capabilities created or updated/.exec(r1.log);
     if (discovery && Number(discovery[1]) > 0) {
         var found = new GlideRecord('x_enno_pivot_capability');
@@ -45,6 +68,13 @@ Test({
     assertEqual({ name: 'forced failure → Failed', shouldbe: 'failed', value: r2.status });
     assertEqual({ name: 'failed step named', shouldbe: true, value: r2.log.indexOf('Step priority failed') > -1 });
     assertEqual({ name: 'roadmap step not run', shouldbe: 'discover,measure,score,outcomes,gaps', value: r2.steps });
+
+    var scoreFailure = A.runAssessment('run_now', gs.getUserID(), { failAt: 'score' });
+    assertEqual({ name: 'score failure run created', shouldbe: true, value: !!scoreFailure.sysId });
+    var r3 = names(scoreFailure.sysId);
+    assertEqual({ name: 'score exception marks assessment Failed', shouldbe: 'failed', value: r3.status });
+    assertEqual({ name: 'score failure logs step and error message', shouldbe: true, value: /Step score failed: Forced failure for the test/.test(r3.log) });
+    assertEqual({ name: 'score failure stops before later steps', shouldbe: 'discover,measure', value: r3.steps });
     stepResult.setOutputMessage('Success and failure paths passed.');
     return true;
 })(outputs, steps, params, stepResult, assertEqual);`,

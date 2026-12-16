@@ -9,7 +9,8 @@ const SCOPE = 'x_enno_pivot';
 const PROP_META = [
   ['utilization_threshold', 'Idle licence threshold', '%', 'Idle licences opportunity when utilization is below this.'],
   ['low_score_threshold', 'Low adoption threshold', 'score', 'Low adoption / adoption potential when the score is below this.'],
-  ['high_usage_threshold', 'High usage threshold', 'score', 'Score that counts as high usage (weak outcome rule).'],
+  ['high_usage_threshold', 'High usage threshold (legacy)', 'score', 'Legacy high usage threshold property.'],
+  ['gap.high_usage_threshold', 'High usage threshold', 'score', 'Agreed definition of high usage (70 or more by default) used by the Weak outcome rule.'],
   ['default_days_back', 'Default look-back', 'days', 'Default look-back when a capability has no Days back value and for new capabilities.'],
   ['priority_now', 'Priority for Now', '', 'Priority at or above this goes to Now.'],
   ['priority_next', 'Priority for Next', '', 'Priority at or above this (and below Now) goes to Next.'],
@@ -19,7 +20,7 @@ const PROP_META = [
   ['slow_capability_seconds', 'Slow capability warning', 's', 'Log a warning when one capability takes longer.'],
   ['log_level', 'Assessment log level', '', 'Controls PIVOT assessment log detail. Error skips per-capability timing entries.'],
   ['timed_run_threshold_minutes', 'Timed run threshold', 'minutes', 'Architect-agreed full assessment time limit; 0 disables the threshold.'],
-  ['admin_group', 'Run email recipients', '', 'Group whose active members also get the run complete / failed emails. Every active PIVOT admin always gets them.'],
+  ['admin_group', 'Run email recipients', '', 'Group whose active members get the run complete / failed emails. The admin who starts a run with Run Now gets them too; other PIVOT admins only if they are in this group.'],
   ['ai_enabled', 'AI features (Now Assist)', '', 'Turns all PIVOT AI features on or off. PIVOT works fully without them (NFR-AI-02).'],
   ['support_email', 'Support email', '', 'Contact Support requests are emailed here and the address is shown on the page.'],
   ['support_critical_email', 'Critical issue email', '', 'Shown for production outages; Critical requests are also emailed here.'],
@@ -57,7 +58,11 @@ export function createPV(first, api) {
   const now = () => S.serverNow + (Date.now() - T0);
 
   function ingest(snap) {
+    // Names typed all in lower case in the user record ("bareen makhdoomi") are shown with capitals.
+    const properName = n => (typeof n === 'string' && n && n === n.toLowerCase() ? n.replace(/(^|[\s'-])([a-z])/g, (m, p1, c) => p1 + c.toUpperCase()) : n);
     D.users = snap.users || {};
+    Object.keys(D.users).forEach(k => { const u = D.users[k]; if (u && u.name) u.name = properName(u.name).replace(/\s{2,}/g, ' '); });
+    D.properName = properName;
     D.families = snap.families || [];
     D.families.forEach(f => { LABELS.family[f.value] = f.label; });
     D.instance = snap.instance || {};
@@ -145,11 +150,16 @@ export function createPV(first, api) {
     if (!active || progressTimer || !api.running) { if (!active) S.progress = null; return; }
     progressTimer = setInterval(() => {
       api.running().then(p => {
-        if (!p || !p.number) { clearInterval(progressTimer); progressTimer = null; S.progress = null; reload().catch(() => {}); return; }
+        if (!p || !p.number) {
+          const ended = (S.progress && S.progress.number) || ((S.assessments.find(a => a.status === 'running' || a.status === 'queued') || {}).number);
+          clearInterval(progressTimer); progressTimer = null; S.progress = null;
+          reload().then(() => { if (ended) emit({ type: 'run', number: ended, done: true }); }).catch(() => {});
+          return;
+        }
         const changed = !S.progress || S.progress.step !== p.step || S.progress.last_message !== p.last_message;
         S.progress = p; if (changed) emit({ type: 'run', number: p.number });
       }).catch(() => {});
-    }, 5000);
+    }, 3000);
   }
   function act(body, opts) {
     return api.act(body)
@@ -292,7 +302,9 @@ export function createPV(first, api) {
     runNow() {
       if (!S.engine) return Promise.resolve({ ok: false, error: 'The assessment engine arrives in Sprint 4. Runs cannot be started from PIVOT yet.' });
       if (!can('assessment.run')) return denied('Only PIVOT admins can start a run.');
-      return act({ action: 'runNow' }); // PIV-036 – queued on the server and run in the background by the event
+      // PIV-036 – queued on the server and run in the background by the event. Answer at once; the reload that starts the
+      // progress poll runs behind it, so the progress card appears without waiting for the full data load.
+      return act({ action: 'runNow' }, { reload: false }).then(r => { if (r.ok) reload().catch(() => {}); return r; });
     },
 
     // ----- opportunities -----
@@ -374,7 +386,7 @@ export function createPV(first, api) {
     _outRow(x, ores) {
       const y = clone(x), r = (ores || latestOutRes())[x.id] || outcomeEval(x, null);
       y.current_value = r.actual; y.improvement = r.improvement; y.status = r.status || 'not_measured'; y.statusLabel = LABELS.outcome[y.status];
-      y.capabilityName = (cap(x.capability) || {}).name || ''; y.ownerName = x.ownerName || fmt.user(x.owner); y.ownerActive = x.ownerActive !== false;
+      y.capabilityName = (cap(x.capability) || {}).name || ''; y.ownerName = x.ownerName ? (D.properName ? D.properName(x.ownerName) : x.ownerName).replace(/\s{2,}/g, ' ') : fmt.user(x.owner); y.ownerActive = x.ownerActive !== false;
       y.trend = completedRuns().slice(-8).map(a => { const rr = (S.outcomeResults[a.number] || {})[x.id]; return rr ? rr.actual : null; });
       return y;
     },
@@ -393,7 +405,7 @@ export function createPV(first, api) {
 
     // ----- dashboard (B12) -----
     dashboard() {
-      const a = store.latest(), caps = store.capabilities({ view: 'active' }), outs = store.outcomes(), rm = store.roadmap();
+      const a = store.latest(), caps = store.capabilities({ view: 'active' }), outs = store.outcomes().filter(o => o.active !== false), rm = store.roadmap(); // inactive outcomes are skipped by every run
       const byStatus = { improved: 0, on_target: 0, below_target: 0, not_measured: 0 }; outs.forEach(o => { byStatus[o.status] = (byStatus[o.status] || 0) + 1; });
       const licensed = caps.filter(c => c.licensed);
       return {
@@ -412,7 +424,8 @@ export function createPV(first, api) {
       const out = [], res = latestRes(), ores = latestOutRes();
       S.outcomes.forEach(o => {
         const r = res[o.capability], or = ores[o.id] || {}, c = cap(o.capability); if (!r || r.score == null || !c || o.active === false) return; // PIV-040: active outcomes only, as the gap rules
-        if (r.score >= P('high_usage_threshold') && or.status === 'below_target') out.push({ kind: 'high_usage_below_target', capability: c.name, capabilityId: c.id, outcome: o.kpi, score: r.score, current: or.actual, target: o.target, text: c.name + ' is used a lot (score ' + Math.round(r.score) + ') but “' + o.kpi + '” is below target: ' + (or.actual == null ? '—' : fmt.num(or.actual, 1)) + ' against a target of ' + (o.target == null ? '—' : fmt.num(o.target, 1)) + '.' });
+        const hi = P('gap.high_usage_threshold') != null ? P('gap.high_usage_threshold') : P('high_usage_threshold');
+        if (r.score >= hi && or.status === 'below_target') out.push({ kind: 'high_usage_below_target', capability: c.name, capabilityId: c.id, outcome: o.kpi, score: r.score, current: or.actual, target: o.target, text: c.name + ' is used a lot (score ' + Math.round(r.score) + ') but “' + o.kpi + '” is below target: ' + (or.actual == null ? '—' : fmt.num(or.actual, 1)) + ' against a target of ' + (o.target == null ? '—' : fmt.num(o.target, 1)) + '.' });
         if (r.score < P('low_score_threshold') && o.important_objective) out.push({ kind: 'low_usage_important', capability: c.name, capabilityId: c.id, outcome: o.objective, score: r.score, text: c.name + ' has low usage (score ' + Math.round(r.score) + ') but supports an important objective: “' + o.objective + '”.' });
       });
       return out;
