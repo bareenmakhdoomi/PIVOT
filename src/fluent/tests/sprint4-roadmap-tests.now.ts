@@ -27,7 +27,6 @@ Test({
     };
     var p09 = mk('shelfware', 0.9, 'open'), p1 = mk('idle_licences', 1, 'open'), p19 = mk('low_adoption', 1.9, 'open'), p2 = mk('not_measured', 2, 'open');
     var rej = mk('weak_outcome', 3, 'open');
-    var r = new GlideRecord('x_enno_pivot_opportunity'); r.get(rej); r.setValue('state', 'rejected'); r.setValue('rejection_reason', 'Rejected by the ATF roadmap test'); r.update();
     var res = new x_enno_pivot.PivotRoadmap().generate(asmId);
     assertEqual({ name: 'generate ok', shouldbe: true, value: res.ok });
     var phase = function (oppId) { var i = new GlideRecord('x_enno_pivot_roadmap_item'); i.addQuery('opportunity', oppId); i.query(); return i.next() ? i.getValue('phase') + '/' + i.getValue('assessment') : 'none'; };
@@ -35,7 +34,15 @@ Test({
     assertEqual({ name: '1 → Next', shouldbe: 'next/' + asmId, value: phase(p1) });
     assertEqual({ name: '1.9 → Next', shouldbe: 'next/' + asmId, value: phase(p19) });
     assertEqual({ name: '2 → Now', shouldbe: 'now/' + asmId, value: phase(p2) });
-    assertEqual({ name: 'Rejected → no item', shouldbe: 'none', value: phase(rej) });
+    assertEqual({ name: 'active opportunity has a roadmap item before rejection', shouldbe: 'now/' + asmId, value: phase(rej) });
+    var rejected = new GlideRecord('x_enno_pivot_opportunity');
+    rejected.get(rej);
+    rejected.setValue('state', 'rejected');
+    rejected.setValue('rejection_reason', 'Rejected by the ATF roadmap test');
+    assertEqual({ name: 'opportunity transitions to Rejected', shouldbe: true, value: !!rejected.update() });
+    var regenerated = new x_enno_pivot.PivotRoadmap().generate(asmId);
+    assertEqual({ name: 'regeneration removes the rejected opportunity roadmap item', shouldbe: 'none', value: phase(rej) });
+    assertEqual({ name: 'regeneration reports the rejected item removed', shouldbe: true, value: regenerated.removed >= 1 });
     var count = new GlideAggregate('x_enno_pivot_roadmap_item'); count.addAggregate('COUNT'); count.query(); count.next();
     var before = count.getAggregate('COUNT');
     var bad = new x_enno_pivot.PivotRoadmap().generate('00000000000000000000000000000000');
