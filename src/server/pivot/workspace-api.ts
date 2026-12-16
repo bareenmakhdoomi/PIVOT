@@ -5,7 +5,7 @@
 import { gs, GlideRecord, GlideRecordSecure, GlideAggregate, GlideDateTime } from '@servicenow/glide'
 import {
     SCOPE, FAMILIES, PROPERTIES, PROPERTY_PATHS, Errors, initialsOf, priorityOf, priorityReason, validateScores, validateRejection, OPP_ACTIVE,
-    validateCapability, validateOutcome, validateManualValueDate, validateProperty,
+    validateCapability, validateOutcome, validateManualValueDate, validateProperty, rawImprovement,
 } from './rules.ts'
 import { startRunNow } from './assessment.ts'
 import * as AI from './ai.ts'
@@ -205,7 +205,8 @@ function buildSnapshot() {
         o.query()
         while (o.next()) {
             const n = numberOf[str(o, 'assessment')]
-            if (n) outcomeResults[n][str(o, 'outcome')] = { actual: num(o, 'actual'), improvement: num(o, 'improvement_pct'), status: str(o, 'outcome_status') || 'not_measured' }
+            const raw = rawImprovement(num(o, 'baseline'), num(o, 'target'), num(o, 'actual')) // S237: improvement is capped at 100; beaten keeps the full figure
+            if (n) outcomeResults[n][str(o, 'outcome')] = { actual: num(o, 'actual'), improvement: num(o, 'improvement_pct'), status: str(o, 'outcome_status') || 'not_measured', beaten: raw !== null && raw > 100 ? raw : null }
         }
     }
 

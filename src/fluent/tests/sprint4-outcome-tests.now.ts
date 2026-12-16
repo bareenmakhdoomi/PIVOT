@@ -5,7 +5,7 @@ import { Test } from '@servicenow/sdk/core'
 Test({
     $id: Now.ID['atf-outcome-improvement-status'],
     name: 'PIVOT – Outcome improvement % and status rules',
-    description: 'Higher is better: baseline 100, target 200 → actual 150 = 50% Improved, 250 = 150% On target, 90 = -10% Below target, 200 On target, 100 Below target. Lower is better: baseline 100, target 60 → 80 = 50% Improved, 110 = -25% Below target, 55 On target. Target equals baseline → empty improvement. No actual, no baseline or no target → Not Measured.',
+    description: 'Higher is better: baseline 100, target 200 → actual 150 = 50% Improved, 250 = 100% (capped; reason \u201cTarget beaten: 150% of the planned improvement\u201d) On target, 90 = -10% Below target, 200 On target, 100 Below target. Lower is better: baseline 100, target 60 → 80 = 50% Improved, 110 = -25% Below target, 55 On target. Target equals baseline → empty improvement. No actual, no baseline or no target → Not Measured.',
     active: true,
     failOnServerError: true,
 }, (atf) => {
@@ -17,7 +17,11 @@ Test({
     var L = function (b, t) { return { direction: 'lower_better', baseline: b, target: t }; };
     assertEqual({ name: 'higher 150 → 50%', shouldbe: 50, value: R.outcomeStatus(H(100, 200), 150).improvement });
     assertEqual({ name: 'higher 150 → Improved', shouldbe: 'improved', value: R.outcomeStatus(H(100, 200), 150).status });
-    assertEqual({ name: 'higher 250 → 150% (not capped)', shouldbe: 150, value: R.outcomeStatus(H(100, 200), 250).improvement });
+    assertEqual({ name: 'higher 250 → capped at 100%', shouldbe: 100, value: R.outcomeStatus(H(100, 200), 250).improvement });
+    assertEqual({ name: 'higher 250 → reason keeps 150%', shouldbe: 'Target beaten: 150% of the planned improvement', value: R.outcomeStatus(H(100, 200), 250).reason });
+    assertEqual({ name: 'lower 40 (100 → 50) → capped at 100%', shouldbe: 100, value: R.outcomeStatus(L(100, 50), 40).improvement });
+    assertEqual({ name: 'lower 40 (100 → 50) → reason keeps 120%', shouldbe: 'Target beaten: 120% of the planned improvement', value: R.outcomeStatus(L(100, 50), 40).reason });
+    assertEqual({ name: 'exactly at target → 100%, no beaten reason', shouldbe: '', value: R.outcomeStatus(H(100, 200), 200).reason });
     assertEqual({ name: 'higher 250 → On target', shouldbe: 'on_target', value: R.outcomeStatus(H(100, 200), 250).status });
     assertEqual({ name: 'higher 90 → -10%', shouldbe: -10, value: R.outcomeStatus(H(100, 200), 90).improvement });
     assertEqual({ name: 'higher 200 → On target', shouldbe: 'on_target', value: R.outcomeStatus(H(100, 200), 200).status });

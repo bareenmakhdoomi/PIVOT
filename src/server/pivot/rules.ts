@@ -265,14 +265,25 @@ export function overallScore(rows: { score: number | null; weight: number | null
 }
 
 /** Outcome status from baseline, target and the measured value (design B6). */
-export function outcomeStatus(o: { baseline: number | null; target: number | null; direction: string }, actual: number | null): { status: string; improvement: number | null; reason: string } {
+/** Improvement % before the cap: (actual − baseline) ÷ (target − baseline) × 100, one decimal; null when it cannot be worked out. */
+export function rawImprovement(baseline: number | null, target: number | null, actual: number | null): number | null {
+    if (actual === null || actual === undefined || isNaN(actual) || baseline === null || baseline === undefined || target === null || target === undefined) return null
+    const span = target - baseline
+    return span === 0 ? null : Math.round(((actual - baseline) / span) * 1000) / 10
+}
+
+/** Outcome status and improvement %. The improvement is capped at 100 (target reached); when the target is beaten the
+ *  reason keeps the full figure, e.g. "Target beaten: 150% of the planned improvement" (S237). */
+export function outcomeStatus(o: { baseline: number | null; target: number | null; direction: string }, actual: number | null): { status: string; improvement: number | null; reason: string; beaten?: number | null } {
     if (actual === null || actual === undefined || isNaN(actual)) return { status: 'not_measured', improvement: null, reason: 'No measured value' }
     if (o.baseline === null || o.baseline === undefined) return { status: 'not_measured', improvement: null, reason: 'No baseline captured yet' }
     if (o.target === null || o.target === undefined) return { status: 'not_measured', improvement: null, reason: 'No target set' }
     const span = o.target - o.baseline
-    const imp = span === 0 ? null : Math.round(((actual - o.baseline) / span) * 1000) / 10
+    const raw = rawImprovement(o.baseline, o.target, actual)
+    const imp = raw === null ? null : Math.min(100, raw)
+    const beaten = raw !== null && raw > 100 ? raw : null
     const reached = o.direction === 'lower_better' ? actual <= o.target : actual >= o.target
-    return { status: reached ? 'on_target' : imp !== null && imp > 0 ? 'improved' : 'below_target', improvement: imp, reason: span === 0 ? 'Target equals baseline' : '' }
+    return { status: reached ? 'on_target' : imp !== null && imp > 0 ? 'improved' : 'below_target', improvement: imp, beaten, reason: span === 0 ? 'Target equals baseline' : beaten !== null ? 'Target beaten: ' + beaten + '% of the planned improvement' : '' }
 }
 
 /** Look-back window for a KPI period. */

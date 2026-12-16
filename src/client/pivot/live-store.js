@@ -106,9 +106,10 @@ export function createPV(first, api) {
   function measured(c) { return !!(c.installed && c.measure_table && c.target != null && c.target > 0); }
   function outcomeEval(o, actual) {
     if (actual == null || o.baseline == null || o.target == null) return { actual, improvement: null, status: 'not_measured' };
-    const span = o.target - o.baseline, imp = span === 0 ? null : (actual - o.baseline) / span * 100;
+    const span = o.target - o.baseline, raw = span === 0 ? null : r1((actual - o.baseline) / span * 100);
     const reached = o.direction === 'lower_better' ? actual <= o.target : actual >= o.target;
-    return { actual, improvement: imp == null ? null : r1(imp), status: reached ? 'on_target' : (imp > 0 ? 'improved' : 'below_target') };
+    // S237: improvement capped at 100 %; beaten keeps the full figure when the target is passed
+    return { actual, improvement: raw == null ? null : Math.min(100, raw), beaten: raw != null && raw > 100 ? raw : null, status: reached ? 'on_target' : (raw > 0 ? 'improved' : 'below_target') };
   }
   // PIV-031: same rule as the server (rules.ts). Empty business impact = no outcome data, not counted; weights apply.
   function weights() { const wv = P('priority_weight_value'), wi = P('priority_weight_impact'); return [wv > 0 ? wv : 1, wi === 0 || wi > 0 ? wi : 1]; }
@@ -385,7 +386,7 @@ export function createPV(first, api) {
     },
     _outRow(x, ores) {
       const y = clone(x), r = (ores || latestOutRes())[x.id] || outcomeEval(x, null);
-      y.current_value = r.actual; y.improvement = r.improvement; y.status = r.status || 'not_measured'; y.statusLabel = LABELS.outcome[y.status];
+      y.current_value = r.actual; y.improvement = r.improvement; y.beaten = r.beaten == null ? null : r.beaten; y.status = r.status || 'not_measured'; y.statusLabel = LABELS.outcome[y.status];
       y.capabilityName = (cap(x.capability) || {}).name || ''; y.ownerName = x.ownerName ? (D.properName ? D.properName(x.ownerName) : x.ownerName).replace(/\s{2,}/g, ' ') : fmt.user(x.owner); y.ownerActive = x.ownerActive !== false;
       y.trend = completedRuns().slice(-8).map(a => { const rr = (S.outcomeResults[a.number] || {})[x.id]; return rr ? rr.actual : null; });
       return y;

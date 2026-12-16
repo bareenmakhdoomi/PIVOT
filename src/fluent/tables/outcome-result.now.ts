@@ -15,7 +15,7 @@ export const x_enno_pivot_outcome_result = Table({
         baseline: DecimalColumn({ label: 'Baseline' }),
         actual: DecimalColumn({ label: 'Actual' }),
         target: DecimalColumn({ label: 'Target' }),
-        improvement_pct: DecimalColumn({ label: 'Improvement %' }),
+        improvement_pct: DecimalColumn({ label: 'Improvement %', hint: 'Progress from baseline to target, capped at 100%. When the target is beaten, Reason shows the full figure, for example "Target beaten: 150% of the planned improvement".' }),
         outcome_status: ChoiceColumn({ dropdown: 'dropdown_without_none',
             label: 'Outcome status', default: 'not_measured',
             hint: 'On target: actual meets or beats the target. Improved: better than the baseline but not at target. Below target: equal to or worse than the baseline. Not measured: no baseline, no actual or no target.',
