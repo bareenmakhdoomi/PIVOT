@@ -822,7 +822,7 @@ function reportsView() {
 /* =====================================================================
    SETTINGS (admin) — the PIVOT system properties
    ===================================================================== */
-const SET_TABS = { 'Scoring & priority': ['utilization_threshold', 'low_score_threshold', 'gap.high_usage_threshold', 'priority_now', 'priority_next', 'default_days_back', 'slow_capability_seconds'], 'AI features': ['ai_enabled'], 'Data sources': [], 'Access': [], 'Notifications': ['admin_group'], 'Support': ['support_email', 'support_critical_email', 'privacy_email'] };
+const SET_TABS = { 'Scoring & priority': ['utilization_threshold', 'low_score_threshold', 'gap.high_usage_threshold', 'priority_now', 'priority_next', 'priority_weight_value', 'priority_weight_impact', 'priority_weight_effort', 'default_days_back', 'slow_capability_seconds'], 'AI features': ['ai_enabled'], 'Data sources': [], 'Access': [], 'Notifications': ['admin_group'], 'Support': ['support_email', 'support_critical_email', 'privacy_email'] };
 function settingsView() {
   const s = st.settings, edit = S.can('settings.edit'), props = S.properties(), pend = Object.keys(s.pending).length;
   const row = p => {

@@ -37,6 +37,8 @@ Property({ $id: Now.ID['prop-priority-weight-value'], name: 'x_enno_pivot.priori
     description: 'Weight of Value in Priority = (value × weight + business impact × weight) ÷ effort (PIV-031.06). 1 = the simple formula.' })
 Property({ $id: Now.ID['prop-priority-weight-impact'], name: 'x_enno_pivot.priority_weight_impact', type: 'string', value: '1', roles: access,
     description: 'Weight of Business impact in the priority formula (PIV-031.06). 1 = the simple formula.' })
+Property({ $id: Now.ID['prop-priority-weight-effort'], name: 'x_enno_pivot.priority_weight_effort', type: 'string', value: '1', roles: access,
+    description: 'Weight of Effort in Priority = (value × weight + business impact × weight) ÷ (effort × weight) (STRY0015434). 1 = the simple formula.' })
 Property({ $id: Now.ID['prop-gap-rule-config'], name: 'x_enno_pivot.gap_rule_config', type: 'string', value: '', roles: access,
     description: 'Optional JSON with the approved opportunity wording and default value / effort per gap type, e.g. {"shelfware":{"title":"…","text":"{capability} is licensed but not installed…","value":4,"effort":3}}. Placeholders: {capability} {measured} {threshold} {kpi} {current} {target} {purchased} {allocated} {assessment}. Empty = PIVOT defaults (PIV-028.07 / .08).' })
 

@@ -16,6 +16,7 @@ const PROP_META = [
   ['priority_next', 'Priority for Next', '', 'Priority at or above this (and below Now) goes to Next.'],
   ['priority_weight_value', 'Priority weight: value', '×', 'Value is multiplied by this in the priority (0–10, default 1).'],
   ['priority_weight_impact', 'Priority weight: business impact', '×', 'Business impact is multiplied by this in the priority (0–10, default 1).'],
+  ['priority_weight_effort', 'Priority weight: effort', '×', 'Effort is multiplied by this in the priority (above 0–10, default 1).'],
   ['gap_rule_config', 'Gap rule texts and defaults', 'JSON', 'Optional JSON per gap type: title, text, value, effort. Leave empty for the built-in defaults.'],
   ['slow_capability_seconds', 'Slow capability warning', 's', 'Log a warning when one capability takes longer.'],
   ['log_level', 'Assessment log level', '', 'Controls PIVOT assessment log detail. Error skips per-capability timing entries.'],
@@ -112,14 +113,14 @@ export function createPV(first, api) {
     return { actual, improvement: raw == null ? null : Math.min(100, raw), beaten: raw != null && raw > 100 ? raw : null, status: reached ? 'on_target' : (raw > 0 ? 'improved' : 'below_target') };
   }
   // PIV-031: same rule as the server (rules.ts). Empty business impact = no outcome data, not counted; weights apply.
-  function weights() { const wv = P('priority_weight_value'), wi = P('priority_weight_impact'); return [wv > 0 ? wv : 1, wi === 0 || wi > 0 ? wi : 1]; }
+  function weights() { const wv = P('priority_weight_value'), wi = P('priority_weight_impact'), we = P('priority_weight_effort'); return [wv > 0 ? wv : 1, wi === 0 || wi > 0 ? wi : 1, we > 0 ? we : 1]; }
   function priorityReason(v, i, e, p) {
-    const [wv, wi] = weights(), vs = wv === 1 ? String(v) : wv + '×' + v;
-    if (i == null) return vs + ' ÷ ' + e + ' = ' + fmt.pri(p) + ' – no outcome data, impact not counted';
+    const [wv, wi, we] = weights(), vs = wv === 1 ? String(v) : wv + '×' + v, ef = we === 1 ? String(e) : '(' + we + '×' + e + ')';
+    if (i == null) return vs + ' ÷ ' + ef + ' = ' + fmt.pri(p) + ' – no outcome data, impact not counted';
     const words = [];
     if (v >= 4) words.push('high value'); else if (v <= 2) words.push('low value');
     if (e <= 2) words.push('low effort'); else if (e >= 4) words.push('high effort');
-    return '(' + vs + ' + ' + (wi === 1 ? String(i) : wi + '×' + i) + ') ÷ ' + e + ' = ' + fmt.pri(p) + (words.length ? ' – ' + words.join(', ') : '');
+    return '(' + vs + ' + ' + (wi === 1 ? String(i) : wi + '×' + i) + ') ÷ ' + ef + ' = ' + fmt.pri(p) + (words.length ? ' – ' + words.join(', ') : '');
   }
   function previewRoles() {
     // Admins can preview every role; others their own roles and Viewer. The server always uses the real roles.
@@ -349,7 +350,7 @@ export function createPV(first, api) {
     assign: (num, userId) => (can('opportunity.work') ? act({ action: 'assign', number: num, user: userId || '' }) : denied()),
     addNote: (num, text) => (can('opportunity.work') ? act({ action: 'note', number: num, text }) : denied()),
     editScores: (num, f) => (can('opportunity.work') ? act({ action: 'scores', number: num, value: f.value, business_impact: f.business_impact, effort: f.effort }) : denied('Only analysts and admins can change value, impact or effort.')),
-    preview(f) { const v = +f.value, blank = f.business_impact == null || String(f.business_impact).trim() === '', i = blank ? null : +f.business_impact, e = +f.effort; if (!(e >= 1)) return null; const [wv, wi] = weights(), p = r2((v * wv + (i == null ? 0 : i * wi)) / e); return { priority: p, phase: phaseOf(p), reason: priorityReason(v, i, e, p) }; },
+    preview(f) { const v = +f.value, blank = f.business_impact == null || String(f.business_impact).trim() === '', i = blank ? null : +f.business_impact, e = +f.effort; if (!(e >= 1)) return null; const [wv, wi, we] = weights(), p = r2((v * wv + (i == null ? 0 : i * wi)) / (e * we)); return { priority: p, phase: phaseOf(p), reason: priorityReason(v, i, e, p) }; },
 
     // ----- roadmap -----
     roadmap() {

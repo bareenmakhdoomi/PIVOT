@@ -24,9 +24,10 @@ export function opportunityBefore(current: any, previous: any) {
             const impact = i === null || i === '' ? null : Number(i)
             const wv = Number(gs.getProperty(SCOPE + '.priority_weight_value', '1')) || 1
             const wiRaw = gs.getProperty(SCOPE + '.priority_weight_impact', '1'), wi = wiRaw === '' || isNaN(Number(wiRaw)) ? 1 : Number(wiRaw)
-            const p = priorityOf(Number(v), impact, Number(e), wv, wi)
+            const we = Number(gs.getProperty(SCOPE + '.priority_weight_effort', '1')) || 1
+            const p = priorityOf(Number(v), impact, Number(e), wv, wi, we)
             current.setValue('priority', p)
-            current.setValue('priority_reason', priorityReason(Number(v), impact, Number(e), p, wv, wi))
+            current.setValue('priority_reason', priorityReason(Number(v), impact, Number(e), p, wv, wi, we))
         }
         // On insert the platform passes an empty previous record – treat it as no previous state
         const state = current.getValue('state'), before = previous && !current.isNewRecord() ? previous.getValue('state') || '' : ''

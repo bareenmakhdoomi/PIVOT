@@ -24,26 +24,27 @@ export function round2(n: number) {
     return Math.round(n * 100) / 100
 }
 
-/** Priority = (value × weight + business impact × weight) ÷ effort, two decimals (B6, PIV-031).
- *  Without outcome data (impact null) business impact is not counted: value × weight ÷ effort. */
-export function priorityOf(value: number, impact: number | null, effort: number, wValue?: number, wImpact?: number) {
-    const wv = wValue || 1, wi = wImpact === undefined || wImpact === null ? 1 : wImpact
-    return round2((value * wv + (impact === null || impact === undefined ? 0 : impact * wi)) / effort)
+/** Priority = (value × weight + business impact × weight) ÷ (effort × weight), two decimals (B6, PIV-031, STRY0015434).
+ *  Without outcome data (impact null) business impact is not counted: value × weight ÷ (effort × weight). */
+export function priorityOf(value: number, impact: number | null, effort: number, wValue?: number, wImpact?: number, wEffort?: number) {
+    const wv = wValue || 1, wi = wImpact === undefined || wImpact === null ? 1 : wImpact, we = wEffort && wEffort > 0 ? wEffort : 1
+    return round2((value * wv + (impact === null || impact === undefined ? 0 : impact * wi)) / (effort * we))
 }
 
-/** Plain-words reason (PIV-031.04), e.g. "(4 + 3) ÷ 2 = 3.5 – high value, low effort" or
+/** Plain-words reason (PIV-031.04, STRY0015434), e.g. "(4 + 3) ÷ 2 = 3.5 – high value, low effort" or
  *  "4 ÷ 2 = 2 – no outcome data, impact not counted". Weights other than 1 are shown, e.g. "(2×4 + 3) ÷ 2". */
-export function priorityReason(value: number, impact: number | null, effort: number, priority: number, wValue?: number, wImpact?: number) {
-    const wv = wValue || 1, wi = wImpact === undefined || wImpact === null ? 1 : wImpact
+export function priorityReason(value: number, impact: number | null, effort: number, priority: number, wValue?: number, wImpact?: number, wEffort?: number) {
+    const wv = wValue || 1, wi = wImpact === undefined || wImpact === null ? 1 : wImpact, we = wEffort && wEffort > 0 ? wEffort : 1
     const v = wv === 1 ? String(value) : wv + '×' + value
-    if (impact === null || impact === undefined) return v + ' ÷ ' + effort + ' = ' + String(round2(priority)) + ' – no outcome data, impact not counted'
+    const ef = we === 1 ? String(effort) : '(' + we + '×' + effort + ')'
+    if (impact === null || impact === undefined) return v + ' ÷ ' + ef + ' = ' + String(round2(priority)) + ' – no outcome data, impact not counted'
     const i = wi === 1 ? String(impact) : wi + '×' + impact
     const words: string[] = []
     if (value >= 4) words.push('high value')
     else if (value <= 2) words.push('low value')
     if (effort <= 2) words.push('low effort')
     else if (effort >= 4) words.push('high effort')
-    return '(' + v + ' + ' + i + ') ÷ ' + effort + ' = ' + String(round2(priority)) + (words.length ? ' – ' + words.join(', ') : '')
+    return '(' + v + ' + ' + i + ') ÷ ' + ef + ' = ' + String(round2(priority)) + (words.length ? ' – ' + words.join(', ') : '')
 }
 
 /** PIV-031.03 – business impact from the linked outcome's latest status; Not Measured / none = no outcome data. */
@@ -147,6 +148,7 @@ export const PROPERTIES: { [name: string]: { type: 'number' | 'string' | 'boolea
     log_level: { type: 'string', def: 'info' },
     priority_weight_value: { type: 'number', def: '1' },
     priority_weight_impact: { type: 'number', def: '1' },
+    priority_weight_effort: { type: 'number', def: '1' },
     gap_rule_config: { type: 'string', def: '' },
     support_email: { type: 'string', def: 'contact@enablenow.com' },
     support_critical_email: { type: 'string', def: 'appsupport@enablenow.com' },
@@ -190,6 +192,7 @@ export function validateProperty(short: string, value: unknown, current: { [k: s
         return { error: 'Threshold must be a whole number from 0 to 100' }
     if (isBlank(value) || isNaN(n)) return { error: 'Enter a number.' }
     if (key !== 'timed_run_threshold_minutes' && /threshold/.test(key) && !(n >= 0 && n <= 100 && isWhole(n))) return { error: 'Threshold must be a whole number from 0 to 100' }
+    if (key === 'priority_weight_effort' && !(n > 0 && n <= 10)) return { error: 'Enter a weight above 0 and up to 10.' }
     if (/^priority_weight_/.test(key) && !(n >= 0 && n <= 10)) return { error: 'Enter a weight from 0 to 10.' }
     if ((key === 'default_days_back') && !(n >= 1 && n <= 365 && isWhole(n))) return { error: 'Enter 1 to 365 days.' }
     if ((key === 'slow_capability_seconds') && !(n >= 1 && n <= 3600 && isWhole(n))) return { error: 'Enter 1 to 3600 seconds.' }

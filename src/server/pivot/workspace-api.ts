@@ -389,8 +389,8 @@ function opportunityAction(kind: string, b: any): Result {
             if (hasErrors(e)) return invalid(e)
             const v = Number(b.value), i = b.business_impact === '' || b.business_impact === null || b.business_impact === undefined ? null : Number(b.business_impact), ef = Number(b.effort)
             const old = str(gr, 'priority_reason').split(' – ')[0] || '—'
-            const wv = Number(gs.getProperty(SCOPE + '.priority_weight_value', '1')) || 1, wi = Number(gs.getProperty(SCOPE + '.priority_weight_impact', '1'))
-            const p = priorityOf(v, i, ef, wv, isNaN(wi) ? 1 : wi), reason = priorityReason(v, i, ef, p, wv, isNaN(wi) ? 1 : wi)
+            const wv = Number(gs.getProperty(SCOPE + '.priority_weight_value', '1')) || 1, wiRaw = gs.getProperty(SCOPE + '.priority_weight_impact', '1'), wi = wiRaw === '' || isNaN(Number(wiRaw)) ? 1 : Number(wiRaw), we = Number(gs.getProperty(SCOPE + '.priority_weight_effort', '1')) || 1
+            const p = priorityOf(v, i, ef, wv, wi, we), reason = priorityReason(v, i, ef, p, wv, wi, we)
             gr.setValue('value', v)
             gr.setValue('business_impact', i === null ? '' : i)
             gr.setValue('effort', ef)

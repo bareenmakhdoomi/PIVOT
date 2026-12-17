@@ -365,6 +365,7 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
         step(7, 'priority', () => {
             const wv = Number(prop('priority_weight_value')) || 1
             const wiRaw = String(prop('priority_weight_impact')), wi = wiRaw === '' || isNaN(Number(wiRaw)) ? 1 : Number(wiRaw)
+            const we = Number(prop('priority_weight_effort')) || 1
             const nowAt = Number(prop('priority_now')), nextAt = Number(prop('priority_next'))
             const ph: { [k: string]: number } = { now: 0, next: 0, later: 0 }
             let n = 0, changed = 0
@@ -375,7 +376,7 @@ export function run(assessmentId: string, opts?: RunOptions): RunSummary {
                 n++
                 const v = num(op, 'value'), e = num(op, 'effort'), i = num(op, 'business_impact')
                 if (v !== null && e !== null && e > 0) {
-                    const p = priorityOf(v, i, e, wv, wi), reason = priorityReason(v, i, e, p, wv, wi)
+                    const p = priorityOf(v, i, e, wv, wi, we), reason = priorityReason(v, i, e, p, wv, wi, we)
                     if (num(op, 'priority') !== p || str(op, 'priority_reason') !== reason) {
                         op.setValue('priority', p)
                         op.setValue('priority_reason', reason)
