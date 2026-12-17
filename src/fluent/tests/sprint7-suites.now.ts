@@ -14,6 +14,7 @@ import { stry0015432PriorityReason } from './stry0015432-priority-reason.now'
 import { stry0015433RecalculateManualEdits } from './stry0015433-recalculate-manual-edits.now'
 import { stry0015434ConfigurablePriorityWeights } from './stry0015434-configurable-priority-weights.now'
 import { stry0015436OpportunityStatesActions } from './stry0015436-opportunity-states-actions.now'
+import { stry0015437AssignOpportunity } from './stry0015437-assign-opportunity.now'
 import { stry0015440OpportunityAnalyst, stry0015440OpportunityViewer } from './stry0015440-opportunity-role-tests.now'
 import { stry0015441NotesActivity } from './stry0015441-notes-activity.now'
 import { stry0015414GapRuleThresholds } from './stry0015414-gap-rules.now'
@@ -75,5 +76,5 @@ export const securitySuite = TestSuite({
     name: 'PIVOT Regression – Security',
     description: 'PIV-046.04–.06, STRY0015373, and STRY0015440: viewer outcome read-only, business-owner edits of owned outcomes, analyst outcome delete denial, opportunity dialog/API role tests, and the PIVOT role matrix.',
     parent: pivotRegression,
-    tests: [s7SecurityViewer, s7SecurityAnalyst, s7SecurityOwner, s7SecurityAdmin, s7SecurityNoRole, stry0015436OpportunityStatesActions, stry0015440OpportunityAnalyst, stry0015440OpportunityViewer, stry0015441NotesActivity],
+    tests: [s7SecurityViewer, s7SecurityAnalyst, s7SecurityOwner, s7SecurityAdmin, s7SecurityNoRole, stry0015436OpportunityStatesActions, stry0015437AssignOpportunity, stry0015440OpportunityAnalyst, stry0015440OpportunityViewer, stry0015441NotesActivity],
 })
