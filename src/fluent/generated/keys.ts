@@ -1403,6 +1403,14 @@ declare global {
                         table: 'sys_atf_test_suite'
                         id: 'd7aab84877134d068a5c36fdc242b5dc'
                     }
+                    'atf-weekly-assessment-overlap': {
+                        table: 'sys_atf_test'
+                        id: '755a0c512fbb4185950bbd29dd89aac9'
+                    }
+                    'atf-weekly-assessment-overlap-step': {
+                        table: 'sys_atf_step'
+                        id: '0e5a67f26a4a48c4b3b006ba114cf292'
+                    }
                     bom_json: {
                         table: 'sys_module'
                         id: 'f0918765f8b240bf92054b27586857dd'
@@ -6714,6 +6722,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_element_mapping'
+                        id: '37da677c3ee145daa2f0cc9ae5308316'
+                        key: {
+                            id: '0e5a67f26a4a48c4b3b006ba114cf292'
+                            table: 'var__m_atf_input_variable_41de4a935332120028bc29cac2dc349a'
+                            field: 'script'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: '380d6214e40c45399d328d9fae80ae59'
                         key: {
@@ -7511,6 +7528,14 @@ declare global {
                         key: {
                             name: 'x_enno_pivot_outcome_result'
                             element: 'value_source'
+                        }
+                    },
+                    {
+                        table: 'sys_variable_value'
+                        id: '421d4de3c0bc47e79a2579c7a022da7d'
+                        key: {
+                            document_key: '0e5a67f26a4a48c4b3b006ba114cf292'
+                            variable: '989d9e235324220002c6435723dc3484'
                         }
                     },
                     {
@@ -15608,6 +15633,14 @@ declare global {
                             }
                             element: 'product_family'
                             position: '3'
+                        }
+                    },
+                    {
+                        table: 'sys_variable_value'
+                        id: 'ac0b0f2714b64734870b370ad6a2c55f'
+                        key: {
+                            document_key: '0e5a67f26a4a48c4b3b006ba114cf292'
+                            variable: '42f2564b73031300440211d8faf6a777'
                         }
                     },
                     {
