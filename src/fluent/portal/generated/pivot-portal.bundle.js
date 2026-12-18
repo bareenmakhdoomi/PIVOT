@@ -1033,7 +1033,19 @@ function openOpp(num) {
       const rf = body.querySelector('#rejectForm');
       if (rf) {
         rf.rejection_reason.addEventListener('input', e => { m.reason = e.target.value; });
-        rf.addEventListener('submit', e => { e.preventDefault(); S.reject(num, rf.rejection_reason.value).then(r => { if (r.ok) { m.reject = false; m.errors = {}; notify(r.note); drawModal(); } else { m.errors = r.errors || {}; if (r.error) notify(r.error, 'error'); drawModal(); const t = $('f-rejection_reason'); if (t) t.focus(); } }); });
+        rf.addEventListener('submit', e => {
+          e.preventDefault();
+          const val = String(rf.rejection_reason.value || '').trim();
+          if (val.length < 10) {
+            m.reason = rf.rejection_reason.value;
+            m.errors = { rejection_reason: 'Enter a reason of at least 10 characters. It is required to reject (UI policy).' };
+            drawModal();
+            const t = $('f-rejection_reason');
+            if (t) t.focus();
+            return;
+          }
+          S.reject(num, rf.rejection_reason.value).then(r => { if (r.ok) { m.reject = false; m.errors = {}; notify(r.note); drawModal(); } else { m.errors = r.errors || {}; if (r.error) notify(r.error, 'error'); drawModal(); const t = $('f-rejection_reason'); if (t) t.focus(); } });
+        });
       }
       const nf = body.querySelector('#noteForm'); if (nf) nf.addEventListener('submit', e => { e.preventDefault(); result(S.addNote(num, $('noteText').value), 'Note added.'); });
       body.onclick = e => {
@@ -1902,6 +1914,6 @@ function mount(host) {
       const retry = document.getElementById('pivotRetry'); if (retry) retry.addEventListener('click', () => window.location.reload());
     });
 }
-window.x_enno_pivot_portal = { mount, version: '030e8b45face' };
+window.x_enno_pivot_portal = { mount, version: '74667d7f4033' };
 
 })();

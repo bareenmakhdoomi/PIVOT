@@ -39,7 +39,7 @@ await user.click(toggleRejectButton)
 const submitRejectButton = await screen.findBySelector('#rejectForm button[type="submit"]')
 await user.click(submitRejectButton)
 const reasonError = await screen.findBySelector('#err-rejection_reason')
-expect(reasonError.textContent).toContain('Please enter a rejection reason')
+expect(reasonError.textContent).toContain('Enter a reason of at least 10 characters. It is required to reject (UI policy).')
 
 const reasonInput = await screen.findBySelector('#f-rejection_reason')
 await user.type(reasonInput, 'ATF STRY0015440: not applicable to current scope')

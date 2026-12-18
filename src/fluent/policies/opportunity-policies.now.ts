@@ -37,10 +37,11 @@ ClientScript({
     active: true,
     isolateScript: true,
     script: `function onSubmit() {
-    if (g_form.getValue('state') == 'rejected' && !g_form.getValue('rejection_reason').trim()) {
+    if (g_form.getValue('state') == 'rejected' && g_form.getValue('rejection_reason').trim().length < 10) {
         g_form.clearMessages();
-        g_form.addErrorMessage('Please enter a rejection reason');
-        g_form.showFieldMsg('rejection_reason', 'Please enter a rejection reason', 'error');
+        var msg = 'Enter a reason of at least 10 characters. It is required to reject (UI policy).';
+        g_form.addErrorMessage(msg);
+        g_form.showFieldMsg('rejection_reason', msg, 'error');
         return false;
     }
     return true;
