@@ -67,6 +67,21 @@ test.describe('Run Now', () => {
             await expect(button).toHaveAttribute('title', 'Only PIVOT admins can start an assessment.')
             await expect(page.getByText('Only PIVOT admins can start an assessment.', { exact: true })).toBeVisible()
         }
+        const response = await page.evaluate(async () => {
+            const result = await fetch('/api/x_enno_pivot/v1/workspace/action', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-UserToken': (window as Window & { g_ck?: string }).g_ck || '',
+                },
+                body: JSON.stringify({ action: 'runNow' }),
+            })
+            return { status: result.status, body: await result.json() }
+        })
+        const body = response.body.result || response.body
+        expect(response.status).toBe(200)
+        expect(body).toMatchObject({ ok: false, error: 'Only PIVOT admins can start a run.' })
     })
 
     test('admin confirmation explains the run from Assessments and Analytics Studio', async ({ page }) => {
@@ -88,13 +103,14 @@ test.describe('Run Now', () => {
         }
     })
 
-    test('a server overlap refusal stays visible in the confirmation dialog', async ({ page }) => {
+    test('a server overlap refusal remains visible in the confirmation dialog', async ({ page }) => {
         test.skip(!credentials('admin'), 'admin credentials not set')
         await signIn(page, 'admin', 'Assessments')
-        await page.route('**/action', async (route) => {
-            const request = route.request()
-            const body = request.postDataJSON()
-            if (request.method() === 'POST' && body.action === 'runNow') {
+        let runRequests = 0
+        await page.route('**/api/x_enno_pivot/v1/workspace/action', async (route) => {
+            if (route.request().method() === 'POST' && route.request().postDataJSON()?.action === 'runNow') {
+                runRequests++
+                await new Promise(resolve => setTimeout(resolve, 100))
                 await route.fulfill({
                     status: 200,
                     contentType: 'application/json',
@@ -112,10 +128,12 @@ test.describe('Run Now', () => {
         await runButton.click()
         const dialog = page.locator('.modal[role="dialog"]')
         await dialog.locator('[data-action="startRun"]').click()
+        await expect(dialog.locator('[data-action="startRun"]')).toBeDisabled()
         await expect(dialog.locator('[role="alert"]')).toHaveText(
             'Assessment PVA0001043 is already running. Only one assessment can run at a time.',
         )
         await expect(dialog.locator('[data-action="startRun"]')).toBeDisabled()
+        expect(runRequests).toBe(1)
     })
 
     test('as admin, starting a run opens its live dialog and the run completes', async ({ page }) => {
@@ -132,10 +150,10 @@ test.describe('Run Now', () => {
         expect(number).toMatch(/^PVA\d+$/)
         await expect(runDialog).toContainText('ASSESSMENT RUN')
         await expect(runDialog).toContainText(new RegExp(number))
-        await runDialog.locator('[data-action="closeModal"]').click()
         const runButton = page.locator('[data-action="runNow"]').first()
         await expect(runButton).toBeDisabled()
         await expect(runButton).toContainText('Running ' + number + '…')
+        await runDialog.locator('[data-action="closeModal"]').click()
         const progressCard = page.locator('.run-card').first()
         await expect(progressCard).toContainText(number + ' is running', { timeout: 30_000 })
         await expect(progressCard.locator('.run-card-title span')).toContainText(/Step \d+ of 10/)

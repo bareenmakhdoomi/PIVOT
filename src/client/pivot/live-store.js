@@ -147,23 +147,21 @@ export function createPV(first, api) {
   // PIV-063.07 – live progress: while a run is Queued or Running, ask GET /assessments/running every 3 s
   // (small answer: number, step n of 10, last log message); when it is empty the run has ended → reload once.
   let progressTimer = null;
-  function pollRun() {
-    api.running().then(p => {
-      if (!p || !p.number) {
-        const ended = (S.progress && S.progress.number) || ((S.assessments.find(a => a.status === 'running' || a.status === 'queued') || {}).number);
-        clearInterval(progressTimer); progressTimer = null; S.progress = null;
-        reload().then(() => { if (ended) emit({ type: 'run', number: ended, done: true }); }).catch(() => {});
-        return;
-      }
-      const changed = !S.progress || S.progress.step !== p.step || S.progress.last_message !== p.last_message;
-      S.progress = p; if (changed) emit({ type: 'run', number: p.number });
-    }).catch(() => {});
-  }
   function watchRun() {
     const active = S.assessments.some(a => a.status === 'running' || a.status === 'queued');
     if (!active || progressTimer || !api.running) { if (!active) S.progress = null; return; }
-    progressTimer = setInterval(pollRun, 3000);
-    pollRun();
+    progressTimer = setInterval(() => {
+      api.running().then(p => {
+        if (!p || !p.number) {
+          const ended = (S.progress && S.progress.number) || ((S.assessments.find(a => a.status === 'running' || a.status === 'queued') || {}).number);
+          clearInterval(progressTimer); progressTimer = null; S.progress = null;
+          reload().then(() => { if (ended) emit({ type: 'run', number: ended, done: true }); }).catch(() => {});
+          return;
+        }
+        const changed = !S.progress || S.progress.step !== p.step || S.progress.last_message !== p.last_message;
+        S.progress = p; if (changed) emit({ type: 'run', number: p.number });
+      }).catch(() => {});
+    }, 3000);
   }
   function act(body, opts) {
     return api.act(body)
@@ -292,11 +290,13 @@ export function createPV(first, api) {
       return { number: 'No run yet', none: true, run_date: null, run_by: 'system', byName: '—', trigger: 'Weekly schedule', status: 'none', duration: null, overall_score: null, previousScore: null, log: [], counts: { capabilities: n, scored: 0, notMeasured: n, low: 0 }, opportunities: S.opps.length };
     },
     running() {
-      // A run counts as in progress only if it has started (run date + at least one log line) and is younger than
-      // 2 x the time limit (min 60 min) - the same rule the server uses; hand-made or crashed records are ignored.
-      const limitMs = Math.max(60, (Number(P('max_run_minutes')) || 0) * 2) * 60000;
       const p = S.progress;
-      const r = S.assessments.find(a => (p && p.number === a.number) || ((a.status === 'running' || a.status === 'queued') && a.run_date && (Date.now() - a.run_date) < limitMs && (S.logs[a.number] || []).length));
+      const limitMs = Math.max(60, (Number(P('max_run_minutes')) || 0) * 2) * 60000;
+      const r = S.assessments.find(a => {
+        if (a.status !== 'running' && a.status !== 'queued') return false;
+        const started = a.run_date || a.created_on;
+        return !started || Date.now() - started < limitMs;
+      });
       if (!r) return null;
       const x = store.assessment(r.number);
       if (p && p.number === r.number && p.step) { const last = x.log[x.log.length - 1]; if (!last || last.step !== p.step || last.message !== p.last_message) x.log.push({ ts: Date.now(), level: 'info', step: p.step, message: p.last_message }); x.status = p.status || x.status; }

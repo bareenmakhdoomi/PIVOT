@@ -98,7 +98,7 @@ The scheduled job **PIVOT weekly assessment** runs every **Sunday at 02:00** (in
 
 ## Run Now
 
-Click **Run assessment now** on the Assessment list (PIVOT admins only), or **+ Run assessment now** in the workspace Assessments view. The run is queued and runs in the background; the list and the workspace show "step n of 10". A second click while one runs is refused with "An assessment is already running. Try again when it completes."
+Click **Run assessment now** on the Assessment list (PIVOT admins only), or **+ Run assessment now** in the workspace Assessments view. The run is queued and runs in the background; the list and the workspace show "step n of 10". While an assessment is queued or running, Run Now is disabled and identifies the active assessment. A second start request is refused with "Assessment <number> is already running. Only one assessment can run at a time."; in the workspace, that refusal remains visible in the confirmation dialog.
 
 ## Read the run log
 

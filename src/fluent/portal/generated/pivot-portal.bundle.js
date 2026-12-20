@@ -293,23 +293,21 @@ function createPV(first, api) {
   // PIV-063.07 \u2013 live progress: while a run is Queued or Running, ask GET /assessments/running every 3 s
   // (small answer: number, step n of 10, last log message); when it is empty the run has ended \u2192 reload once.
   let progressTimer = null;
-  function pollRun() {
-    api.running().then(p => {
-      if (!p || !p.number) {
-        const ended = (S.progress && S.progress.number) || ((S.assessments.find(a => a.status === 'running' || a.status === 'queued') || {}).number);
-        clearInterval(progressTimer); progressTimer = null; S.progress = null;
-        reload().then(() => { if (ended) emit({ type: 'run', number: ended, done: true }); }).catch(() => {});
-        return;
-      }
-      const changed = !S.progress || S.progress.step !== p.step || S.progress.last_message !== p.last_message;
-      S.progress = p; if (changed) emit({ type: 'run', number: p.number });
-    }).catch(() => {});
-  }
   function watchRun() {
     const active = S.assessments.some(a => a.status === 'running' || a.status === 'queued');
     if (!active || progressTimer || !api.running) { if (!active) S.progress = null; return; }
-    progressTimer = setInterval(pollRun, 3000);
-    pollRun();
+    progressTimer = setInterval(() => {
+      api.running().then(p => {
+        if (!p || !p.number) {
+          const ended = (S.progress && S.progress.number) || ((S.assessments.find(a => a.status === 'running' || a.status === 'queued') || {}).number);
+          clearInterval(progressTimer); progressTimer = null; S.progress = null;
+          reload().then(() => { if (ended) emit({ type: 'run', number: ended, done: true }); }).catch(() => {});
+          return;
+        }
+        const changed = !S.progress || S.progress.step !== p.step || S.progress.last_message !== p.last_message;
+        S.progress = p; if (changed) emit({ type: 'run', number: p.number });
+      }).catch(() => {});
+    }, 3000);
   }
   function act(body, opts) {
     return api.act(body)
@@ -438,11 +436,13 @@ function createPV(first, api) {
       return { number: 'No run yet', none: true, run_date: null, run_by: 'system', byName: '\u2014', trigger: 'Weekly schedule', status: 'none', duration: null, overall_score: null, previousScore: null, log: [], counts: { capabilities: n, scored: 0, notMeasured: n, low: 0 }, opportunities: S.opps.length };
     },
     running() {
-      // A run counts as in progress only if it has started (run date + at least one log line) and is younger than
-      // 2 x the time limit (min 60 min) - the same rule the server uses; hand-made or crashed records are ignored.
-      const limitMs = Math.max(60, (Number(P('max_run_minutes')) || 0) * 2) * 60000;
       const p = S.progress;
-      const r = S.assessments.find(a => (p && p.number === a.number) || ((a.status === 'running' || a.status === 'queued') && a.run_date && (Date.now() - a.run_date) < limitMs && (S.logs[a.number] || []).length));
+      const limitMs = Math.max(60, (Number(P('max_run_minutes')) || 0) * 2) * 60000;
+      const r = S.assessments.find(a => {
+        if (a.status !== 'running' && a.status !== 'queued') return false;
+        const started = a.run_date || a.created_on;
+        return !started || Date.now() - started < limitMs;
+      });
       if (!r) return null;
       const x = store.assessment(r.number);
       if (p && p.number === r.number && p.step) { const last = x.log[x.log.length - 1]; if (!last || last.step !== p.step || last.message !== p.last_message) x.log.push({ ts: Date.now(), level: 'info', step: p.step, message: p.last_message }); x.status = p.status || x.status; }
@@ -726,12 +726,11 @@ function gated(action, html, rec) {
   return html.replace('<button', ("<button disabled aria-disabled=\"true\" title=\"" + (esc(why(action))) + "\""));
 }
 function runNowControl(running) {
-  const active = running || (st.runCard && st.runCard.number ? st.runCard : null);
   const reason = S.can('assessment.run') ? '' : why('assessment.run');
   const disabled = reason
     ? ("disabled aria-disabled=\"true\" title=\"" + (esc(reason)) + "\" aria-describedby=\"runNowReason\"")
-    : active ? ("disabled title=\"" + (esc(active.number)) + " is running\"") : '';
-  const button = ("<button class=\"btn primary\" data-action=\"runNow\" " + (disabled) + ">" + (active ? 'Running ' + esc(active.number) + '\u2026' : '<i class="ic" data-icon="play" data-size="16" aria-hidden="true"></i> Run assessment now') + "</button>");
+    : running ? ("disabled title=\"" + (esc(running.number)) + " is running\"") : '';
+  const button = ("<button class=\"btn primary\" data-action=\"runNow\" " + (disabled) + ">" + (running ? 'Running ' + esc(running.number) + '\u2026' : '<i class="ic" data-icon="play" data-size="16" aria-hidden="true"></i> Run assessment now') + "</button>");
   return reason
     ? ("<span style=\"display:inline-flex;flex-direction:column;align-items:flex-start;gap:4px\">" + (button) + "<span id=\"runNowReason\" class=\"record-desc\" style=\"font-size:11px;margin:0\">" + (esc(reason)) + "</span></span>")
     : button;
@@ -1219,8 +1218,7 @@ function confirmRunNow() {
       const r = S.running(), group = String(S.prop('admin_group') || '').trim();
       const recipients = 'you (the admin who starts it)' + (group ? ' and active members of the "' + esc(group) + '" group' : '');
       const step = r && r.log && r.log.length ? Math.max(...r.log.map(l => l.step)) : 0;
-      const runningMessage = r ? 'Assessment ' + r.number + ' is already running. Only one assessment can run at a time.' : '';
-      return ("<p class=\"record-desc\" style=\"font-size:12px\">PIVOT runs 10 steps in the background: start, discover, measure (usage and licence utilization), score, outcomes, gaps (the six rules), priority, roadmap, notify and complete. Only one assessment can run at a time. When it finishes, the run email goes to " + (recipients) + ".</p>" + (r ? ("<div class=\"opportunity\"><i class=\"ic\" data-icon=\"info\" data-size=\"14\" aria-hidden=\"true\"></i> " + (esc(r.number)) + " is already running (" + (step ? 'step ' + step + ' of 10' : 'queued') + ").</div>") : '') + (err || runningMessage ? ("<div class=\"formerror\" role=\"alert\">" + (esc(err || runningMessage)) + "</div>") : '') + "<div class=\"formactions\"><button class=\"btn primary\" data-action=\"startRun\" autofocus " + (r || starting || err ? 'disabled' : '') + ">" + (starting ? 'Starting assessment\u2026' : 'Start assessment') + "</button><button class=\"btn\" data-action=\"closeModal\" " + (starting ? 'disabled' : '') + ">Cancel</button></div>");
+      return ("<p class=\"record-desc\" style=\"font-size:12px\">PIVOT runs 10 steps in the background: start, discover, measure (usage and licence utilization), score, outcomes, gaps (the six rules), priority, roadmap, notify and complete. Only one assessment can run at a time. When it finishes, the run email goes to " + (recipients) + ".</p>" + (r ? ("<div class=\"opportunity\"><i class=\"ic\" data-icon=\"info\" data-size=\"14\" aria-hidden=\"true\"></i> " + (esc(r.number)) + " is already running (" + (step ? 'step ' + step + ' of 10' : 'queued') + ").</div>") : '') + (err ? ("<div class=\"formerror\" role=\"alert\">" + (esc(err)) + "</div>") : '') + "<div class=\"formactions\"><button class=\"btn primary\" data-action=\"startRun\" autofocus " + (r || starting ? 'disabled' : '') + ">" + (starting ? 'Starting assessment\u2026' : 'Start assessment') + "</button><button class=\"btn\" data-action=\"closeModal\" " + (starting ? 'disabled' : '') + ">Cancel</button></div>");
     },
     wire: body => { body.onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.action === 'startRun' && !b.disabled) {
       starting = true;
@@ -1230,7 +1228,6 @@ function confirmRunNow() {
         if (r.ok) {
           if (isCurrentConfirmation()) closeModal();
           st.runCard = { number: r.number };
-          render(true);
           notify(r.number + ' started. Progress is shown live.');
           openAssessment(r.number, true);
         } else {
@@ -1973,6 +1970,6 @@ function mount(host) {
       const retry = document.getElementById('pivotRetry'); if (retry) retry.addEventListener('click', () => window.location.reload());
     });
 }
-window.x_enno_pivot_portal = { mount, version: '436885ede1d8' };
+window.x_enno_pivot_portal = { mount, version: 'dfbfdc999ac2' };
 
 })();

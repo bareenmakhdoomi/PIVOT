@@ -160,7 +160,7 @@ function buildSnapshot() {
         numberOf[a.getUniqueValue()] = n
         logs[n] = entries
         assessments.unshift({
-            id: a.getUniqueValue(), number: n, run_date: ms(str(a, 'run_date')), run_by: runBy || 'system',
+            id: a.getUniqueValue(), number: n, run_date: ms(str(a, 'run_date')), created_on: ms(str(a, 'sys_created_on')), run_by: runBy || 'system',
             trigger: str(a, 'trigger') === 'run_now' ? 'Run Now' : 'Weekly schedule', status: str(a, 'status') === 'complete_with_warnings' ? 'complete' : str(a, 'status') || 'queued', withWarnings: str(a, 'status') === 'complete_with_warnings',
             duration: str(a, 'duration') ? ms(str(a, 'duration')) : null, overall_score: num(a, 'overall_score'), error: errEntry ? errEntry.message : '',
             briefing: parseJson(str(a, 'briefing'), null), // PIV-056.05 – the stored briefing with its original AI label

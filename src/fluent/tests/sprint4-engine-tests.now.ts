@@ -132,6 +132,10 @@ Test({
     }
     assertEqual({ name: 'registered event handler moved assessment to Running', shouldbe: true, value: sawRunning });
     assertEqual({ name: 'registered event handler processed the assessment', shouldbe: true, value: finalStatus === 'complete' || finalStatus === 'complete_with_warnings' });
+    var finalLog = JSON.parse(String(a.getValue('log') || '[]'));
+    var sawStep10 = false;
+    for (var j = 0; j < finalLog.length; j++) if (Number(finalLog[j].step) === 10) sawStep10 = true;
+    assertEqual({ name: 'completed run reached progress step 10', shouldbe: true, value: sawStep10 });
     stepResult.setOutputMessage('Run Now queued assessment ' + r.number + '; the registered event handler processed it to ' + finalStatus + '.');
     return true;
 })(outputs, steps, params, stepResult, assertEqual);`,
