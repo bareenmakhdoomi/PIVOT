@@ -111,13 +111,15 @@ Test({
     assertEqual({ name: 'trigger is Run Now', shouldbe: 'run_now', value: a.getValue('trigger') });
     var again = new x_enno_pivot.PivotAssessment().runNow();
     assertEqual({ name: 'second click refused', shouldbe: 'An assessment is already running. Try again when it completes.', value: again.message });
-    var finalStatus = '';
+    var finalStatus = '', sawRunning = false;
     for (var i = 0; i < 180; i++) {
         a.get(r.sysId);
         finalStatus = String(a.getValue('status') || '');
+        if (finalStatus === 'running') sawRunning = true;
         if (finalStatus === 'complete' || finalStatus === 'complete_with_warnings' || finalStatus === 'failed') break;
         gs.sleep(1000);
     }
+    assertEqual({ name: 'registered event handler moved assessment to Running', shouldbe: true, value: sawRunning });
     assertEqual({ name: 'registered event handler processed the assessment', shouldbe: true, value: finalStatus === 'complete' || finalStatus === 'complete_with_warnings' });
     stepResult.setOutputMessage('Run Now queued assessment ' + r.number + '; the registered event handler processed it to ' + finalStatus + '.');
     return true;
