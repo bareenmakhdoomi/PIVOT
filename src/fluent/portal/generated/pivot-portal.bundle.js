@@ -709,7 +709,7 @@ const families = () => DATA.families.map(f => f.value);
 const completedRuns = () => S.assessments().filter(a => a.status === 'complete' || a.status === 'complete_with_warnings').reverse(); // oldest \u2192 newest
 const isAdmin = () => S.role() === 'admin';
 const why = action => ({
-  'assessment.run': S.engineAvailable() ? 'Only PIVOT admins can start an assessment.' : 'The assessment engine arrives in Sprint 4. Runs cannot be started yet.',
+  'assessment.run': isAdmin() ? 'The assessment engine arrives in Sprint 4. Runs cannot be started yet.' : 'Only PIVOT admins can start an assessment.',
   'opportunity.work': 'Only analysts and admins can work opportunities.',
   'roadmap.reorder': 'Only analysts and admins can change the roadmap order.',
   'outcome.create': 'Only business owners and admins can create outcomes.',
@@ -722,6 +722,16 @@ function gated(action, html, rec) {
   // html = '<button class="..." data-action="...">Label</button>' \u2192 disabled with reason when not allowed
   if (S.can(action, rec)) return html;
   return html.replace('<button', ("<button disabled aria-disabled=\"true\" title=\"" + (esc(why(action))) + "\""));
+}
+function runNowControl(running) {
+  const reason = S.can('assessment.run') ? '' : why('assessment.run');
+  const disabled = reason
+    ? ("disabled aria-disabled=\"true\" title=\"" + (esc(reason)) + "\" aria-describedby=\"runNowReason\"")
+    : running ? ("disabled title=\"" + (esc(running.number)) + " is running\"") : '';
+  const button = ("<button class=\"btn primary\" data-action=\"runNow\" " + (disabled) + ">" + (running ? 'Running ' + esc(running.number) + '\u2026' : '<i class="ic" data-icon="play" data-size="16" aria-hidden="true"></i> Run assessment now') + "</button>");
+  return reason
+    ? ("<span style=\"display:inline-flex;flex-direction:column;align-items:flex-start;gap:4px\">" + (button) + "<span id=\"runNowReason\" class=\"record-desc\" style=\"font-size:11px;margin:0\">" + (esc(reason)) + "</span></span>")
+    : button;
 }
 
 /* ---------- design helpers kept from the original concept ---------- */
@@ -845,7 +855,7 @@ function analyticsStudio() {
   const now = S.roadmap().now.slice(0, 3);
   const famOpts = families().map(f => ("<option value=\"" + (f) + "\" " + (s.family === f ? 'selected' : '') + ">" + (esc(L.family[f])) + "</option>")).join('');
   const running = S.running();
-  return heading('PIVOT / ANALYTICS', 'Analytics Studio', 'Scores, usage bands and value trend from the assessment runs. Every figure is calculated by PIVOT from the capability results.', ("<button class=\"btn\" data-action=\"exportCaps\">Export CSV <i class=\"ic\" data-icon=\"download\" data-size=\"16\" aria-hidden=\"true\"></i></button>" + (gated('assessment.run', ("<button class=\"btn primary\" data-action=\"runNow\" " + (running ? 'disabled title="' + esc(running.number) + ' is running"' : '') + ">" + (running ? 'Running ' + esc(running.number) + '\u2026' : '<i class="ic" data-icon="play" data-size="16" aria-hidden="true"></i> Run assessment now') + "</button>")))))
+  return heading('PIVOT / ANALYTICS', 'Analytics Studio', 'Scores, usage bands and value trend from the assessment runs. Every figure is calculated by PIVOT from the capability results.', ("<button class=\"btn\" data-action=\"exportCaps\">Export CSV <i class=\"ic\" data-icon=\"download\" data-size=\"16\" aria-hidden=\"true\"></i></button>" + (runNowControl(running))))
     + ("<div class=\"filters\"><label class=\"field\">Assessment run<select id=\"studioRun\">" + (runs.map((r, i) => ("<option value=\"" + (i) + "\" " + (i === s.run ? 'selected' : '') + ">" + (esc(r.number)) + " \u00b7 " + (esc(F.date(r.run_date))) + "</option>")).join('')) + "</select></label><label class=\"field\">Product family<select id=\"studioFamily\"><option value=\"all\">All product families</option>" + (famOpts) + "</select></label><label class=\"field\">Usage band<select id=\"studioBand\"><option value=\"all\">All bands</option>" + (BAND_ORDER.map(b => ("<option value=\"" + (b) + "\" " + (s.band === b ? 'selected' : '') + ">" + (BAND[b].label) + "</option>")).join('')) + "</select></label><span class=\"filters-meta\">" + (esc(run.number)) + " \u00b7 " + (esc(F.dateTime(run.run_date))) + " \u00b7 " + (esc(run.trigger)) + "</span></div>")
     + ("<div class=\"kpis\">" + (kpi('CAPABILITIES IN VIEW', snap.length, scored.length + ' scored \u00b7 ' + (snap.length - scored.length) + ' not scored', '<i class="ic" data-icon="blocks" data-size="20" aria-hidden="true"></i>')) + (kpi('WEIGHTED SCORE', F.num(pvs, 1), s.family === 'all' && s.band === 'all' ? 'Platform Value Score for this run' : 'For the filtered capabilities', '<i class="ic" data-icon="gauge" data-size="20" aria-hidden="true"></i>', 'green')) + (kpi('LOW USAGE', counts[2][1], 'Score below ' + lo() + ' (low adoption rule)', '<i class="ic" data-icon="triangle-alert" data-size="20" aria-hidden="true"></i>', 'orange')) + (kpi('SCORE SINCE ' + esc(first.number), sign(last.overall_score - first.overall_score), F.num(first.overall_score, 1) + ' <i class="ic" data-icon="arrow-right" data-size="12" aria-hidden="true"></i> ' + F.num(last.overall_score, 1) + ' over ' + hist.length + ' ' + PL(hist.length, 'run', 'runs') + '', '<i class="ic" data-icon="trending-up" data-size="20" aria-hidden="true"></i>', 'purple')) + "</div>")
     + ("<div class=\"charts\">" + (panel('Score by product family', 'Bar height = weighted family score; segments = share of capabilities per usage band', ("<div class=\"bar-chart\" role=\"img\" aria-label=\"Weighted score per product family\"><div class=\"yaxis\"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div><div class=\"bars\">" + (bars || '<p class="record-desc" style="margin:auto">No capabilities match.</p>') + "</div></div><div class=\"chartlegend\">" + (BAND_ORDER.map(b => ("<span><i class=\"dot\" style=\"background:" + (b === 'notinst' || b === 'nm' ? BAND[b].color : BAND_SOLID[b]) + ";" + (b === 'nm' || b === 'notinst' ? 'border:1px solid #c8d0df' : '') + "\"></i>" + (BAND[b].label) + "</span>")).join('')) + "</div>"))))
@@ -1361,7 +1371,7 @@ function assessmentsView() {
   const famCov = families().filter(f => inst.some(c => c.family === f)).map(f => { const i = inst.filter(c => c.family === f); return [L.family[f], i.filter(c => c.score != null).length, i.length]; });
   const warn = a.log.filter(l => l.level === 'warn'), errs = a.log.filter(l => l.level === 'error'), failed = runs.filter(r => r.status === 'failed');
   const runsPage = pageSlice(runs, 'assessments', 5);
-  return heading('PIVOT / ASSESSMENTS', 'Assessments', 'Each run discovers capabilities, measures usage, scores them, reads outcome KPIs, applies the gap rules and rebuilds the roadmap. Weekly on Sunday 02:00, or Run Now.', ("<button class=\"btn\" data-action=\"exportRuns\">Export results <i class=\"ic\" data-icon=\"download\" data-size=\"16\" aria-hidden=\"true\"></i></button>" + (gated('assessment.run', ("<button class=\"btn primary\" data-action=\"runNow\" " + (running ? 'disabled title="' + esc(running.number) + ' is running"' : '') + "><i class=\"ic\" data-icon=\"play\" data-size=\"16\" aria-hidden=\"true\"></i> Run assessment now</button>")))))
+  return heading('PIVOT / ASSESSMENTS', 'Assessments', 'Each run discovers capabilities, measures usage, scores them, reads outcome KPIs, applies the gap rules and rebuilds the roadmap. Weekly on Sunday 02:00, or Run Now.', ("<button class=\"btn\" data-action=\"exportRuns\">Export results <i class=\"ic\" data-icon=\"download\" data-size=\"16\" aria-hidden=\"true\"></i></button>" + (runNowControl(running))))
     + runCard
     + ("<div class=\"kpis\">" + (kpi('LATEST ASSESSMENT', esc(F.dateShort(a.run_date)), esc(a.number) + ' \u00b7 ' + esc(a.trigger), '<i class="ic" data-icon="history" data-size="20" aria-hidden="true"></i>', '', ("data-asm=\"" + (esc(a.number)) + "\" role=\"button\" tabindex=\"0\""))) + (kpi('MEASUREMENT COVERAGE', inst.length ? Math.round(meas.length / inst.length * 100) + '%' : '\u2014', meas.length + ' of ' + inst.length + ' installed capabilities scored', '<i class="ic" data-icon="circle-check" data-size="20" aria-hidden="true"></i>', 'green')) + (kpi('NOT MEASURED', a.counts.notMeasured, 'No measure or target \u2014 excluded, not 0', '<i class="ic" data-icon="circle-dashed" data-size="20" aria-hidden="true"></i>', 'orange')) + (kpi('SCORE CHANGE', sign(a.previousScore == null ? null : a.overall_score - a.previousScore), 'Platform Value Score ' + F.num(a.overall_score, 1), '<i class="ic" data-icon="trending-up" data-size="20" aria-hidden="true"></i>', 'purple')) + "</div>")
     + ("<div class=\"detail-grid\" style=\"margin:12px 0\"><section class=\"panel\"><h3>Measurement coverage by family</h3><div class=\"detailfacts\" style=\"margin-top:12px\">" + (famCov.map(([n, m, t]) => ("<span>" + (esc(n)) + "</span><b>" + (Math.round(m / t * 100)) + "% \u00b7 " + (m) + " of " + (t) + "</b>")).join('')) + "</div></section><section class=\"panel\"><h3>Exceptions in " + (esc(a.number)) + "</h3><div class=\"detailfacts\" style=\"margin-top:12px\"><span>Warnings</span><b>" + (warn.length) + "</b><span>Errors</span><b>" + (errs.length) + "</b><span>Stale source data</span><b>" + (caps.filter(c => c.stale).map(c => esc(c.name)).join(', ') || 'None') + "</b><span>Failed runs (history)</span><b>" + (failed.map(r => esc(r.number)).join(', ') || 'None') + "</b></div>" + (warn.map(w => ("<p class=\"record-desc\"><i class=\"ic\" data-icon=\"triangle-alert\" data-size=\"14\" aria-hidden=\"true\"></i> Step " + (w.step) + ": " + (esc(w.message)) + "</p>")).join('')) + "</section></div>")
@@ -1943,6 +1953,6 @@ function mount(host) {
       const retry = document.getElementById('pivotRetry'); if (retry) retry.addEventListener('click', () => window.location.reload());
     });
 }
-window.x_enno_pivot_portal = { mount, version: '0f3d9e427947' };
+window.x_enno_pivot_portal = { mount, version: '8990848f1adb' };
 
 })();

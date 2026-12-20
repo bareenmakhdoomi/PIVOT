@@ -48,10 +48,25 @@ test.describe('Opportunity actions as analyst @smoke', () => {
 })
 
 test.describe('Run Now', () => {
-    test('is refused for a viewer (no Run Now button)', async ({ page }) => {
+    test('a viewer sees Run Now disabled with the admin-only reason', async ({ page }) => {
         test.skip(!credentials('viewer'), 'viewer credentials not set')
         await signIn(page, 'viewer', 'Assessments')
-        await expect(page.locator('[data-action="runNow"]:not([disabled])')).toHaveCount(0)
+        const button = page.locator('[data-action="runNow"]').first()
+        await expect(button).toBeDisabled()
+        await expect(button).toHaveAttribute('title', 'Only PIVOT admins can start an assessment.')
+    })
+
+    test('an analyst sees Run Now disabled with the reason in both views', async ({ page }) => {
+        test.skip(!credentials('analyst'), 'analyst credentials not set')
+        await signIn(page, 'analyst', 'Assessments')
+        for (const view of ['Assessments', 'Analytics Studio']) {
+            if (view === 'Analytics Studio') await goTo(page, view)
+            const button = page.locator('[data-action="runNow"]').first()
+            await expect(button).toBeDisabled()
+            await expect(button).toHaveAttribute('aria-disabled', 'true')
+            await expect(button).toHaveAttribute('title', 'Only PIVOT admins can start an assessment.')
+            await expect(page.getByText('Only PIVOT admins can start an assessment.', { exact: true })).toBeVisible()
+        }
     })
 
     test('admin confirmation explains the run from Assessments and Analytics Studio', async ({ page }) => {
