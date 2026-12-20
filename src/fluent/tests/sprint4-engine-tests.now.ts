@@ -109,8 +109,19 @@ Test({
     if (!found) return false;
     assertEqual({ name: 'assessment is initially queued', shouldbe: 'queued', value: a.getValue('status') });
     assertEqual({ name: 'trigger is Run Now', shouldbe: 'run_now', value: a.getValue('trigger') });
-    var again = new x_enno_pivot.PivotAssessment().runNow();
-    assertEqual({ name: 'second click refused', shouldbe: 'An assessment is already running. Try again when it completes.', value: again.message });
+    var beforeSecondStart = new GlideAggregate('x_enno_pivot_assessment');
+    beforeSecondStart.addAggregate('COUNT');
+    beforeSecondStart.query();
+    var runCountBeforeSecond = beforeSecondStart.next() ? Number(beforeSecondStart.getAggregate('COUNT')) : 0;
+    var W = require('x_enno_pivot/pivot/0.0.1/src/server/pivot/workspace-api.ts');
+    var again = W.runActionWithNote({ action: 'runNow' });
+    assertEqual({ name: 'second workspace API start refused', shouldbe: false, value: !!again.ok });
+    assertEqual({ name: 'second workspace API start returns the existing run message', shouldbe: 'Assessment ' + r.number + ' is already running. Only one assessment can run at a time.', value: again.error });
+    var afterSecondStart = new GlideAggregate('x_enno_pivot_assessment');
+    afterSecondStart.addAggregate('COUNT');
+    afterSecondStart.query();
+    var runCountAfterSecond = afterSecondStart.next() ? Number(afterSecondStart.getAggregate('COUNT')) : 0;
+    assertEqual({ name: 'second workspace API start creates no assessment', shouldbe: runCountBeforeSecond, value: runCountAfterSecond });
     var finalStatus = '', sawRunning = false;
     for (var i = 0; i < 180; i++) {
         a.get(r.sysId);

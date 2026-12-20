@@ -147,21 +147,23 @@ export function createPV(first, api) {
   // PIV-063.07 – live progress: while a run is Queued or Running, ask GET /assessments/running every 3 s
   // (small answer: number, step n of 10, last log message); when it is empty the run has ended → reload once.
   let progressTimer = null;
+  function pollRun() {
+    api.running().then(p => {
+      if (!p || !p.number) {
+        const ended = (S.progress && S.progress.number) || ((S.assessments.find(a => a.status === 'running' || a.status === 'queued') || {}).number);
+        clearInterval(progressTimer); progressTimer = null; S.progress = null;
+        reload().then(() => { if (ended) emit({ type: 'run', number: ended, done: true }); }).catch(() => {});
+        return;
+      }
+      const changed = !S.progress || S.progress.step !== p.step || S.progress.last_message !== p.last_message;
+      S.progress = p; if (changed) emit({ type: 'run', number: p.number });
+    }).catch(() => {});
+  }
   function watchRun() {
     const active = S.assessments.some(a => a.status === 'running' || a.status === 'queued');
     if (!active || progressTimer || !api.running) { if (!active) S.progress = null; return; }
-    progressTimer = setInterval(() => {
-      api.running().then(p => {
-        if (!p || !p.number) {
-          const ended = (S.progress && S.progress.number) || ((S.assessments.find(a => a.status === 'running' || a.status === 'queued') || {}).number);
-          clearInterval(progressTimer); progressTimer = null; S.progress = null;
-          reload().then(() => { if (ended) emit({ type: 'run', number: ended, done: true }); }).catch(() => {});
-          return;
-        }
-        const changed = !S.progress || S.progress.step !== p.step || S.progress.last_message !== p.last_message;
-        S.progress = p; if (changed) emit({ type: 'run', number: p.number });
-      }).catch(() => {});
-    }, 3000);
+    progressTimer = setInterval(pollRun, 3000);
+    pollRun();
   }
   function act(body, opts) {
     return api.act(body)

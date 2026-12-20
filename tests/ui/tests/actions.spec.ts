@@ -88,6 +88,36 @@ test.describe('Run Now', () => {
         }
     })
 
+    test('a server overlap refusal stays visible in the confirmation dialog', async ({ page }) => {
+        test.skip(!credentials('admin'), 'admin credentials not set')
+        await signIn(page, 'admin', 'Assessments')
+        await page.route('**/action', async (route) => {
+            const request = route.request()
+            const body = request.postDataJSON()
+            if (request.method() === 'POST' && body.action === 'runNow') {
+                await route.fulfill({
+                    status: 200,
+                    contentType: 'application/json',
+                    body: JSON.stringify({
+                        ok: false,
+                        error: 'Assessment PVA0001043 is already running. Only one assessment can run at a time.',
+                    }),
+                })
+                return
+            }
+            await route.continue()
+        })
+        const runButton = page.locator('[data-action="runNow"]').first()
+        test.skip(await runButton.isDisabled(), 'an assessment is already running')
+        await runButton.click()
+        const dialog = page.locator('.modal[role="dialog"]')
+        await dialog.locator('[data-action="startRun"]').click()
+        await expect(dialog.locator('[role="alert"]')).toHaveText(
+            'Assessment PVA0001043 is already running. Only one assessment can run at a time.',
+        )
+        await expect(dialog.locator('[data-action="startRun"]')).toBeDisabled()
+    })
+
     test('as admin, starting a run opens its live dialog and the run completes', async ({ page }) => {
         test.skip(!credentials('admin') || process.env.PIVOT_SKIP_RUN === '1', 'admin credentials not set or full run skipped')
         test.setTimeout(20 * 60_000) // a full assessment run takes a few minutes
@@ -103,6 +133,9 @@ test.describe('Run Now', () => {
         await expect(runDialog).toContainText('ASSESSMENT RUN')
         await expect(runDialog).toContainText(new RegExp(number))
         await runDialog.locator('[data-action="closeModal"]').click()
+        const runButton = page.locator('[data-action="runNow"]').first()
+        await expect(runButton).toBeDisabled()
+        await expect(runButton).toContainText('Running ' + number + '…')
         const progressCard = page.locator('.run-card').first()
         await expect(progressCard).toContainText(number + ' is running', { timeout: 30_000 })
         await expect(progressCard.locator('.run-card-title span')).toContainText(/Step \d+ of 10/)

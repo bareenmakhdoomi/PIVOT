@@ -124,7 +124,10 @@ export function queueAssessment(trigger: 'weekly' | 'run_now', runBy: string): R
 /** Run Now (PIV-036): queue an assessment and fire the event; the script action runs it in the background. */
 export function startRunNow(runBy: string): RunSummary {
     const q = queueAssessment('run_now', runBy)
-    if (!q.ok) return q
+    if (!q.ok) {
+        if (q.number) return Object.assign({}, q, { message: 'Assessment ' + q.number + ' is already running. Only one assessment can run at a time.' })
+        return q
+    }
     const a = new GlideRecord(T.assessment)
     a.get(q.sysId)
     gs.eventQueue(EVENT_RUN, a, q.sysId, runBy)

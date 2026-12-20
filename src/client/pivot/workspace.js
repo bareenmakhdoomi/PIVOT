@@ -82,11 +82,12 @@ function gated(action, html, rec) {
   return html.replace('<button', `<button disabled aria-disabled="true" title="${esc(why(action))}"`);
 }
 function runNowControl(running) {
+  const active = running || (st.runCard && st.runCard.number ? st.runCard : null);
   const reason = S.can('assessment.run') ? '' : why('assessment.run');
   const disabled = reason
     ? `disabled aria-disabled="true" title="${esc(reason)}" aria-describedby="runNowReason"`
-    : running ? `disabled title="${esc(running.number)} is running"` : '';
-  const button = `<button class="btn primary" data-action="runNow" ${disabled}>${running ? 'Running ' + esc(running.number) + '…' : '<i class="ic" data-icon="play" data-size="16" aria-hidden="true"></i> Run assessment now'}</button>`;
+    : active ? `disabled title="${esc(active.number)} is running"` : '';
+  const button = `<button class="btn primary" data-action="runNow" ${disabled}>${active ? 'Running ' + esc(active.number) + '…' : '<i class="ic" data-icon="play" data-size="16" aria-hidden="true"></i> Run assessment now'}</button>`;
   return reason
     ? `<span style="display:inline-flex;flex-direction:column;align-items:flex-start;gap:4px">${button}<span id="runNowReason" class="record-desc" style="font-size:11px;margin:0">${esc(reason)}</span></span>`
     : button;
@@ -617,27 +618,42 @@ function openAssessment(num, pending) {
 function confirmRunNow() {
   if (!S.can('assessment.run')) { notify(why('assessment.run'), 'error'); return; }
   let err = '';
+  let starting = false;
+  const confirmation = {};
+  const isCurrentConfirmation = () => modal && modal.runNowConfirmation === confirmation;
   openModal({
-    eyebrow: () => 'RUN NOW', title: () => 'Start an assessment now?', live: 'run',
+    eyebrow: () => 'RUN NOW', title: () => 'Start an assessment now?', live: 'run', runNowConfirmation: confirmation,
     render: () => {
       const r = S.running(), group = String(S.prop('admin_group') || '').trim();
       const recipients = 'you (the admin who starts it)' + (group ? ' and active members of the "' + esc(group) + '" group' : '');
-      return `<p class="record-desc" style="font-size:12px">PIVOT runs 10 steps in the background: start, discover, measure (usage and licence utilization), score, outcomes, gaps (the six rules), priority, roadmap, notify and complete. Only one assessment can run at a time. When it finishes, the run email goes to ${recipients}.</p>${r ? `<div class="opportunity"><i class="ic" data-icon="info" data-size="14" aria-hidden="true"></i> ${esc(r.number)} is already running (step ${Math.max(...r.log.map(l => l.step))} of 10).</div>` : ''}${err ? `<div class="formerror" role="alert">${esc(err)}</div>` : ''}<div class="formactions"><button class="btn primary" data-action="startRun" autofocus ${r ? 'disabled' : ''}>Start assessment</button><button class="btn" data-action="closeModal">Cancel</button></div>`;
+      const step = r && r.log && r.log.length ? Math.max(...r.log.map(l => l.step)) : 0;
+      const runningMessage = r ? 'Assessment ' + r.number + ' is already running. Only one assessment can run at a time.' : '';
+      return `<p class="record-desc" style="font-size:12px">PIVOT runs 10 steps in the background: start, discover, measure (usage and licence utilization), score, outcomes, gaps (the six rules), priority, roadmap, notify and complete. Only one assessment can run at a time. When it finishes, the run email goes to ${recipients}.</p>${r ? `<div class="opportunity"><i class="ic" data-icon="info" data-size="14" aria-hidden="true"></i> ${esc(r.number)} is already running (${step ? 'step ' + step + ' of 10' : 'queued'}).</div>` : ''}${err || runningMessage ? `<div class="formerror" role="alert">${esc(err || runningMessage)}</div>` : ''}<div class="formactions"><button class="btn primary" data-action="startRun" autofocus ${r || starting || err ? 'disabled' : ''}>${starting ? 'Starting assessment…' : 'Start assessment'}</button><button class="btn" data-action="closeModal" ${starting ? 'disabled' : ''}>Cancel</button></div>`;
     },
     wire: body => { body.onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.action === 'startRun' && !b.disabled) {
-      closeModal();
+      starting = true;
+      err = '';
+      drawModal();
       S.runNow().then(r => {
         if (r.ok) {
+          if (isCurrentConfirmation()) closeModal();
           st.runCard = { number: r.number };
+          render(true);
           notify(r.number + ' started. Progress is shown live.');
           openAssessment(r.number, true);
         } else {
-          st.runCard = null;
-          notify(r.error || 'The assessment could not be started.', 'error');
+          starting = false;
+          err = r.error || 'The assessment could not be started.';
+          if (isCurrentConfirmation()) drawModal();
+          S.refresh().then(refresh => {
+            if (!refresh.ok) err += ' Live status could not be refreshed: ' + refresh.error;
+            if (isCurrentConfirmation()) drawModal();
+          });
         }
       }).catch(error => {
-        st.runCard = null;
-        notify(error && error.message ? error.message : 'The assessment could not be started.', 'error');
+        starting = false;
+        err = error && error.message ? error.message : 'The assessment could not be started.';
+        if (isCurrentConfirmation()) drawModal();
       });
     } }; }
   });
