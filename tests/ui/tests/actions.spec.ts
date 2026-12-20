@@ -54,17 +54,43 @@ test.describe('Run Now', () => {
         await expect(page.locator('[data-action="runNow"]:not([disabled])')).toHaveCount(0)
     })
 
-    test('as admin, the run completes', async ({ page }) => {
+    test('admin confirmation explains the run from Assessments and Analytics Studio', async ({ page }) => {
+        test.skip(!credentials('admin'), 'admin credentials not set')
+        await signIn(page, 'admin', 'Assessments')
+        for (const view of ['Assessments', 'Analytics Studio']) {
+            if (view === 'Analytics Studio') await goTo(page, view)
+            const button = page.locator('[data-action="runNow"]').first()
+            test.skip(await button.isDisabled(), 'an assessment is already running')
+            await button.click()
+            const dialog = page.locator('.modal[role="dialog"]')
+            await expect(dialog.locator('#modalTitle')).toHaveText('Start an assessment now?')
+            await expect(dialog).toContainText('10 steps in the background')
+            await expect(dialog).toContainText('start, discover, measure')
+            await expect(dialog).toContainText('notify and complete')
+            await expect(dialog).toContainText('Only one assessment can run at a time')
+            await expect(dialog).toContainText('you (the admin who starts it)')
+            await dialog.getByRole('button', { name: 'Cancel' }).click()
+        }
+    })
+
+    test('as admin, starting a run opens its live dialog and the run completes', async ({ page }) => {
         test.skip(!credentials('admin') || process.env.PIVOT_SKIP_RUN === '1', 'admin credentials not set or full run skipped')
         test.setTimeout(20 * 60_000) // a full assessment run takes a few minutes
         await signIn(page, 'admin', 'Assessments')
         await page.locator('[data-action="runNow"]').first().click()
-        const start = page.locator('[data-action="startRun"]')
-        if (await start.count()) await start.first().click() // confirmation dialog
+        const confirmation = page.locator('.modal[role="dialog"]')
+        await expect(confirmation.locator('#modalTitle')).toHaveText('Start an assessment now?')
+        await confirmation.locator('[data-action="startRun"]').click()
+        await expect(page.locator('.toast')).toHaveText(/^PVA\d+ started\. Progress is shown live\.$/)
+        const runDialog = page.locator('.modal[role="dialog"]')
+        const number = (await runDialog.locator('#modalTitle').innerText()).trim()
+        expect(number).toMatch(/^PVA\d+$/)
+        await expect(runDialog).toContainText('ASSESSMENT RUN')
+        await expect(runDialog).toContainText(new RegExp(number))
         const api = await adminApi()
         let last = ''
         await expect.poll(async () => {
-            const r = await api.get('/api/now/table/x_enno_pivot_assessment?sysparm_fields=number,status&sysparm_limit=1&sysparm_query=ORDERBYDESCsys_created_on')
+            const r = await api.get('/api/now/table/x_enno_pivot_assessment?sysparm_fields=number,status&sysparm_limit=1&sysparm_query=number=' + encodeURIComponent(number))
             const a = (await r.json()).result[0]
             last = a.number + ' ' + a.status
             return a.status
