@@ -144,7 +144,7 @@ export function createPV(first, api) {
   }
   const NETWORK_ERROR = 'PIVOT could not reach the instance. Check your connection and try again.';
   function reload() { return api.load().then(snap => { ingest(snap); emit({ type: 'data' }); watchRun(); }); }
-  // PIV-063.07 – live progress: while a run is Queued or Running, ask GET /assessments/running every 5 s
+  // PIV-063.07 – live progress: while a run is Queued or Running, ask GET /assessments/running every 3 s
   // (small answer: number, step n of 10, last log message); when it is empty the run has ended → reload once.
   let progressTimer = null;
   function watchRun() {

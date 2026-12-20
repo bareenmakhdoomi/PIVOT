@@ -102,15 +102,35 @@ test.describe('Run Now', () => {
         expect(number).toMatch(/^PVA\d+$/)
         await expect(runDialog).toContainText('ASSESSMENT RUN')
         await expect(runDialog).toContainText(new RegExp(number))
+        await runDialog.locator('[data-action="closeModal"]').click()
+        const progressCard = page.locator('.run-card').first()
+        await expect(progressCard).toContainText(number + ' is running', { timeout: 30_000 })
+        await expect(progressCard.locator('.run-card-title span')).toContainText(/Step \d+ of 10/)
+        await expect(progressCard.locator('.run-msg')).not.toBeEmpty()
+        await expect(progressCard.locator('.run-bar i')).toHaveAttribute('style', /width:\d+%/)
+
         const api = await adminApi()
         let last = ''
+        const completionToast = expect(page.locator('.toast')).toHaveText(
+            number + ' complete. “PIVOT run complete” email sent to PIVOT Admins.',
+            { timeout: 18 * 60_000 },
+        )
+        await goTo(page, 'Dashboard')
         await expect.poll(async () => {
             const r = await api.get('/api/now/table/x_enno_pivot_assessment?sysparm_fields=number,status&sysparm_limit=1&sysparm_query=number=' + encodeURIComponent(number))
             const a = (await r.json()).result[0]
             last = a.number + ' ' + a.status
             return a.status
         }, { timeout: 18 * 60_000, intervals: [10_000] }).toMatch(/^complete/)
+        await completionToast
         test.info().annotations.push({ type: 'run', description: last })
+        await goTo(page, 'Assessments')
+        await expect(page.locator('.run-card')).toHaveCount(0, { timeout: 15_000 })
+        const row = page.locator('tr').filter({ hasText: number }).first()
+        await expect(row.locator('td').nth(5)).toHaveText(/^\d/)
+        await page.locator('#notificationTrigger').click()
+        await expect(page.locator('#notificationDrawer')).toBeVisible()
+        await expect(page.locator('.notification-list')).toContainText('PIVOT run complete · ' + number)
     })
 })
 

@@ -1334,7 +1334,9 @@ S.subscribe(ev => {
   if (ev.type === 'run') {
     if (ev.done) {
       const a = S.assessment(ev.number);
-      notify(ev.number + (a && a.status === 'failed' ? ' failed. ' : ' complete. ') + 'The run email was sent to you and ' + S.prop('admin_group') + '.', a && a.status === 'failed' ? 'error' : undefined);
+      if (st.runCard && st.runCard.number === ev.number) st.runCard = null;
+      if (a && a.status === 'failed') notify(ev.number + ' failed. The run email was sent to you and ' + S.prop('admin_group') + '.', 'error');
+      else notify(ev.number + ' complete. “PIVOT run complete” email sent to ' + (S.prop('admin_group') || 'PIVOT Admins') + '.');
     }
     const live = ['Dashboard', 'Assessments', 'Analytics Studio', 'Reports'].includes(st.view) || ev.done;
     if (live && !document.activeElement.matches('input, textarea, select')) render(true); else renderTopbar();

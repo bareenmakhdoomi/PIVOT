@@ -290,7 +290,7 @@ function createPV(first, api) {
   }
   const NETWORK_ERROR = 'PIVOT could not reach the instance. Check your connection and try again.';
   function reload() { return api.load().then(snap => { ingest(snap); emit({ type: 'data' }); watchRun(); }); }
-  // PIV-063.07 \u2013 live progress: while a run is Queued or Running, ask GET /assessments/running every 5 s
+  // PIV-063.07 \u2013 live progress: while a run is Queued or Running, ask GET /assessments/running every 3 s
   // (small answer: number, step n of 10, last log message); when it is empty the run has ended \u2192 reload once.
   let progressTimer = null;
   function watchRun() {
@@ -1897,7 +1897,9 @@ S.subscribe(ev => {
   if (ev.type === 'run') {
     if (ev.done) {
       const a = S.assessment(ev.number);
-      notify(ev.number + (a && a.status === 'failed' ? ' failed. ' : ' complete. ') + 'The run email was sent to you and ' + S.prop('admin_group') + '.', a && a.status === 'failed' ? 'error' : undefined);
+      if (st.runCard && st.runCard.number === ev.number) st.runCard = null;
+      if (a && a.status === 'failed') notify(ev.number + ' failed. The run email was sent to you and ' + S.prop('admin_group') + '.', 'error');
+      else notify(ev.number + ' complete. \u201cPIVOT run complete\u201d email sent to ' + (S.prop('admin_group') || 'PIVOT Admins') + '.');
     }
     const live = ['Dashboard', 'Assessments', 'Analytics Studio', 'Reports'].includes(st.view) || ev.done;
     if (live && !document.activeElement.matches('input, textarea, select')) render(true); else renderTopbar();
@@ -1953,6 +1955,6 @@ function mount(host) {
       const retry = document.getElementById('pivotRetry'); if (retry) retry.addEventListener('click', () => window.location.reload());
     });
 }
-window.x_enno_pivot_portal = { mount, version: '8990848f1adb' };
+window.x_enno_pivot_portal = { mount, version: '00bba3c038fc' };
 
 })();
