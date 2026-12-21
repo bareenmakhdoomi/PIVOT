@@ -38,11 +38,13 @@ export const stry0015440OpportunityAnalyst = Test({
         'ATF STRY0015440 Assign opportunity',
         'ATF STRY0015440 Reject opportunity'
     ];
+    // S240: one open opportunity per capability and type is allowed (no-duplicates rule), so each test opportunity gets its own type.
+    var types = ['low_adoption', 'not_measured', 'adoption_potential'];
     for (var i = 0; i < descs.length; i++) {
         var opp = new GlideRecord('x_enno_pivot_opportunity');
         opp.newRecord();
         opp.setValue('capability', capId);
-        opp.setValue('type', 'low_adoption');
+        opp.setValue('type', types[i]);
         opp.setValue('state', 'open');
         opp.setValue('short_description', descs[i]);
         opp.setValue('description', descs[i]);

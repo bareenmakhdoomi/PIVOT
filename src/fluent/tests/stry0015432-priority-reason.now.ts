@@ -121,6 +121,8 @@ export const stry0015432PriorityReason = Test({
     assertEqual({ name: 'AC3 Opportunities CSV matches dialog for opp1', shouldbe: expected1, value: csvReason1 });
     assertEqual({ name: 'AC3 Opportunities CSV matches dialog for opp2', shouldbe: expected2, value: csvReason2 });
 
+    // S240: the roadmap export lists roadmap items, which only an assessment builds – build it for the test run first.
+    require('x_enno_pivot/pivot/0.0.1/src/server/pivot/roadmap.ts').generate(asmId);
     var rmRows = AR.exportRows('roadmap');
     var rmHeader = rmRows[0];
     var rmNumIdx = rmHeader.indexOf('Number');

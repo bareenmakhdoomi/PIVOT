@@ -28,8 +28,10 @@ Test({
     assertEqual({ name: 'PIVOT admin can change scheduled day', shouldbe: true, value: found && job.getElement('run_dayofweek').canWrite() });
     assertEqual({ name: 'PIVOT admin can change scheduled time', shouldbe: true, value: found && job.getElement('run_time').canWrite() });
     if (!found) return false;
-    var originalDay = job.getValue('run_dayofweek');
-    var originalTime = job.getValue('run_time');
+    // S240: setValue on sysauto_script fields is refused from the PIVOT scope (cross-scope API policy); setDisplayValue is allowed,
+    // so the original schedule is kept and restored as display values. ATF also rolls the change back.
+    var originalDay = job.getDisplayValue('run_dayofweek');
+    var originalTime = job.getDisplayValue('run_time');
     try {
         job.setDisplayValue('run_dayofweek', 'Saturday');
         job.setDisplayValue('run_time', '23:00:00');
@@ -43,8 +45,8 @@ Test({
         var restore = new GlideRecordSecure('sysauto_script');
         var restoreOk = restore.get('77843af778b5490eb3f20d46c4b09c5d');
         if (restoreOk) {
-            restore.setValue('run_dayofweek', originalDay);
-            restore.setValue('run_time', originalTime);
+            restore.setDisplayValue('run_dayofweek', originalDay);
+            restore.setDisplayValue('run_time', originalTime);
             restoreOk = !!restore.update();
         }
         assertEqual({ name: 'original weekly schedule restored', shouldbe: true, value: restoreOk });
