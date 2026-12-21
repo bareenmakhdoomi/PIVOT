@@ -8,6 +8,7 @@ import { stry0015417HighUsageRule, stry0015417HighUsageGapRun } from './stry0015
 import { stry0015418WeakOutcomeRule } from './stry0015418-weak-outcome-rule.now'
 import { stry0015419LowVolumeSuppression } from './stry0015419-low-volume-suppression.now'
 import { stry0015420AdoptionPotentialRule } from './stry0015420-adoption-potential-rule.now'
+import { stry0015421OutcomeAwareUnitTests } from './stry0015421-outcome-aware-unit-tests.now'
 import { stry0015430PriorityWithoutOutcome } from './stry0015430-priority-without-outcome.now'
 import { stry0015431OutcomeImpactMapping } from './stry0015431-outcome-impact-mapping.now'
 import { stry0015432PriorityReason } from './stry0015432-priority-reason.now'
@@ -49,7 +50,7 @@ export const gapSuite = TestSuite({
     name: 'PIVOT Regression – Gap Rules',
     description: 'PIV-045.01–.05: idle licences, shelfware, low adoption, not measured, weak outcome, adoption potential; no duplicates; Rejected and Done stay closed.',
     parent: pivotRegression,
-    tests: [s7GapRules, s7GapRecords, stry0015417HighUsageRule, stry0015417HighUsageGapRun, stry0015418WeakOutcomeRule, stry0015419LowVolumeSuppression, stry0015420AdoptionPotentialRule, stry0015428TwoRunDuplicate, stry0015429PriorityWithOutcome, stry0015430PriorityWithoutOutcome, stry0015431OutcomeImpactMapping, stry0015432PriorityReason, stry0015433RecalculateManualEdits, stry0015434ConfigurablePriorityWeights],
+    tests: [s7GapRules, s7GapRecords, stry0015417HighUsageRule, stry0015417HighUsageGapRun, stry0015418WeakOutcomeRule, stry0015419LowVolumeSuppression, stry0015420AdoptionPotentialRule, stry0015421OutcomeAwareUnitTests, stry0015428TwoRunDuplicate, stry0015429PriorityWithOutcome, stry0015430PriorityWithoutOutcome, stry0015431OutcomeImpactMapping, stry0015432PriorityReason, stry0015433RecalculateManualEdits, stry0015434ConfigurablePriorityWeights],
 })
 
 export const pivotGapRulesStorySuite = TestSuite({
