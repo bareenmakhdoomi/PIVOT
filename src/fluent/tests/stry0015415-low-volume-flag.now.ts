@@ -24,7 +24,14 @@ export const stry0015415LowVolumeFlag = Test({
     assertEqual({ name: 'AC1: dictionary entry exists', shouldbe: true, value: dict.next() });
     assertEqual({ name: 'AC1: field label is Low volume expected', shouldbe: 'Low volume expected', value: String(dict.getValue('column_label')) });
     assertEqual({ name: 'AC1: field type is boolean', shouldbe: 'boolean', value: String(dict.getValue('internal_type')) });
-    assertEqual({ name: 'AC1: field has help text (hint)', shouldbe: true, value: String(dict.getValue('comments') || '').length > 10 });
+
+    var doc = new GlideRecord('sys_documentation');
+    doc.addQuery('name', 'x_enno_pivot_business_outcome');
+    doc.addQuery('element', 'low_volume_expected');
+    doc.addQuery('language', 'en');
+    doc.query();
+    assertEqual({ name: 'AC1: sys_documentation entry exists', shouldbe: true, value: doc.next() });
+    assertEqual({ name: 'AC1: field has help text (hint)', shouldbe: true, value: String(doc.getValue('hint') || '').length > 10 });
 
     // AC1: Verify field is placed on default form layout
     var fe = new GlideRecord('sys_ui_element');
