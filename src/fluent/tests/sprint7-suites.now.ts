@@ -24,6 +24,7 @@ import { stry0015415LowVolumeFlag } from './stry0015415-low-volume-flag.now'
 import { stry0015416ImportantObjectiveFlag } from './stry0015416-important-objective-flag.now'
 import { stry0015451StatusLifecycle } from './stry0015451-assessment-status-lifecycle.now'
 import { stry0015428TwoRunDuplicate } from './stry0015428-two-run-duplicate.now'
+import { stry0015429PriorityWithOutcome } from './stry0015429-priority-with-outcome.now'
 
 // PIV-044.08 / PIV-045.08 / PIV-046.07 – one parent suite with a child suite per area. Run "PIVOT Regression" to run them all.
 // Quick rule tests come first in each child suite; the tests with a full assessment run (a few minutes each) come last.
@@ -48,7 +49,7 @@ export const gapSuite = TestSuite({
     name: 'PIVOT Regression – Gap Rules',
     description: 'PIV-045.01–.05: idle licences, shelfware, low adoption, not measured, weak outcome, adoption potential; no duplicates; Rejected and Done stay closed.',
     parent: pivotRegression,
-    tests: [s7GapRules, s7GapRecords, stry0015417HighUsageRule, stry0015417HighUsageGapRun, stry0015418WeakOutcomeRule, stry0015419LowVolumeSuppression, stry0015420AdoptionPotentialRule, stry0015428TwoRunDuplicate, stry0015430PriorityWithoutOutcome, stry0015431OutcomeImpactMapping, stry0015432PriorityReason, stry0015433RecalculateManualEdits, stry0015434ConfigurablePriorityWeights],
+    tests: [s7GapRules, s7GapRecords, stry0015417HighUsageRule, stry0015417HighUsageGapRun, stry0015418WeakOutcomeRule, stry0015419LowVolumeSuppression, stry0015420AdoptionPotentialRule, stry0015428TwoRunDuplicate, stry0015429PriorityWithOutcome, stry0015430PriorityWithoutOutcome, stry0015431OutcomeImpactMapping, stry0015432PriorityReason, stry0015433RecalculateManualEdits, stry0015434ConfigurablePriorityWeights],
 })
 
 export const pivotGapRulesStorySuite = TestSuite({
