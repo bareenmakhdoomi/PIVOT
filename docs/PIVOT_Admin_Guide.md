@@ -94,11 +94,11 @@ The run-time guardrail is `x_enno_pivot.max_run_minutes`, also in System Propert
 
 ## Schedule
 
-The scheduled job **PIVOT weekly assessment** runs every **Sunday at 02:00** (instance time). PIVOT admins can open **PIVOT > Administration > Weekly assessment schedule** and change **Run / Day / Time**. Analysts cannot open or change this job. Only one assessment runs at a time; a run queued or running blocks the next one, and the weekly job skips with "PIVOT weekly run skipped: assessment already running".
+The scheduled job **PIVOT weekly assessment** runs every **Sunday at 02:00** (instance time). PIVOT admins can open **PIVOT > Administration > Weekly assessment schedule** and change **Run / Day / Time**. **Execute Now** manually proves the schedule without waiting for Sunday. Analysts cannot open or change this job. Only one assessment runs at a time; a run queued or running blocks the next one, and the weekly job skips with "PIVOT weekly run skipped: assessment already running".
 
 ## Run Now
 
-Click **Run assessment now** on the Assessment list (PIVOT admins only), or **+ Run assessment now** in the workspace Assessments view. The run is queued and runs in the background; the list and the workspace show "step n of 10". A second click while one runs is refused with "An assessment is already running. Try again when it completes."
+Click **Run assessment now** on the Assessment list (PIVOT admins only), or **+ Run assessment now** in the workspace Assessments view. The run is queued and runs in the background; the list and the workspace show "step n of 10". While an assessment is queued or running, Run Now is disabled and identifies the active assessment. A second start request is refused with "Assessment <number> is already running. Only one assessment can run at a time."; in the workspace, that refusal remains visible in the confirmation dialog.
 
 ## Read the run log
 

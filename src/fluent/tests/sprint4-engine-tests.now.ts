@@ -81,11 +81,11 @@ Test({
     })
 })
 
-// PIV-036.07 AC 1 – an admin starts a run: a Queued assessment is created and the event is fired
+// PIV-036.07 AC 1 / STRY0015460 – an admin starts a run through the registered event.
 Test({
     $id: Now.ID['atf-run-now-admin'],
     name: 'PIVOT – Run assessment now as admin',
-    description: 'Impersonated PIVOT admin: Run Now creates a Queued assessment (trigger Run Now) for the x_enno_pivot.run_assessment event; a second click is refused. (The event log cannot be read from the PIVOT scope.)',
+    description: 'Impersonated PIVOT admin: Run Now queues an assessment with its sys_id as parm1 for x_enno_pivot.run_assessment; the event handler processes it to completion, and a second click is refused while it is queued or running.',
     active: true,
     failOnServerError: false,
 }, (atf) => {
@@ -103,12 +103,40 @@ Test({
         script: `(function(outputs, steps, params, stepResult, assertEqual) {
     var r = new x_enno_pivot.PivotAssessment().runNow();
     assertEqual({ name: 'run started', shouldbe: 'Assessment started. Refresh this list to see progress.', value: r.message });
-    var a = new GlideRecord('x_enno_pivot_assessment'); a.get(r.sysId);
-    assertEqual({ name: 'queued', shouldbe: 'queued', value: a.getValue('status') });
-    assertEqual({ name: 'trigger Run Now', shouldbe: 'run_now', value: a.getValue('trigger') });
-    var again = new x_enno_pivot.PivotAssessment().runNow();
-    assertEqual({ name: 'second click refused', shouldbe: 'An assessment is already running. Try again when it completes.', value: again.message });
-    stepResult.setOutputMessage('Admin can start a run; a second run is refused.');
+    var a = new GlideRecord('x_enno_pivot_assessment');
+    var found = a.get(r.sysId);
+    assertEqual({ name: 'queued assessment exists', shouldbe: true, value: found });
+    if (!found) return false;
+    assertEqual({ name: 'assessment is initially queued', shouldbe: 'queued', value: a.getValue('status') });
+    assertEqual({ name: 'trigger is Run Now', shouldbe: 'run_now', value: a.getValue('trigger') });
+    var beforeSecondStart = new GlideAggregate('x_enno_pivot_assessment');
+    beforeSecondStart.addAggregate('COUNT');
+    beforeSecondStart.query();
+    var runCountBeforeSecond = beforeSecondStart.next() ? Number(beforeSecondStart.getAggregate('COUNT')) : 0;
+    var W = require('x_enno_pivot/pivot/0.0.1/src/server/pivot/workspace-api.ts');
+    var again = W.runActionWithNote({ action: 'runNow' });
+    assertEqual({ name: 'second workspace API start refused', shouldbe: false, value: !!again.ok });
+    assertEqual({ name: 'second workspace API start returns the existing run message', shouldbe: 'Assessment ' + r.number + ' is already running. Only one assessment can run at a time.', value: again.error });
+    var afterSecondStart = new GlideAggregate('x_enno_pivot_assessment');
+    afterSecondStart.addAggregate('COUNT');
+    afterSecondStart.query();
+    var runCountAfterSecond = afterSecondStart.next() ? Number(afterSecondStart.getAggregate('COUNT')) : 0;
+    assertEqual({ name: 'second workspace API start creates no assessment', shouldbe: runCountBeforeSecond, value: runCountAfterSecond });
+    var finalStatus = '', sawRunning = false;
+    for (var i = 0; i < 180; i++) {
+        a.get(r.sysId);
+        finalStatus = String(a.getValue('status') || '');
+        if (finalStatus === 'running') sawRunning = true;
+        if (finalStatus === 'complete' || finalStatus === 'complete_with_warnings' || finalStatus === 'failed') break;
+        gs.sleep(1000);
+    }
+    assertEqual({ name: 'registered event handler moved assessment to Running', shouldbe: true, value: sawRunning });
+    assertEqual({ name: 'registered event handler processed the assessment', shouldbe: true, value: finalStatus === 'complete' || finalStatus === 'complete_with_warnings' });
+    var finalLog = JSON.parse(String(a.getValue('log') || '[]'));
+    var sawStep10 = false;
+    for (var j = 0; j < finalLog.length; j++) if (Number(finalLog[j].step) === 10) sawStep10 = true;
+    assertEqual({ name: 'completed run reached progress step 10', shouldbe: true, value: sawStep10 });
+    stepResult.setOutputMessage('Run Now queued assessment ' + r.number + '; the registered event handler processed it to ' + finalStatus + '.');
     return true;
 })(outputs, steps, params, stepResult, assertEqual);`,
     })

@@ -48,28 +48,140 @@ test.describe('Opportunity actions as analyst @smoke', () => {
 })
 
 test.describe('Run Now', () => {
-    test('is refused for a viewer (no Run Now button)', async ({ page }) => {
+    test('a viewer sees Run Now disabled with the admin-only reason', async ({ page }) => {
         test.skip(!credentials('viewer'), 'viewer credentials not set')
         await signIn(page, 'viewer', 'Assessments')
-        await expect(page.locator('[data-action="runNow"]:not([disabled])')).toHaveCount(0)
+        const button = page.locator('[data-action="runNow"]').first()
+        await expect(button).toBeDisabled()
+        await expect(button).toHaveAttribute('title', 'Only PIVOT admins can start an assessment.')
     })
 
-    test('as admin, the run completes', async ({ page }) => {
+    test('an analyst sees Run Now disabled with the reason in both views', async ({ page }) => {
+        test.skip(!credentials('analyst'), 'analyst credentials not set')
+        await signIn(page, 'analyst', 'Assessments')
+        for (const view of ['Assessments', 'Analytics Studio']) {
+            if (view === 'Analytics Studio') await goTo(page, view)
+            const button = page.locator('[data-action="runNow"]').first()
+            await expect(button).toBeDisabled()
+            await expect(button).toHaveAttribute('aria-disabled', 'true')
+            await expect(button).toHaveAttribute('title', 'Only PIVOT admins can start an assessment.')
+            await expect(page.getByText('Only PIVOT admins can start an assessment.', { exact: true })).toBeVisible()
+        }
+        const response = await page.evaluate(async () => {
+            const result = await fetch('/api/x_enno_pivot/v1/workspace/action', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-UserToken': (window as Window & { g_ck?: string }).g_ck || '',
+                },
+                body: JSON.stringify({ action: 'runNow' }),
+            })
+            return { status: result.status, body: await result.json() }
+        })
+        const body = response.body.result || response.body
+        expect(response.status).toBe(200)
+        expect(body).toMatchObject({ ok: false, error: 'Only PIVOT admins can start a run.' })
+    })
+
+    test('admin confirmation explains the run from Assessments and Analytics Studio', async ({ page }) => {
+        test.skip(!credentials('admin'), 'admin credentials not set')
+        await signIn(page, 'admin', 'Assessments')
+        for (const view of ['Assessments', 'Analytics Studio']) {
+            if (view === 'Analytics Studio') await goTo(page, view)
+            const button = page.locator('[data-action="runNow"]').first()
+            test.skip(await button.isDisabled(), 'an assessment is already running')
+            await button.click()
+            const dialog = page.locator('.modal[role="dialog"]')
+            await expect(dialog.locator('#modalTitle')).toHaveText('Start an assessment now?')
+            await expect(dialog).toContainText('10 steps in the background')
+            await expect(dialog).toContainText('start, discover, measure')
+            await expect(dialog).toContainText('notify and complete')
+            await expect(dialog).toContainText('Only one assessment can run at a time')
+            await expect(dialog).toContainText('you (the admin who starts it)')
+            await dialog.getByRole('button', { name: 'Cancel' }).click()
+        }
+    })
+
+    test('a server overlap refusal remains visible in the confirmation dialog', async ({ page }) => {
+        test.skip(!credentials('admin'), 'admin credentials not set')
+        await signIn(page, 'admin', 'Assessments')
+        let runRequests = 0
+        await page.route('**/api/x_enno_pivot/v1/workspace/action', async (route) => {
+            if (route.request().method() === 'POST' && route.request().postDataJSON()?.action === 'runNow') {
+                runRequests++
+                await new Promise(resolve => setTimeout(resolve, 100))
+                await route.fulfill({
+                    status: 200,
+                    contentType: 'application/json',
+                    body: JSON.stringify({
+                        ok: false,
+                        error: 'Assessment PVA0001043 is already running. Only one assessment can run at a time.',
+                    }),
+                })
+                return
+            }
+            await route.continue()
+        })
+        const runButton = page.locator('[data-action="runNow"]').first()
+        test.skip(await runButton.isDisabled(), 'an assessment is already running')
+        await runButton.click()
+        const dialog = page.locator('.modal[role="dialog"]')
+        await dialog.locator('[data-action="startRun"]').click()
+        await expect(dialog.locator('[data-action="startRun"]')).toBeDisabled()
+        await expect(dialog.locator('[role="alert"]')).toHaveText(
+            'Assessment PVA0001043 is already running. Only one assessment can run at a time.',
+        )
+        await expect(dialog.locator('[data-action="startRun"]')).toBeDisabled()
+        expect(runRequests).toBe(1)
+    })
+
+    test('as admin, starting a run opens its live dialog and the run completes', async ({ page }) => {
         test.skip(!credentials('admin') || process.env.PIVOT_SKIP_RUN === '1', 'admin credentials not set or full run skipped')
         test.setTimeout(20 * 60_000) // a full assessment run takes a few minutes
         await signIn(page, 'admin', 'Assessments')
         await page.locator('[data-action="runNow"]').first().click()
-        const start = page.locator('[data-action="startRun"]')
-        if (await start.count()) await start.first().click() // confirmation dialog
+        const confirmation = page.locator('.modal[role="dialog"]')
+        await expect(confirmation.locator('#modalTitle')).toHaveText('Start an assessment now?')
+        await confirmation.locator('[data-action="startRun"]').click()
+        await expect(page.locator('.toast')).toHaveText(/^PVA\d+ started\. Progress is shown live\.$/)
+        const runDialog = page.locator('.modal[role="dialog"]')
+        const number = (await runDialog.locator('#modalTitle').innerText()).trim()
+        expect(number).toMatch(/^PVA\d+$/)
+        await expect(runDialog).toContainText('ASSESSMENT RUN')
+        await expect(runDialog).toContainText(new RegExp(number))
+        const runButton = page.locator('[data-action="runNow"]').first()
+        await expect(runButton).toBeDisabled()
+        await expect(runButton).toContainText('Running ' + number + '…')
+        await runDialog.locator('[data-action="closeModal"]').click()
+        const progressCard = page.locator('.run-card').first()
+        await expect(progressCard).toContainText(number + ' is running', { timeout: 30_000 })
+        await expect(progressCard.locator('.run-card-title span')).toContainText(/Step \d+ of 10/)
+        await expect(progressCard.locator('.run-msg')).not.toBeEmpty()
+        await expect(progressCard.locator('.run-bar i')).toHaveAttribute('style', /width:\d+%/)
+
         const api = await adminApi()
         let last = ''
+        const completionToast = expect(page.locator('.toast')).toHaveText(
+            number + ' complete. “PIVOT run complete” email sent to PIVOT Admins.',
+            { timeout: 18 * 60_000 },
+        )
+        await goTo(page, 'Dashboard')
         await expect.poll(async () => {
-            const r = await api.get('/api/now/table/x_enno_pivot_assessment?sysparm_fields=number,status&sysparm_limit=1&sysparm_query=ORDERBYDESCsys_created_on')
+            const r = await api.get('/api/now/table/x_enno_pivot_assessment?sysparm_fields=number,status&sysparm_limit=1&sysparm_query=number=' + encodeURIComponent(number))
             const a = (await r.json()).result[0]
             last = a.number + ' ' + a.status
             return a.status
         }, { timeout: 18 * 60_000, intervals: [10_000] }).toMatch(/^complete/)
+        await completionToast
         test.info().annotations.push({ type: 'run', description: last })
+        await goTo(page, 'Assessments')
+        await expect(page.locator('.run-card')).toHaveCount(0, { timeout: 15_000 })
+        const row = page.locator('tr').filter({ hasText: number }).first()
+        await expect(row.locator('td').nth(5)).toHaveText(/^\d/)
+        await page.locator('#notificationTrigger').click()
+        await expect(page.locator('#notificationDrawer')).toBeVisible()
+        await expect(page.locator('.notification-list')).toContainText('PIVOT run complete · ' + number)
     })
 })
 

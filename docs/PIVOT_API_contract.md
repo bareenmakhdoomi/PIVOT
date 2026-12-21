@@ -63,7 +63,7 @@ Validation is decided on the server, using the same rules as the table business 
 | saveOutcome | `fields` { id?, capability, objective, kpi, … } | business owner (own), admin |
 | updateCapability | `id`, `fields` (measure_table, measure_filter, date_field, days_back, target, weight) | admin |
 | mapFamily | `ids`, `family` | admin |
-| runNow | – | admin. Answers "Assessment started. Refresh this list to see progress." or "An assessment is already running. Try again when it completes." |
+| runNow | – | admin. Answers "Assessment started. Refresh this list to see progress." or, when one is queued/running, refuses with "Assessment <number> is already running. Only one assessment can run at a time." |
 | setProp | `name`, `value` | admin |
 
 ## Example responses
