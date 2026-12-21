@@ -12,6 +12,9 @@ Test({
     atf.server.runServerSideScript({
         $id: Now.ID['atf-stry0015322-editable-measurement-target-setup'],
         script: `(function(outputs, steps, params, stepResult, assertEqual) {
+    // S239: switch AI off here, before the impersonation step. The impersonated PIVOT admin cannot write sys_properties,
+    // so the same line in the check step did nothing and the run's AI briefing failed the test ("Invalid proxy url"). ATF rolls it back.
+    gs.setProperty('x_enno_pivot.ai_enabled', 'false');
     var cap = new GlideRecord('x_enno_pivot_capability');
     cap.initialize();
     cap.setValue('name', '[ATF] STRY0015322 editable target ' + gs.generateGUID());
