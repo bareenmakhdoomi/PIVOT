@@ -20,6 +20,7 @@ import { stry0015439ReadOnlyOpportunities } from './stry0015439-readonly-opportu
 import { stry0015440OpportunityAnalyst, stry0015440OpportunityViewer } from './stry0015440-opportunity-role-tests.now'
 import { stry0015441NotesActivity } from './stry0015441-notes-activity.now'
 import { stry0015414GapRuleThresholds } from './stry0015414-gap-rules.now'
+import { stry0015415LowVolumeFlag } from './stry0015415-low-volume-flag.now'
 import { stry0015416ImportantObjectiveFlag } from './stry0015416-important-objective-flag.now'
 import { stry0015451StatusLifecycle } from './stry0015451-assessment-status-lifecycle.now'
 import { stry0015428TwoRunDuplicate } from './stry0015428-two-run-duplicate.now'
@@ -62,7 +63,7 @@ export const outcomeSuite = TestSuite({
     name: 'PIVOT Regression – Outcomes',
     description: 'PIV-045.06–.07: improvement %, Improved / On Target / Below Target, missing KPI value or table = Not Measured.',
     parent: pivotRegression,
-    tests: [s7OutcomeRules, s7OutcomeRun, stry0015416ImportantObjectiveFlag],
+    tests: [s7OutcomeRules, s7OutcomeRun, stry0015415LowVolumeFlag, stry0015416ImportantObjectiveFlag],
 })
 
 export const fullRunSuite = TestSuite({
