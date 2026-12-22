@@ -94,6 +94,9 @@ function findOrInitializeCapability(name: string, source: string, sourceId: stri
         // Source and source ID define identity; inactive records remain reusable.
         gr.addQuery('source', source)
         gr.addQuery('source_id', sourceId)
+        // S245: when an older copy exists, always update the same record: the active one, most recently discovered.
+        gr.orderByDesc('active')
+        gr.orderByDesc('last_discovered')
         gr.setLimit(1)
         gr.query()
         found = gr.next()
@@ -209,6 +212,8 @@ export function runDiscovery(runStartedAt?: string, licensesOnly = false, appsOn
         const g = new GlideRecord(CAP)
         g.addQuery('source', source)
         g.addNotNullQuery('source_id')
+        g.orderByDesc('active') // S245: same record as findOrInitializeCapability when an older copy exists
+        g.orderByDesc('last_discovered')
         g.query()
         while (g.next()) {
             const k = source + '|' + str(g, 'source_id')
@@ -520,6 +525,31 @@ export function runDiscovery(runStartedAt?: string, licensesOnly = false, appsOn
             if (starter.update()) retired.push(str(starter, 'name'))
         }
         if (retired.length) add('info', 'Starter copies made inactive because the product is already discovered: ' + retired.length + ' (' + retired.slice(0, 10).join(', ') + (retired.length > 10 ? ', …' : '') + '). Each product is measured once.')
+
+        // S245 – an older active record with the same source and source ID that this run did not find (for example a
+        // record kept from an earlier install) is a second copy of a product found in this run: make it inactive.
+        // Its results, opportunities and outcomes stay linked to it as history.
+        const older = new GlideRecord(CAP)
+        older.addQuery('active', true)
+        older.addQuery('source', 'IN', 'plugin,store_app')
+        older.addNotNullQuery('source_id')
+        older.addEncodedQuery('last_discovered<' + startValue + '^ORlast_discoveredISEMPTY')
+        older.query()
+        const copies: string[] = []
+        while (older.next()) {
+            const current = new GlideRecord(CAP)
+            current.addQuery('active', true)
+            current.addQuery('source', str(older, 'source'))
+            current.addQuery('source_id', str(older, 'source_id'))
+            current.addQuery('sys_id', '!=', older.getUniqueValue())
+            current.addQuery('last_discovered', '>=', startValue)
+            current.setLimit(1)
+            current.query()
+            if (!current.hasNext()) continue
+            older.setValue('active', false)
+            if (older.update()) copies.push(str(older, 'number') || str(older, 'name'))
+        }
+        if (copies.length) add('info', 'Older copies made inactive because the same product was found again in this run: ' + copies.length + ' (' + copies.slice(0, 10).join(', ') + (copies.length > 10 ? ', …' : '') + '). Their history is kept.')
     } catch (ex) {
         add('error', 'Could not check starter copies: ' + ex)
     }

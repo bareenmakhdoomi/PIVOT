@@ -63,7 +63,10 @@ Test({
             savedLicense.setValue('name', '[ATF] invalid edit ' + suffix);
             savedLicense.update();
             verified.get(licenseId);
-            assertEqual({ name: 'existing link to now-uninstalled Capability blocks save', shouldbe: '[ATF] STRY0015313 license ' + suffix, value: verified.getValue('name') });
+            // S245: by design (business-rules.ts, PIV-014.04) the link is only checked when it is set or changed. A licence
+            // whose app was uninstalled later must still save, so discovery can mark it not installed (shelfware).
+            assertEqual({ name: 'licence with a now-uninstalled linked app still saves other edits', shouldbe: '[ATF] invalid edit ' + suffix, value: verified.getValue('name') });
+            assertEqual({ name: 'existing link is kept', shouldbe: installedId, value: verified.getValue('linked_app') });
             installed.setValue('installed', true);
             installed.update();
         }

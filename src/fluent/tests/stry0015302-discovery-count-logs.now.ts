@@ -79,15 +79,14 @@ Test({
             var active = String(pluginCaps.getValue('active'));
             var installed = String(pluginCaps.getValue('installed'));
             var notFound = String(pluginCaps.getValue('not_found'));
+            // S245: active is not required. A plugin that belongs to an active Store app is kept inactive so the product
+            // is listed once, as the Store app (discovery.ts, PIV-011.03 / 012.02), and an admin may switch a plugin off.
             if (actualName === activePlugins[p].name &&
                 (installed == '1' || installed == 'true') &&
-                (active == '1' || active == 'true') &&
                 (notFound == '0' || notFound == 'false')) {
                 hasInstalledCapability = true;
             } else if (!capabilityFailure && actualName !== activePlugins[p].name) {
                 capabilityFailure = 'expected name "' + activePlugins[p].name + '", actual name "' + actualName + '"';
-            } else if (!capabilityFailure && active != '1' && active != 'true') {
-                capabilityFailure = 'expected active=true, actual active="' + active + '"';
             } else if (!capabilityFailure && installed != '1' && installed != 'true') {
                 capabilityFailure = 'expected installed=true, actual installed="' + installed + '"';
             } else if (!capabilityFailure && notFound != '0' && notFound != 'false') {
