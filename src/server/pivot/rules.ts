@@ -127,7 +127,7 @@ export function validateOutcome(f: { [k: string]: unknown }): Errors {
 
 export function validateManualValueDate(value: unknown, today: string): string {
     const date = String(value === undefined || value === null ? '' : value).trim()
-    return date && date > today ? 'Value date cannot be in the future' : ''
+    return date && date > today ? 'Value date cannot be in the future.' : ''
 }
 
 /** PIVOT properties the workspace may read and an admin may change (design B7). */

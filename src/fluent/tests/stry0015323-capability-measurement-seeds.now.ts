@@ -23,6 +23,9 @@ Test({
         var cap = new GlideRecord(CAP);
         cap.addQuery('source_id', ids[i]);
         cap.addQuery('source', 'IN', 'store_app,plugin');
+        cap.addQuery('seed_applied', true);
+        cap.orderByDesc('active'); // S242: the live (active) record first; extra copies are deactivated
+        cap.orderByDesc('last_discovered');
         cap.setLimit(1);
         cap.query();
         if (!cap.next()) {
@@ -39,12 +42,9 @@ Test({
             target_value: Number(cap.getValue('target_value')),
             seed_applied: cap.getValue('seed_applied') == '1' || cap.getValue('seed_applied') == 'true'
         };
-        if (row.measure_table !== seed.table ||
-            row.measure_filter !== seed.filter ||
-            row.date_field !== seed.dateField ||
-            row.days_back !== seed.days ||
-            row.target_value !== seed.target ||
-            !row.seed_applied) {
+        // S242: targets, filters and windows are editable Capability data (STRY0015322), so an admin change is not a
+        // missing seed. The seed is present when its record carries the starter measure table and seed_applied.
+        if (row.measure_table !== seed.table || !row.seed_applied) {
             allSeedRecordsPresent = false;
         }
         seeded.push(row);

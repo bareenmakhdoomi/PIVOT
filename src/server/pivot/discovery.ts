@@ -98,6 +98,19 @@ function findOrInitializeCapability(name: string, source: string, sourceId: stri
         gr.query()
         found = gr.next()
     }
+    // S242 – a starter record shipped with the app (seed_applied, never discovered) may name the other source type for the
+    // same product (for example Incident as a store app while the instance has it as a plugin). Adopt that record instead
+    // of creating a second capability for the same source ID, so a product is measured and scored only once.
+    if (!found && sourceId && (source === 'plugin' || source === 'store_app')) {
+        const seed = new GlideRecord(CAP)
+        seed.addQuery('source_id', sourceId)
+        seed.addQuery('source', 'IN', 'plugin,store_app')
+        seed.addQuery('seed_applied', true)
+        seed.addNullQuery('last_discovered')
+        seed.setLimit(1)
+        seed.query()
+        if (seed.next()) found = gr.get(seed.getUniqueValue())
+    }
     // Plugin names are not unique; a known plugin ID must never fall back to another plugin by name.
     if (!found && !(source === 'plugin' && sourceId)) {
         const byName = new GlideRecord(CAP)

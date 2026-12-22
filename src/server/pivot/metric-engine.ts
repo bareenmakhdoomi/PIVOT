@@ -152,7 +152,7 @@ function _measure(assessmentId: string, c: any, options: CapabilityOptions): { l
             const r = aggregate(table, filter, dateField, days)
             if (r.reason) {
                 reason = r.reason
-                options.add('warn', 3, 'Not measured: ' + str(c, 'name') + ' – ' + (r.detail || reason) + '.')
+                options.add('warn', 3, 'Not measured: ' + str(c, 'name') + ' – ' + reason + (r.detail ? ' (' + r.detail + ')' : '') + '.') // PIV-017.02: "Not measured: <capability> – Measure table not found" + the table name
             } else actual = r.value === undefined ? null : r.value
         }
     } catch (ex) {

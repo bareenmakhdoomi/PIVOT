@@ -170,7 +170,7 @@ export const s7OutcomeRules = Test({
     assertEqual({ name: 'STRY0015380 calculated KPI requires a table', shouldbe: 'KPI table is required for calculated KPIs', value: R.validateOutcome({ measurement_type: 'calculated', kpi_table: '' }).kpi_table });
     var today = new GlideDateTime().getValue().split(' ')[0], future = new GlideDateTime();
     future.addDaysUTC(1);
-    assertEqual({ name: 'STRY0015381 future manual value date message', shouldbe: 'Value date cannot be in the future', value: R.validateManualValueDate(future.getValue().split(' ')[0], today) });
+    assertEqual({ name: 'STRY0015381 future manual value date message', shouldbe: 'Value date cannot be in the future.', value: R.validateManualValueDate(future.getValue().split(' ')[0], today) });
     assertEqual({ name: 'STRY0015381 today is accepted for manual value date', shouldbe: '', value: R.validateManualValueDate(today, today) });
     var aggregateBase = { capability: 'capability-id', objective: 'Reduce handling time', kpi: 'ATF aggregate KPI', target: 100, measurement_type: 'calculated', kpi_table: 'incident', direction: 'higher_better', period: 'monthly' };
     ['count', 'sum', 'avg'].forEach(function (aggregate) {

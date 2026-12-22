@@ -8,6 +8,8 @@ PIVOT runs in the `x_enno_pivot` application scope. This register records the cr
 
 All 22 project-declared table privileges were reviewed. Each is a `read` operation with status `allowed`, and its business reason is recorded below. No `write` or `create` table privileges are declared, so there are no such entries to retain; any discovered PIVOT table privilege with either operation should be removed. The separately instance-created `sn_generative_ai.LLMClient` `execute` privilege is a non-table API grant and is outside this table-privilege review.
 
+**Runtime-created entries outside the register (STRY0015327).** On enablenowincdemo1 two instance-created entries exist for `license_details` (global) with operations `create` and `write`, status **Denied** (created 5 Nov 2026, not declared in source and not used by PIVOT code, which only reads that table). They are marked for removal pending lead / architect sign-off; an instance admin deletes them in System Applications › Application Cross-Scope Access (Source scope PIVOT, Target `license_details`). Until then the ATF test "PIVOT - Cross-scope privileges are Allowed and table-read-only" reports them. Read and execute entries created by ad-hoc background scripts in the PIVOT scope (for example `sys_audit`, `sys_atf_step`, `sys_variable_value` read and `ExecuteUserTest` execute, 16 Dec 2026) are not needed by PIVOT and are removed the same way; run such scripts in the global scope.
+
 Review these entries against the `CrossScopePrivilege` declarations in:
 
 - [`src/fluent/discovery/discovery.now.ts`](../src/fluent/discovery/discovery.now.ts) — discovery and inventory source tables.
