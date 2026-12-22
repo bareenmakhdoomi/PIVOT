@@ -485,6 +485,45 @@ export function runDiscovery(runStartedAt?: string, licensesOnly = false, appsOn
 
     touchFound()
 
+    // ---- starter copies (S244, STRY0015289 / 5296 / 5323) ------------------------------------------------
+    // A starter record shipped with the app (seed_applied, never discovered) can sit beside the record discovery
+    // keeps for the same product, for example after an install brings the starter record back. Both are active,
+    // so the product would be measured and scored twice. Keep the discovered record: copy the starter measure
+    // settings to it when it has none, then make the starter copy inactive (never deleted).
+    try {
+        const MEASURE_FIELDS = ['measure_table', 'measure_filter', 'date_field', 'days_back', 'target_value']
+        const starter = new GlideRecord(CAP)
+        starter.addQuery('active', true)
+        starter.addQuery('seed_applied', true)
+        starter.addQuery('source', 'IN', 'plugin,store_app')
+        starter.addNotNullQuery('source_id')
+        starter.addNullQuery('last_discovered')
+        starter.query()
+        const retired: string[] = []
+        while (starter.next()) {
+            const keeper = new GlideRecord(CAP)
+            keeper.addQuery('active', true)
+            keeper.addQuery('source_id', str(starter, 'source_id'))
+            keeper.addQuery('source', 'IN', 'plugin,store_app')
+            keeper.addQuery('sys_id', '!=', starter.getUniqueValue())
+            keeper.addQuery('last_discovered', '>=', startValue)
+            keeper.orderByDesc('last_discovered')
+            keeper.setLimit(1)
+            keeper.query()
+            if (!keeper.next()) continue
+            if (!str(keeper, 'measure_table') && !str(keeper, 'target_value') && str(starter, 'measure_table')) {
+                MEASURE_FIELDS.forEach((f) => { if (str(starter, f)) keeper.setValue(f, str(starter, f)) })
+                keeper.setValue('seed_applied', true)
+                keeper.update()
+            }
+            starter.setValue('active', false)
+            if (starter.update()) retired.push(str(starter, 'name'))
+        }
+        if (retired.length) add('info', 'Starter copies made inactive because the product is already discovered: ' + retired.length + ' (' + retired.slice(0, 10).join(', ') + (retired.length > 10 ? ', …' : '') + '). Each product is measured once.')
+    } catch (ex) {
+        add('error', 'Could not check starter copies: ' + ex)
+    }
+
     // ---- no longer found (PIV-013): flag, never delete ---------------------------------------------
     try {
         const gone = new GlideRecord(CAP)

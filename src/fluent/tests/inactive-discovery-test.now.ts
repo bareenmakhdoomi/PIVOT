@@ -41,7 +41,21 @@ Test({
                 return { id: String(capId), source: sourceType, sourceId: sourceId, name: cap.getValue('name') };
             }
         }
-        return null;
+        // S244: every inactive source on the instance may already have a capability. Discovery only reads active
+        // sources, so a capability whose source ID is not active anywhere behaves exactly like an inactive one.
+        var fake = new GlideRecord(CAP);
+        fake.initialize();
+        var fakeId = 'x_atf_inactive_' + sourceType + '_' + gs.generateGUID().substring(0, 8);
+        fake.setValue('name', '[ATF inactive discovery] ' + fakeId);
+        fake.setValue('source', sourceType);
+        fake.setValue('source_id', fakeId);
+        fake.setValue('installed', true);
+        fake.setValue('active', true);
+        fake.setValue('last_discovered', oldDate);
+        var fakeSysId = fake.insert();
+        if (!fakeSysId) return null;
+        fixtures.push(String(fakeSysId));
+        return { id: String(fakeSysId), source: sourceType, sourceId: fakeId, name: fake.getValue('name') };
     };
     var app = makeFixture('sys_store_app', false, 'store_app');
     var plugin = makeFixture('sys_plugins', false, 'plugin');

@@ -40,7 +40,7 @@ Test({
     if (installedId && uninstalledId && licenseId) {
         var savedLicense = new GlideRecord('x_enno_pivot_capability');
         var licenseLoaded = savedLicense.get(licenseId);
-        assertEqual({ name: 'licensed Capability remains unlinked initially', shouldbe: '', value: licenseLoaded ? savedLicense.getValue('linked_app') : 'record not found' });
+        assertEqual({ name: 'licensed Capability remains unlinked initially', shouldbe: '', value: licenseLoaded ? (savedLicense.getValue('linked_app') || '') : 'record not found' });
         if (licenseLoaded) {
             savedLicense.setValue('linked_app', installedId);
             var updatedId = savedLicense.update();

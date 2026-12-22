@@ -878,6 +878,7 @@ declare global {
                     'atf-stry0015315-capability-link-workspace-api-setup': {
                         table: 'sys_atf_step'
                         id: 'bd32c0e0bcbe4c5fb605652c2aa83fb5'
+                        deleted: true
                     }
                     'atf-stry0015319-itsm-measure-seeds': {
                         table: 'sys_atf_test'
@@ -6793,6 +6794,7 @@ declare global {
                     {
                         table: 'sys_variable_value'
                         id: '3620fa1fde7e4c6f8badc5f52acdd160'
+                        deleted: true
                         key: {
                             document_key: 'bd32c0e0bcbe4c5fb605652c2aa83fb5'
                             variable: '42f2564b73031300440211d8faf6a777'
@@ -17773,6 +17775,7 @@ declare global {
                     {
                         table: 'sys_variable_value'
                         id: 'c3e3d4cc299643b3a5423572522b4738'
+                        deleted: true
                         key: {
                             document_key: 'bd32c0e0bcbe4c5fb605652c2aa83fb5'
                             variable: '989d9e235324220002c6435723dc3484'
@@ -19525,6 +19528,7 @@ declare global {
                     {
                         table: 'sys_element_mapping'
                         id: 'd935cf0d332449d6a146de98fefdcccd'
+                        deleted: true
                         key: {
                             id: 'bd32c0e0bcbe4c5fb605652c2aa83fb5'
                             table: 'var__m_atf_input_variable_41de4a935332120028bc29cac2dc349a'

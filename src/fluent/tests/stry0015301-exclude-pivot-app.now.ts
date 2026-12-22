@@ -11,17 +11,22 @@ Test({
     atf.server.runServerSideScript({
         $id: Now.ID['atf-stry0015301-exclude-pivot-app-check'],
         script: `(function(outputs, steps, params, stepResult, assertEqual) {
+    // S244: on the development instance PIVOT is a custom application (sys_app), not an installed Store app.
+    // Discovery reads sys_store_app, so there it never sees PIVOT; the exclusion log line only appears where PIVOT
+    // is installed from the Store. Both cases must leave no PIVOT capability.
     var app = new GlideRecord('sys_store_app');
     app.addQuery('scope', 'x_enno_pivot');
     app.addQuery('active', true);
     app.setLimit(1);
     app.query();
-    var hasActivePivotApp = app.next();
-    assertEqual({ name: 'active PIVOT Store app is present', shouldbe: true, value: hasActivePivotApp });
-    if (!hasActivePivotApp) {
-        stepResult.setOutputMessage('The active x_enno_pivot Store app was not found; exclusion assertions could not run.');
-        return false;
-    }
+    var isStoreApp = app.next();
+    var custom = new GlideRecord('sys_app');
+    custom.addQuery('scope', 'x_enno_pivot');
+    custom.setLimit(1);
+    custom.query();
+    var isCustomApp = custom.hasNext();
+    assertEqual({ name: 'PIVOT application is present (Store app or custom app)', shouldbe: true, value: isStoreApp || isCustomApp });
+    if (!isStoreApp && !isCustomApp) return false;
 
     var D = require('x_enno_pivot/pivot/0.0.1/src/server/pivot/discovery.ts');
     var result = D.runDiscovery();
@@ -42,8 +47,12 @@ Test({
             break;
         }
     }
-    assertEqual({ name: 'discovery log reports one excluded PIVOT app', shouldbe: true, value: hasExpectedLog });
-    stepResult.setOutputMessage('Discovery excluded x_enno_pivot, created no Capability for it, and logged "1 app excluded: x_enno_pivot".');
+    if (isStoreApp) {
+        assertEqual({ name: 'discovery log reports one excluded PIVOT app', shouldbe: true, value: hasExpectedLog });
+        stepResult.setOutputMessage('Discovery excluded x_enno_pivot, created no Capability for it, and logged "1 app excluded: x_enno_pivot".');
+    } else {
+        stepResult.setOutputMessage('PIVOT is a custom app on this instance, so Store app discovery does not read it; no Capability exists for x_enno_pivot.');
+    }
     return true;
 })(outputs, steps, params, stepResult, assertEqual);`,
     })
