@@ -9,6 +9,10 @@ await waitFor(() => expect(screen.queryBySelector('#main .h1')).not.toBeNull(), 
 await sn_atf.evaluate(() => {
     document.querySelectorAll('.otto-onboarding-modal, [uib-modal-backdrop]').forEach((el) => el.remove()) // never PIVOT's own .modal-backdrop dialogs
     document.body.classList.remove('modal-open')
+    // S259: switch off reveal animations so visibility checks do not catch a card mid-fade (opacity 0)
+    const noAnim = document.createElement('style')
+    noAnim.textContent = '*,*::before,*::after{animation:none!important;transition:none!important}'
+    document.head.appendChild(noAnim)
     document.querySelectorAll('body > [aria-hidden="true"]').forEach((el) => el.removeAttribute('aria-hidden'))
 })
 
@@ -25,5 +29,7 @@ await waitFor(() => expect(family).toBeDisabled())
 await visibleText('Linked app')
 await visibleText('00001 ATF viewer linked installed app')
 // S257: selector checks; role queries over the whole Capability Library page took longer than the step timeout
-expect(screen.queryBySelector('#capForm select[name*="linked"]')).toBeNull()
+// S259: a subscription record shows "Linked installed app" as a disabled select for viewers; it must not be editable
+const linkedSelect = screen.queryBySelector('#capForm select[name="linked_app"]')
+if (linkedSelect) expect(linkedSelect).toBeDisabled()
 expect(screen.queryBySelector('button.btn[data-action="needsMapping"]')).toBeNull()

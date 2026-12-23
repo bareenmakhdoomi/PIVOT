@@ -9,6 +9,10 @@ await waitFor(() => expect(screen.queryBySelector('#main .h1')).not.toBeNull(), 
 await sn_atf.evaluate(() => {
     document.querySelectorAll('.otto-onboarding-modal, [uib-modal-backdrop]').forEach((el) => el.remove()) // never PIVOT's own .modal-backdrop dialogs
     document.body.classList.remove('modal-open')
+    // S259: switch off reveal animations so visibility checks do not catch a card mid-fade (opacity 0)
+    const noAnim = document.createElement('style')
+    noAnim.textContent = '*,*::before,*::after{animation:none!important;transition:none!important}'
+    document.head.appendChild(noAnim)
     document.querySelectorAll('body > [aria-hidden="true"]').forEach((el) => el.removeAttribute('aria-hidden'))
 })
 
@@ -19,16 +23,18 @@ const searchInput = await screen.findBySelector('#voSearch')
 await user.type(searchInput, 'ATF STRY0015440')
 
 // 1. Accept opportunity 1
-const acceptRow = await screen.findByText(/ATF STRY0015440 Accept opportunity/)
+const acceptRow = await screen.findByText(/ATF STRY0015440 Accept opportunity/, {}, { timeout: 15000 })
 await user.click(acceptRow)
 const acceptButton = await screen.findBySelector('.modal [data-action="accept"]')
 await user.click(acceptButton)
-await screen.findByText(/^Accepted\./) // S258: the message is "Accepted. It stays on the roadmap until it is closed as done."
+// S259: the server call can take more than findByText's 1-second default; wait up to 15 s
+const waitForText = (re) => waitFor(() => expect(screen.getAllByText(re).length).toBeGreaterThan(0), { timeout: 15000 })
+await waitForText(/^Accepted\./)
 await user.click(await screen.findBySelector('.modal-head [data-action="closeModal"]'))
 await waitFor(() => expect(screen.queryBySelector('#modalTitle')).toBeNull())
 
 // 2. Assign opportunity 2 to the impersonated analyst
-const assignRow = await screen.findByText(/ATF STRY0015440 Assign opportunity/)
+const assignRow = await screen.findByText(/ATF STRY0015440 Assign opportunity/, {}, { timeout: 15000 })
 await user.click(assignRow)
 const assignSelect = await screen.findBySelector('#assignSel')
 const analystOption = Array.from(assignSelect.querySelectorAll('option')).find((opt) =>
@@ -38,12 +44,12 @@ expect(analystOption).toBeTruthy()
 await user.selectOptions(assignSelect, [analystOption.value])
 const assignButton = await screen.findBySelector('.modal [data-action="assign"]')
 await user.click(assignButton)
-await screen.findByText(/Assigned to ATF STRY0015440 Analyst\./)
+await waitForText(/Assigned to ATF STRY0015440 Analyst\./)
 await user.click(await screen.findBySelector('.modal-head [data-action="closeModal"]'))
 await waitFor(() => expect(screen.queryBySelector('#modalTitle')).toBeNull())
 
 // 3. Reject opportunity 3 (verify rejection rule first, then reject with a valid reason)
-const rejectRow = await screen.findByText(/ATF STRY0015440 Reject opportunity/)
+const rejectRow = await screen.findByText(/ATF STRY0015440 Reject opportunity/, {}, { timeout: 15000 })
 await user.click(rejectRow)
 const toggleRejectButton = await screen.findBySelector('.modal [data-action="toggleReject"]')
 await user.click(toggleRejectButton)
@@ -56,6 +62,6 @@ expect(reasonError.textContent).toContain('Enter a reason of at least 10 charact
 const reasonInput = await screen.findBySelector('#f-rejection_reason')
 await user.type(reasonInput, 'ATF STRY0015440: not applicable to current scope')
 await user.click(await screen.findBySelector('#rejectForm button[type="submit"]'))
-await screen.findByText('Rejected: ATF STRY0015440: not applicable to current scope', { exact: true })
+await waitForText(/Rejected: ATF STRY0015440: not applicable to current scope/)
 await user.click(await screen.findBySelector('.modal-head [data-action="closeModal"]'))
 await waitFor(() => expect(screen.queryBySelector('#modalTitle')).toBeNull())

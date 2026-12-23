@@ -9,6 +9,10 @@ await waitFor(() => expect(screen.queryBySelector('#main .h1')).not.toBeNull(), 
 await sn_atf.evaluate(() => {
     document.querySelectorAll('.otto-onboarding-modal, [uib-modal-backdrop]').forEach((el) => el.remove()) // never PIVOT's own .modal-backdrop dialogs
     document.body.classList.remove('modal-open')
+    // S259: switch off reveal animations so visibility checks do not catch a card mid-fade (opacity 0)
+    const noAnim = document.createElement('style')
+    noAnim.textContent = '*,*::before,*::after{animation:none!important;transition:none!important}'
+    document.head.appendChild(noAnim)
     document.querySelectorAll('body > [aria-hidden="true"]').forEach((el) => el.removeAttribute('aria-hidden'))
 })
 
@@ -18,11 +22,11 @@ await user.click(voButton)
 const searchInput = await screen.findBySelector('#voSearch')
 await user.type(searchInput, 'ATF STRY0015440 Viewer opportunity')
 
-const viewerRow = await screen.findByText(/ATF STRY0015440 Viewer opportunity/)
+const viewerRow = await screen.findByText(/ATF STRY0015440 Viewer opportunity/, {}, { timeout: 15000 })
 await user.click(viewerRow)
 
 await screen.findBySelector('#modalTitle')
-const readOnlyNotice = await screen.findByText('Only analysts and admins can work opportunities.', { exact: true })
+const readOnlyNotice = await screen.findByText('Only analysts and admins can work opportunities.', { exact: true }, { timeout: 15000 })
 expect(readOnlyNotice).toBeVisible()
 
 const forbiddenSelectors = [
