@@ -23,7 +23,7 @@ const acceptRow = await screen.findByText(/ATF STRY0015440 Accept opportunity/)
 await user.click(acceptRow)
 const acceptButton = await screen.findBySelector('.modal [data-action="accept"]')
 await user.click(acceptButton)
-await screen.findByText('Accepted.', { exact: true })
+await screen.findByText(/^Accepted\./) // S258: the message is "Accepted. It stays on the roadmap until it is closed as done."
 await user.click(await screen.findBySelector('.modal-head [data-action="closeModal"]'))
 await waitFor(() => expect(screen.queryBySelector('#modalTitle')).toBeNull())
 

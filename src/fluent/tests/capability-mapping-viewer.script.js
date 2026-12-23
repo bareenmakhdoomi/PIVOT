@@ -15,16 +15,15 @@ await sn_atf.evaluate(() => {
 const libraryButton = await screen.findBySelector('.navbtn[data-view="Capability Library"]')
 await user.click(libraryButton)
 
-const capability = await screen.findByText('00000 ATF viewer readonly capability', { exact: true })
-expect(capability).toBeVisible()
+// S258: the name can also sit in hidden markup (search index, drawer); require one visible copy
+const visibleText = async (text) => waitFor(() => expect(screen.getAllByText(text, { exact: true }).some((el) => isVisible(el))).toBe(true), { timeout: 10000 })
+await visibleText('00000 ATF viewer readonly capability')
 
 const family = screen.getBySelector('#capForm select[name="family"]')
 await waitFor(() => expect(family).toBeDisabled())
 
-const linkedAppLabel = await screen.findByText('Linked app', { exact: true })
-expect(linkedAppLabel).toBeVisible()
-const linkedAppName = await screen.findByText('00001 ATF viewer linked installed app', { exact: true })
-expect(linkedAppName).toBeVisible()
+await visibleText('Linked app')
+await visibleText('00001 ATF viewer linked installed app')
 // S257: selector checks; role queries over the whole Capability Library page took longer than the step timeout
 expect(screen.queryBySelector('#capForm select[name*="linked"]')).toBeNull()
 expect(screen.queryBySelector('button.btn[data-action="needsMapping"]')).toBeNull()

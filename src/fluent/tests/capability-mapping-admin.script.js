@@ -41,5 +41,6 @@ for (const name of [
     'ATF mapping capability three',
 ]) {
     // S257: check inside the mapping dialog only; the Capability Library behind it still shows the record by name
-    await waitFor(() => expect(within(screen.getBySelector('.modal')).queryByText(name, { exact: true })).toBeNull(), { timeout: 10000 })
+    // S258: a mapped capability has no checkbox left in the dialog (the dialog shows the rest, or its empty state)
+    await waitFor(() => expect(screen.queryBySelector('.modal input.mapChk[aria-label="Select ' + name + '"]')).toBeNull(), { timeout: 10000 })
 }

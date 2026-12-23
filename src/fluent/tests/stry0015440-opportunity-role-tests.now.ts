@@ -252,7 +252,7 @@ export const stry0015440OpportunityViewer = Test({
     var oppId = opp.getUniqueValue();
     var oppNumber = opp.getValue('number');
 
-    var detail = R.getOpportunity({ pathParams: { id: oppNumber }, queryParams: {} });
+    var detail = R.opportunity({ pathParams: { id: oppNumber }, queryParams: {} }); // S258: getOpportunity is the REST handler and needs a response object
     assertEqual({ name: 'viewer can read opportunity via API', shouldbe: true, value: !!detail && detail.number === oppNumber });
     assertEqual({ name: 'viewer opportunity editable flag is false', shouldbe: false, value: !!(detail && detail.editable) });
 
