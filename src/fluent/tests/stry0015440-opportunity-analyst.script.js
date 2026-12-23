@@ -1,5 +1,16 @@
 await sn_atf.navigate('/x_enno_pivot')
 
+// S252: the instance shows a "Say hello to ServiceNow Otto" onboarding dialog to a new user on portal pages.
+// While it is open the page behind it is hidden from role queries and clicks, so close it first when it appears.
+try {
+    await waitFor(() => { if (!document.querySelector('.otto-onboarding-modal')) throw new Error('no Otto dialog yet') }, { timeout: 8000 })
+    const ottoClose = document.querySelector('.otto-onboarding-modal button.close')
+    if (ottoClose) await user.click(ottoClose)
+    await waitFor(() => expect(document.querySelector('.otto-onboarding-modal')).toBeNull())
+} catch (e) {
+    // no Otto dialog on this instance or for this user
+}
+
 const voButton = await screen.findBySelector('.navbtn[data-view="Value & Opportunities"]')
 await user.click(voButton)
 
