@@ -1,19 +1,13 @@
 await sn_atf.navigate('/x_enno_pivot')
 
-// S252–S254: the instance shows a "Say hello to ServiceNow Otto" onboarding dialog to a new user on portal pages,
-// sometimes several seconds after the page loads. While it is open the page behind it is aria-hidden (role queries
-// fail) and covered (clicks miss). Remove it whenever it appears, for the whole test.
+// S252–S255: the Otto welcome dialog is marked dismissed for the test user in the step before this one.
+// Fallback: if it still appears, remove it so it cannot cover the PIVOT page.
 const clearOtto = () => {
     document.querySelectorAll('.otto-onboarding-modal, [uib-modal-backdrop]').forEach((el) => el.remove()) // never PIVOT's own .modal-backdrop dialogs
-    if (document.body.classList.contains('modal-open')) document.body.classList.remove('modal-open')
+    document.body.classList.remove('modal-open')
     document.querySelectorAll('body > [aria-hidden="true"]').forEach((el) => el.removeAttribute('aria-hidden'))
 }
-new MutationObserver(clearOtto).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-hidden', 'class'] })
-try {
-    await waitFor(() => { if (!document.querySelector('.otto-onboarding-modal')) throw new Error('no Otto dialog yet') }, { timeout: 8000 })
-} catch (e) {
-    // no Otto dialog yet; the observer removes it if it appears later
-}
+await screen.findBySelector('.navbtn[data-view="Dashboard"]')
 clearOtto()
 
 const libraryButton = await screen.findBySelector('.navbtn[data-view="Capability Library"]')

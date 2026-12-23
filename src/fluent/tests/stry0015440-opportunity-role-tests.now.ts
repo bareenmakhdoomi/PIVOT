@@ -67,6 +67,16 @@ export const stry0015440OpportunityAnalyst = Test({
         roles: [analyst],
         impersonate: true,
     })
+    atf.server.runServerSideScript({
+        $id: Now.ID['atf-stry0015440-analyst-otto-dismissed'],
+        script: `(function(outputs, steps, params, stepResult, assertEqual) {
+    // S255: the instance shows a "Say hello to ServiceNow Otto" welcome dialog to every new user on portal pages,
+    // which covers the PIVOT page during the UI step. Record it as already dismissed for this test user.
+    gs.getUser().savePreference('otto.onboarding.dismissed', 'true');
+    stepResult.setOutputMessage('Otto welcome dialog marked as dismissed for ' + gs.getUserName() + '.');
+    return true;
+})(outputs, steps, params, stepResult, assertEqual);`,
+    })
     atf.uiTestScript.runTest({
         $id: Now.ID['atf-stry0015440-analyst-ui'],
         script: Now.include('./stry0015440-opportunity-analyst.script.js'),
@@ -208,6 +218,16 @@ export const stry0015440OpportunityViewer = Test({
         groups: [],
         roles: [viewer],
         impersonate: true,
+    })
+    atf.server.runServerSideScript({
+        $id: Now.ID['atf-stry0015440-viewer-otto-dismissed'],
+        script: `(function(outputs, steps, params, stepResult, assertEqual) {
+    // S255: the instance shows a "Say hello to ServiceNow Otto" welcome dialog to every new user on portal pages,
+    // which covers the PIVOT page during the UI step. Record it as already dismissed for this test user.
+    gs.getUser().savePreference('otto.onboarding.dismissed', 'true');
+    stepResult.setOutputMessage('Otto welcome dialog marked as dismissed for ' + gs.getUserName() + '.');
+    return true;
+})(outputs, steps, params, stepResult, assertEqual);`,
     })
     atf.uiTestScript.runTest({
         $id: Now.ID['atf-stry0015440-viewer-ui'],
