@@ -24,14 +24,15 @@ for (const name of [
     'ATF mapping capability two',
     'ATF mapping capability three',
 ]) {
-    const checkbox = await screen.findByRole('checkbox', { name: 'Select ' + name, exact: true })
+    const checkbox = await screen.findBySelector('.modal input.mapChk[aria-label="Select ' + name + '"]')
     await user.click(checkbox)
 }
 
 const family = screen.getBySelector('#mapFamily')
 await user.selectOptions(family, ['itsm'])
 
-const applyButton = await screen.findByRole('button', { name: 'Set family for 3 selected', exact: true })
+const applyButton = await screen.findBySelector('.modal [data-action="applyMap"]')
+expect(applyButton).toHaveTextContent('Set family for 3 selected')
 await user.click(applyButton)
 
 for (const name of [
@@ -39,5 +40,6 @@ for (const name of [
     'ATF mapping capability two',
     'ATF mapping capability three',
 ]) {
-    await waitFor(async () => expect(await screen.queryByText(name, { exact: true })).toBeNull())
+    // S257: check inside the mapping dialog only; the Capability Library behind it still shows the record by name
+    await waitFor(() => expect(within(screen.getBySelector('.modal')).queryByText(name, { exact: true })).toBeNull(), { timeout: 10000 })
 }

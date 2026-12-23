@@ -25,5 +25,6 @@ const linkedAppLabel = await screen.findByText('Linked app', { exact: true })
 expect(linkedAppLabel).toBeVisible()
 const linkedAppName = await screen.findByText('00001 ATF viewer linked installed app', { exact: true })
 expect(linkedAppName).toBeVisible()
-expect(await screen.queryByRole('combobox', { name: 'Linked app' })).toBeNull()
-expect(await screen.queryByRole('button', { name: /^Needs mapping/ })).toBeNull()
+// S257: selector checks; role queries over the whole Capability Library page took longer than the step timeout
+expect(screen.queryBySelector('#capForm select[name*="linked"]')).toBeNull()
+expect(screen.queryBySelector('button.btn[data-action="needsMapping"]')).toBeNull()
