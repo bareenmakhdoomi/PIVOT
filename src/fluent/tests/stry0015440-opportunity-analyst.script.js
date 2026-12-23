@@ -1,14 +1,16 @@
 await sn_atf.navigate('/x_enno_pivot')
 
-// S252–S255: the Otto welcome dialog is marked dismissed for the test user in the step before this one.
-// Fallback: if it still appears, remove it so it cannot cover the PIVOT page.
-const clearOtto = () => {
+// S252–S256: the Otto welcome dialog is marked dismissed for the test user in the step before this one.
+// Note: this script runs in the test runner; `document` is the runner, the PIVOT page is reached through
+// `screen` queries and sn_atf.evaluate (which runs in the test frame).
+// Wait until PIVOT has loaded its data and drawn the first view; a sidebar click before that is lost.
+await waitFor(() => expect(screen.queryBySelector('#main .h1')).not.toBeNull(), { timeout: 20000 })
+// Fallback: if the Otto dialog still appears, remove it so it cannot cover the PIVOT page.
+await sn_atf.evaluate(() => {
     document.querySelectorAll('.otto-onboarding-modal, [uib-modal-backdrop]').forEach((el) => el.remove()) // never PIVOT's own .modal-backdrop dialogs
     document.body.classList.remove('modal-open')
     document.querySelectorAll('body > [aria-hidden="true"]').forEach((el) => el.removeAttribute('aria-hidden'))
-}
-await screen.findBySelector('.navbtn[data-view="Dashboard"]')
-clearOtto()
+})
 
 const voButton = await screen.findBySelector('.navbtn[data-view="Value & Opportunities"]')
 await user.click(voButton)
@@ -23,7 +25,7 @@ const acceptButton = await screen.findBySelector('.modal [data-action="accept"]'
 await user.click(acceptButton)
 await screen.findByText('Accepted.', { exact: true })
 await user.click(await screen.findBySelector('.modal-head [data-action="closeModal"]'))
-await waitFor(() => expect(document.querySelector('#modalTitle')).toBeNull())
+await waitFor(() => expect(screen.queryBySelector('#modalTitle')).toBeNull())
 
 // 2. Assign opportunity 2 to the impersonated analyst
 const assignRow = await screen.findByText(/ATF STRY0015440 Assign opportunity/)
@@ -38,7 +40,7 @@ const assignButton = await screen.findBySelector('.modal [data-action="assign"]'
 await user.click(assignButton)
 await screen.findByText(/Assigned to ATF STRY0015440 Analyst\./)
 await user.click(await screen.findBySelector('.modal-head [data-action="closeModal"]'))
-await waitFor(() => expect(document.querySelector('#modalTitle')).toBeNull())
+await waitFor(() => expect(screen.queryBySelector('#modalTitle')).toBeNull())
 
 // 3. Reject opportunity 3 (verify rejection rule first, then reject with a valid reason)
 const rejectRow = await screen.findByText(/ATF STRY0015440 Reject opportunity/)
@@ -56,4 +58,4 @@ await user.type(reasonInput, 'ATF STRY0015440: not applicable to current scope')
 await user.click(await screen.findBySelector('#rejectForm button[type="submit"]'))
 await screen.findByText('Rejected: ATF STRY0015440: not applicable to current scope', { exact: true })
 await user.click(await screen.findBySelector('.modal-head [data-action="closeModal"]'))
-await waitFor(() => expect(document.querySelector('#modalTitle')).toBeNull())
+await waitFor(() => expect(screen.queryBySelector('#modalTitle')).toBeNull())

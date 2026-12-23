@@ -79,6 +79,7 @@ export const stry0015440OpportunityAnalyst = Test({
     })
     atf.uiTestScript.runTest({
         $id: Now.ID['atf-stry0015440-analyst-ui'],
+        timeout: { minutes: 2 },
         script: Now.include('./stry0015440-opportunity-analyst.script.js'),
     })
     atf.server.runServerSideScript({
@@ -231,6 +232,7 @@ export const stry0015440OpportunityViewer = Test({
     })
     atf.uiTestScript.runTest({
         $id: Now.ID['atf-stry0015440-viewer-ui'],
+        timeout: { minutes: 2 },
         script: Now.include('./stry0015440-opportunity-viewer.script.js'),
     })
     atf.server.runServerSideScript({

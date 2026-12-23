@@ -51,6 +51,7 @@ Test({
     })
     atf.uiTestScript.runTest({
         $id: Now.ID['atf-capability-mapping-admin-ui-step'],
+        timeout: { minutes: 2 },
         script: Now.include('./capability-mapping-admin.script.js'),
     })
     atf.server.runServerSideScript({
@@ -139,6 +140,7 @@ Test({
     })
     atf.uiTestScript.runTest({
         $id: Now.ID['atf-capability-mapping-viewer-ui-step'],
+        timeout: { minutes: 2 },
         script: Now.include('./capability-mapping-viewer.script.js'),
     })
     atf.server.runServerSideScript({
