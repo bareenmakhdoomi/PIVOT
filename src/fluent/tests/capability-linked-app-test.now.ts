@@ -60,6 +60,7 @@ Test({
 
             installed.setValue('installed', false);
             installed.update();
+            savedLicense.get(licenseId); // S246: reload, so only the name changes (the record still held the refused link)
             savedLicense.setValue('name', '[ATF] invalid edit ' + suffix);
             savedLicense.update();
             verified.get(licenseId);

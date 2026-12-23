@@ -45,7 +45,7 @@ Test({
         var cap = new GlideRecord(CAP);
         cap.addQuery('source', 'store_app');
         cap.addQuery('source_id', apps[i].key);
-        cap.addQuery('active', true); // S245: inactive older copies are kept as history and are not measured
+        cap.addEncodedQuery('active=true^ORnot_found=false'); // S246: skip retired copies (inactive and not found), kept as history
         cap.query();
         var count = 0;
         var capId = '';
@@ -72,7 +72,7 @@ Test({
         var existing = new GlideRecord(CAP);
         existing.addQuery('source', 'store_app');
         existing.addQuery('source_id', apps[j].key);
-        existing.addQuery('active', true);
+        existing.addEncodedQuery('active=true^ORnot_found=false');
         existing.query();
         var matches = 0;
         while (existing.next()) {
