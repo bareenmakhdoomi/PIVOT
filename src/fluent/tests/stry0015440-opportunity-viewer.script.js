@@ -1,19 +1,20 @@
 await sn_atf.navigate('/x_enno_pivot')
 
-// S252/S253: the instance shows a "Say hello to ServiceNow Otto" onboarding dialog to a new user on portal pages.
-// While it is open the page behind it is aria-hidden (role queries fail) and covered (clicks miss), so close it first.
+// S252–S254: the instance shows a "Say hello to ServiceNow Otto" onboarding dialog to a new user on portal pages,
+// sometimes several seconds after the page loads. While it is open the page behind it is aria-hidden (role queries
+// fail) and covered (clicks miss). Remove it whenever it appears, for the whole test.
+const clearOtto = () => {
+    document.querySelectorAll('.otto-onboarding-modal, [uib-modal-backdrop]').forEach((el) => el.remove()) // never PIVOT's own .modal-backdrop dialogs
+    if (document.body.classList.contains('modal-open')) document.body.classList.remove('modal-open')
+    document.querySelectorAll('body > [aria-hidden="true"]').forEach((el) => el.removeAttribute('aria-hidden'))
+}
+new MutationObserver(clearOtto).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-hidden', 'class'] })
 try {
     await waitFor(() => { if (!document.querySelector('.otto-onboarding-modal')) throw new Error('no Otto dialog yet') }, { timeout: 8000 })
-    const ottoClose = document.querySelector('.otto-onboarding-modal button.close')
-    if (ottoClose) await user.click(ottoClose)
-    await waitFor(() => expect(document.querySelector('.otto-onboarding-modal')).toBeNull(), { timeout: 3000 })
 } catch (e) {
-    // no Otto dialog for this user, or it did not close on the click: cleared below
+    // no Otto dialog yet; the observer removes it if it appears later
 }
-// Whatever happened above, leave no Otto dialog, backdrop or aria-hidden page behind it.
-document.querySelectorAll('.otto-onboarding-modal, .modal-backdrop').forEach((el) => el.remove())
-document.body.classList.remove('modal-open')
-document.querySelectorAll('body > [aria-hidden="true"]').forEach((el) => el.removeAttribute('aria-hidden'))
+clearOtto()
 
 const voButton = await screen.findBySelector('.navbtn[data-view="Value & Opportunities"]')
 await user.click(voButton)
@@ -44,5 +45,5 @@ for (const selector of forbiddenSelectors) {
     expect(document.querySelector(selector)).toBeNull()
 }
 
-await user.click(await screen.findBySelector('[data-action="closeModal"]'))
+await user.click(await screen.findBySelector('.modal-head [data-action="closeModal"]'))
 await waitFor(() => expect(document.querySelector('#modalTitle')).toBeNull())
