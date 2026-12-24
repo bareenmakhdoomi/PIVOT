@@ -98,7 +98,8 @@ function loadUsers(extraIds: string[]) {
 }
 
 // ---------------------------------------------------------------- bootstrap
-function buildSnapshot() {
+// exported for the STRY0015705 ATF check (Dashboard numbers come from this snapshot)
+export function buildSnapshot() {
     const me = gs.getUserID()
     const myRoles = rolesOfMe()
     const p = props()
