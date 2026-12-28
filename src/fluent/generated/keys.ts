@@ -1516,6 +1516,14 @@ declare global {
                         table: 'sys_atf_step'
                         id: '9518c34f3da24d2797e0d1bf7849521f'
                     }
+                    'atf-stry0015713-three-run-trend-data': {
+                        table: 'sys_atf_test'
+                        id: 'f9b4ecf263224ca5918caf4b90f3400e'
+                    }
+                    'atf-stry0015713-three-run-trend-data-step': {
+                        table: 'sys_atf_step'
+                        id: '009245b60c9f40aba1041076b1451975'
+                    }
                     'atf-suite-pivot-full-run': {
                         table: 'sys_atf_test_suite'
                         id: 'f57f431d57c142d1a84af623b24d6ae3'
@@ -11041,6 +11049,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_atf_test_suite_test'
+                        id: '686ac946dc464a2e99fd03d56eac97de'
+                        key: {
+                            test_suite: 'f57f431d57c142d1a84af623b24d6ae3'
+                            test: 'f9b4ecf263224ca5918caf4b90f3400e'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: '68be93abb00b43d488e2e0dbcd63532b'
                         key: {
@@ -14755,6 +14771,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_variable_value'
+                        id: '9854c681b1704d6b8805b3b596adeb6f'
+                        key: {
+                            document_key: '009245b60c9f40aba1041076b1451975'
+                            variable: '42f2564b73031300440211d8faf6a777'
+                        }
+                    },
+                    {
                         table: 'sys_choice'
                         id: '988a576703f445a18b6cd5e7044d9fdd'
                         key: {
@@ -18139,6 +18163,14 @@ declare global {
                             name: 'x_enno_pivot_assessment'
                             element: 'NULL'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_variable_value'
+                        id: 'c38ca5219c1a44e7b8d934515279185c'
+                        key: {
+                            document_key: '009245b60c9f40aba1041076b1451975'
+                            variable: '989d9e235324220002c6435723dc3484'
                         }
                     },
                     {
@@ -22049,6 +22081,15 @@ declare global {
                         key: {
                             name: 'x_enno_pivot_business_outcome'
                             element: 'kpi_table'
+                        }
+                    },
+                    {
+                        table: 'sys_element_mapping'
+                        id: 'f5513903ea294b178418533994c1bfb5'
+                        key: {
+                            id: '009245b60c9f40aba1041076b1451975'
+                            table: 'var__m_atf_input_variable_41de4a935332120028bc29cac2dc349a'
+                            field: 'script'
                         }
                     },
                     {

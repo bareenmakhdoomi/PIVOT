@@ -27,6 +27,7 @@ import { stry0015416ImportantObjectiveFlag } from './stry0015416-important-objec
 import { stry0015451StatusLifecycle } from './stry0015451-assessment-status-lifecycle.now'
 import { stry0015428TwoRunDuplicate } from './stry0015428-two-run-duplicate.now'
 import { stry0015429PriorityWithOutcome } from './stry0015429-priority-with-outcome.now'
+import { stry0015713ThreeRunTrendData } from './stry0015713-three-run-trend-data.now'
 
 // PIV-044.08 / PIV-045.08 / PIV-046.07 – one parent suite with a child suite per area. Run "PIVOT Regression" to run them all.
 // Quick rule tests come first in each child suite; the tests with a full assessment run (a few minutes each) come last.
@@ -74,7 +75,7 @@ export const fullRunSuite = TestSuite({
     name: 'PIVOT Regression – Full run',
     description: 'PIV-046.01–.03 and STRY0015366: full run lifecycle, results and logs, missing table, timeout completion with warnings, and empty limit.',
     parent: pivotRegression,
-    tests: [s7FullRun, stry0015366RunTimeLimit, stry0015451StatusLifecycle],
+    tests: [s7FullRun, stry0015366RunTimeLimit, stry0015451StatusLifecycle, stry0015713ThreeRunTrendData],
 })
 
 export const securitySuite = TestSuite({
