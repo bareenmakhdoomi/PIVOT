@@ -661,7 +661,7 @@ const st = {
   studio: { run: 99, family: 'all', band: 'all' },
   map: { q: '', mode: 'family', sel: '', tab: 'Overview', band: '' },
   lib: { q: '', view: 'active', family: 'all', page: 0, errors: {}, note: '' },
-  vo: { family: 'all', phase: 'all', state: 'active', type: 'all', assigned: 'all', q: '', outStatus: 'all', outSource: 'all' },
+  vo: { family: 'all', phase: 'all', state: 'active', type: 'all', assigned: 'all', q: '', bubble: '', outStatus: 'all', outSource: 'all' },
   road: { owner: 'all', family: 'all', state: 'all' },
   reports: { family: 'all' },
   settings: { tab: 'Scoring & priority', pending: {}, errors: {}, notes: {} },
@@ -951,7 +951,13 @@ function capabilityLibrary() {
 /* =====================================================================
    VALUE & OPPORTUNITIES \u2014 outcomes and the opportunities that move them
    ===================================================================== */
-function voList() { const v = st.vo; return S.opportunities({ state: v.state, type: v.type, phase: v.phase, family: v.family, assigned: v.assigned === 'all' ? undefined : v.assigned, q: v.q }); }
+function voList() {
+  const v = st.vo;
+  const rows = S.opportunities({ state: v.state, type: v.type, phase: v.phase, family: v.family, assigned: v.assigned === 'all' ? undefined : v.assigned, q: v.q });
+  if (!v.bubble) return rows;
+  const [ef, vi] = v.bubble.split('|').map(Number);
+  return rows.filter(o => o.effort === ef && o.value + (o.business_impact || 0) === vi);
+}
 function valueOpportunities() {
   const v = st.vo, list = voList(), outs = S.outcomes().filter(o => o.active !== false), ob = { improved: 0, on_target: 0, below_target: 0, not_measured: 0 }; outs.forEach(o => ob[o.status]++);
   const measured = outs.length - ob.not_measured, att = measured ? (ob.improved + ob.on_target) / measured * 100 : null;
@@ -959,7 +965,7 @@ function valueOpportunities() {
   const sel = (id, label, cur, opts) => ("<label class=\"field\">" + (label) + "<select id=\"" + (id) + "\">" + (opts.map(([val, t]) => ("<option value=\"" + (val) + "\" " + (cur === val ? 'selected' : '') + ">" + (esc(t)) + "</option>")).join('')) + "</select></label>");
   const outList = S.outcomes({ status: v.outStatus, mine: S.role() === 'business_owner' && v.outStatus === 'mine' ? true : undefined }).filter(o => o.active !== false && (v.outStatus !== 'mine' || o.owner === S.user().id) && (v.outSource === 'all' || o.value_source === v.outSource)); // S262: inactive outcomes are skipped by every run and left out of the Dashboard, so they are left out here too (STRY0015705 / 5793 / 5797)
   const owners = {}; outs.forEach(o => { owners[o.owner] = owners[o.owner] || { n: 0, below: 0 }; owners[o.owner].n++; if (o.status === 'below_target') owners[o.owner].below++; });
-  const filtered = v.family !== 'all' || v.phase !== 'all' || v.state !== 'active' || v.type !== 'all' || v.assigned !== 'all' || v.q;
+  const filtered = v.family !== 'all' || v.phase !== 'all' || v.state !== 'active' || v.type !== 'all' || v.assigned !== 'all' || v.q || v.bubble;
   const oppPage = pageSlice(list, 'voOpps', 5), outcomePage = pageSlice(outList, 'voOutcomes', 5);
   return heading('PIVOT / VALUE', 'Value &amp; Opportunities', 'Business outcomes and the opportunities PIVOT raised to move them. Every opportunity comes from one of the six gap rules and is ranked by (value + impact) \u00f7 effort.', ("<button class=\"btn\" data-action=\"exportOpps\">Export opportunities <i class=\"ic\" data-icon=\"download\" data-size=\"16\" aria-hidden=\"true\"></i></button>" + (gated('outcome.create', '<button class="btn primary" data-out="new"><i class="ic" data-icon="plus" data-size="16" aria-hidden="true"></i> New outcome</button>'))))
     + ("<div class=\"filters\">" + (sel('voFamily', 'Product family', v.family, [['all', 'All product families']].concat(DATA.families.map(f => [f.value, f.label])))) + (sel('voPhase', 'Roadmap', v.phase, [['all', 'Now, Next and Later'], ['now', 'Now'], ['next', 'Next'], ['later', 'Later']])) + (sel('voState', 'State', v.state, [['active', 'Active (new, accepted, in progress)'], ['open', 'New'], ['accepted', 'Accepted'], ['in_progress', 'In progress'], ['done', 'Done'], ['rejected', 'Rejected'], ['all', 'All states']])) + (sel('voType', 'Gap rule', v.type, [['all', 'All rules']].concat(Object.keys(L.type).map(k => [k, L.type[k]])))) + (sel('voAssigned', 'Assigned', v.assigned, [['all', 'Anyone'], ['me', 'Assigned to me'], ['unassigned', 'Unassigned']])) + "<label class=\"field\">Search<input id=\"voSearch\" value=\"" + (esc(v.q)) + "\" placeholder=\"Number, capability, text\"></label></div>")
@@ -1438,7 +1444,7 @@ function reportsView() {
   const outcomeRows = d.outcomes.filter(o => o.status !== 'not_measured');
   const outcomeChartPage = pageSlice(outcomeRows, 'reportsOutcomes', 5);
   // impact vs effort bubbles, grouped by (effort, value + impact)
-  const groups = {}; allOpps.forEach(o => { const k = o.effort + '|' + (o.value + o.business_impact); (groups[k] = groups[k] || []).push(o); });
+  const groups = {}; allOpps.forEach(o => { const k = o.effort + '|' + (o.value + (o.business_impact || 0)); (groups[k] = groups[k] || []).push(o); });
   const bubbleGroups = Object.keys(groups).map(k => { const [e, vi] = k.split('|').map(Number); return { e, vi, g: groups[k] }; }).sort((a,b) => a.e-b.e || a.vi-b.vi);
   const perEffort = {}; bubbleGroups.forEach(b => { (perEffort[b.e] = perEffort[b.e] || []).push(b); });
   const bubbles = bubbleGroups.map(b => { const {e,vi,g}=b, bucket=perEffort[e], idx=bucket.indexOf(b), mid=(bucket.length-1)/2, spread=(idx-mid)*Math.min(13, 42/Math.max(1,bucket.length-1)), vertical=(idx%2===0?1:-1)*Math.ceil(idx/2)*8; const x=Math.max(4,Math.min(96,(e-1)/4*88+6+spread)); const y=Math.max(7,Math.min(90,vi/10*82+5+vertical)); const sz=Math.min(48,Math.max(28,22+Math.sqrt(g.length)*10)); const phase=g[0].phase; const cls=phase==='now'?'discovery':phase==='next'?'virtual':'hub'; return ("<button class=\"bubble " + (cls) + "\" style=\"width:" + (sz) + "px;height:" + (sz) + "px;left:" + (x) + "%;bottom:" + (y) + "%;top:auto;--bubble-size:" + (sz) + "px\" data-vo-filter=\"" + (e) + "|" + (vi) + "\" title=\"" + (g.length) + " opportunit" + (g.length>1?'ies':'y') + ": effort " + (e) + ", value + impact " + (vi) + " (" + (g.map(o=>o.number).join(', ')) + ")\" aria-label=\"" + (g.length) + " " + (PL(g.length, 'opportunity', 'opportunities')) + " with effort " + (e) + " and value plus impact " + (vi) + "\">" + (g.length) + "</button>"); }).join('');
@@ -1842,7 +1848,7 @@ document.addEventListener('click', e => {
   if (ds.studioBand) { st.studio.band = st.studio.band === ds.studioBand ? 'all' : ds.studioBand; render(true); return; }
   if (ds.settingtab) { st.settings.tab = ds.settingtab; st.settings.errors = {}; st.settings.notes = {}; render(true); return; }
   if (ds.move) { S.moveRoadmap(ds.num, ds.move).then(r => { if (!r.ok) notify(r.error, 'error'); else { notify(r.note); const b = document.querySelector(("[data-move=\"" + (ds.move) + "\"][data-num=\"" + (ds.num) + "\"]")); if (b && !b.disabled) b.focus({ preventScroll: true }); else { const o = document.querySelector(("[data-num=\"" + (ds.num) + "\"]:not([disabled])")); if (o) o.focus({ preventScroll: true }); } } }); return; }
-  if (ds.voFilter) { st.vo = Object.assign(st.vo, { q: '', state: 'active' }); const [ef, vi] = ds.voFilter.split('|').map(Number); const m = S.opportunities().filter(o => o.effort === ef && o.value + o.business_impact === vi); if (m.length === 1) openOpp(m[0].number); else { go('Value & Opportunities'); notify(m.length + ' ' + PL(m.length, 'opportunity', 'opportunities') + ' with effort ' + ef + ' and value + impact ' + vi + ': ' + m.map(o => o.number).join(', ')); } return; }
+  if (ds.voFilter) { const [ef, vi] = ds.voFilter.split('|').map(Number); const m = S.opportunities().filter(o => o.effort === ef && o.value + (o.business_impact || 0) === vi); if (m.length === 1) openOpp(m[0].number); else { st.vo = Object.assign({}, st.vo, { family: 'all', phase: 'all', state: 'active', type: 'all', assigned: 'all', q: '', bubble: ds.voFilter }); st.pages.voOpps = 0; go('Value & Opportunities'); notify(m.length + ' ' + PL(m.length, 'opportunity', 'opportunities') + ' with effort ' + ef + ' and value + impact ' + vi + ': ' + m.map(o => o.number).join(', ')); } return; }
   const a = ds.action; if (!a) return;
   const L2 = st.lib;
   switch (a) {
@@ -1869,7 +1875,7 @@ document.addEventListener('click', e => {
     case 'nextPage': L2.page++; L2.errors = {}; L2.note = ''; render(true); break;
     case 'lastPage': L2.page = libList().length - 1; L2.errors = {}; L2.note = ''; render(true); break;
     case 'clearLibrary': Object.assign(L2, { q: '', view: 'active', family: 'all', page: 0, errors: {}, note: '' }); render(true); break;
-    case 'clearVo': st.vo = Object.assign({}, st.vo, { family: 'all', phase: 'all', state: 'active', type: 'all', assigned: 'all', q: '' }); render(true); break; // S262: keeps the outcome register filters (outSource was lost, so the register showed no rows)
+    case 'clearVo': st.vo = Object.assign({}, st.vo, { family: 'all', phase: 'all', state: 'active', type: 'all', assigned: 'all', q: '', bubble: '' }); render(true); break; // S262: keeps the outcome register filters (outSource was lost, so the register showed no rows)
     case 'scrollOutcomes': { const el = $('outcomeRegister'); if (el) el.scrollIntoView({ behavior: 'smooth' }); break; }
     case 'clearRoad': st.road = { owner: 'all', family: 'all', state: 'all' }; render(true); break;
     case 'showUnassigned': st.road.owner = 'none'; render(true); break;
@@ -1983,6 +1989,6 @@ function mount(host) {
       const retry = document.getElementById('pivotRetry'); if (retry) retry.addEventListener('click', () => window.location.reload());
     });
 }
-window.x_enno_pivot_portal = { mount, version: 'e59190b2854a' };
+window.x_enno_pivot_portal = { mount, version: '808af07d9699' };
 
 })();
