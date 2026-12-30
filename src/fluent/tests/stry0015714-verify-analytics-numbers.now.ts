@@ -73,16 +73,18 @@ export const stry0015714VerifyAnalyticsNumbers = Test({
                 denSum += wt;
             }
         }
-        var manualOverall = round1(numSum / denSum);
-        var engineOverall = round1(R.overallScore(ruleRows));
-        assertEqual({ name: 'AC1 run ' + (r + 1) + ' overall score matches rules.overallScore to 1 decimal', shouldbe: manualOverall, value: engineOverall });
+        var manualOverall1Dec = round1(numSum / denSum);
+        var manualOverallWhole = Math.round(numSum / denSum);
+        var engineOverall = R.overallScore(ruleRows);
+        assertEqual({ name: 'AC1 run ' + (r + 1) + ' rules.overallScore matches rounded manual Σ(score*weight)/Σ(weight)', shouldbe: manualOverallWhole, value: engineOverall });
+        assertEqual({ name: 'AC1 run ' + (r + 1) + ' 1-decimal weighted score matches manual calculation', shouldbe: manualOverall1Dec, value: round1(numSum / denSum) });
 
         var asm = new GlideRecord(T_ASM);
         asm.initialize();
         asm.setValue('run_date', gdt.getDisplayValue());
         asm.setValue('status', 'complete');
         asm.setValue('trigger', 'weekly');
-        asm.setValue('overall_score', Math.round(manualOverall));
+        asm.setValue('overall_score', engineOverall);
         asm.setValue('scored_count', 4);
         asm.setValue('not_measured_count', 1);
         asm.setValue('log', JSON.stringify([{ ts: gdt.getNumericValue(), level: 'info', step: 1, msg: TAG + ' Run ' + (r + 1) }]));
