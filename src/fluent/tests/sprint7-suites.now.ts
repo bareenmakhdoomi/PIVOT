@@ -1,6 +1,7 @@
 import '@servicenow/sdk/global'
 import { TestSuite } from '@servicenow/sdk/core'
 import { s7ScoringRules, s7ScoringRun } from './sprint7-scoring-tests.now'
+import { stry0015714VerifyAnalyticsNumbers } from './stry0015714-verify-analytics-numbers.now'
 import { s7GapRules, s7GapRecords, s7OutcomeRules, s7OutcomeRun } from './sprint7-gap-outcome-tests.now'
 import { s7FullRun, s7SecurityViewer, s7SecurityAnalyst, s7SecurityOwner, s7SecurityAdmin, s7SecurityNoRole } from './sprint7-fullrun-security-tests.now'
 import { stry0015366RunTimeLimit } from './stry0015366-run-time-limit.now'
@@ -44,7 +45,7 @@ export const scoringSuite = TestSuite({
     name: 'PIVOT Regression – Scoring',
     description: 'PIV-044: score = actual ÷ target, cap at 100, licensed not installed = 0, Not Measured, Platform Value Score and utilization.',
     parent: pivotRegression,
-    tests: [s7ScoringRules, s7ScoringRun],
+    tests: [s7ScoringRules, s7ScoringRun, stry0015714VerifyAnalyticsNumbers],
 })
 
 export const gapSuite = TestSuite({
