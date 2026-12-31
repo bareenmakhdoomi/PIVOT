@@ -1076,6 +1076,9 @@ function privacySpy() {
   document.querySelectorAll('.pp-toc [data-toc]').forEach(b => { const on = b.dataset.toc === cur; b.classList.toggle('active', on); if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
 }
 window.addEventListener('scroll', privacySpy, { passive: true });
+// S263: marks the page as scrolled so the sticky top bar can cover the content passing behind it
+const markScrolled = () => document.documentElement.classList.toggle('pv-scrolled', window.scrollY > 0);
+window.addEventListener('scroll', markScrolled, { passive: true }); markScrolled();
 
 /* =====================================================================
    TOP BAR — notifications, avatar menu with "Preview as"
