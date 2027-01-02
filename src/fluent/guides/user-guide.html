@@ -138,10 +138,31 @@
 <h3>Assessments</h3>
 <p>Coverage tiles, exceptions, the list of runs and the schedule. Click a run to open its dialog with the step log.</p>
 <h3>Reports</h3>
-<p>The latest run as a report: six summary cards, capability health, the value score gauge and trend, a heatmap (lowest scores first, five rows per page), insights, licensed vs installed, the top opportunities, the roadmap, portfolio charts and report cards with CSV downloads. Choose a product family to narrow every panel. "Print this page" prints every page of each list. Your downloads are listed under "Recently generated".</p>
+<p>The latest run is shown as a report. Choose a product family to narrow every panel.</p>
+<ul>
+<li><strong>Six summary cards:</strong> assessed capabilities and the strong, moderate, low, licensed-but-not-installed and idle licence counts for the latest run.</li>
+<li><strong>Capability health:</strong> the donut counts capabilities in each usage band. The legend explains the colours; it does not open a record.</li>
+<li><strong>Platform Value Score gauge:</strong> the gauge shows the weighted score for the selected view, out of 100. It is not a click-through chart.</li>
+<li><strong>Value trend:</strong> the line shows the Platform Value Score across the latest completed runs. It appears after two runs and does not open a record.</li>
+<li><strong>Capability heatmap:</strong> rows are sorted from the lowest score upward and show utilisation, score, outcome status and usage band. Each row opens that capability in the Capability Library.</li>
+<li><strong>Top insights:</strong> insight names and explanations are shown five at a time. Page controls move through the list, and an insight row opens the related capability.</li>
+<li><strong>Licensed vs installed:</strong> each family bar compares installed capabilities with the family's licensed capability count. The bar is a summary; it does not open a record.</li>
+<li><strong>Top value opportunities:</strong> up to five opportunities are listed highest priority first. The bar shows priority relative to the top item; click a row to open the opportunity dialog.</li>
+<li><strong>Recommended roadmap:</strong> Now, Next and Later show their item counts and up to three items. Done shows the count and up to two items. <strong>View roadmap</strong> opens the full Roadmap.</li>
+<li><strong>Impact vs effort:</strong> bubbles group opportunities with the same effort and value-plus-impact values. A bubble is the number of matching opportunities; clicking it opens those opportunities or the Value &amp; Opportunities view.</li>
+<li><strong>Outcome progress:</strong> each row means the measured KPI's improvement from baseline towards target. Clicking it opens that business outcome dialog.</li>
+<li><strong>Operational health:</strong> the log donut summarises information, warning and error entries; capability band tiles open the matching capability; action queue rows open the capability, outcome, assessment or mapping action they describe.</li>
+<li><strong>Report cards:</strong> each card describes a report and its <strong>Download CSV</strong> button downloads that report.</li>
+<li><strong>Recently generated:</strong> exports and run emails are listed. <strong>Download again</strong> repeats an export.</li>
+</ul>
+<p>"Print this page" prints every page of every report list rather than only the current page. "View all" and pagination links open the related full view; print pagination is expanded first.</p>
 <h3>Notifications and profile</h3>
 <p>The bell lists the latest run, stale data, outcomes below target and (for admins) capabilities without a product family. A dot means unread; "Mark read" keeps them read next time.</p>
 <p>The profile menu shows your name, title and PIVOT role and links to Help &amp; Support (and Settings for admins). Admins can "Preview as" another role to see what it sees; the server always uses your real roles.</p>
+<h3>Settings</h3>
+<p>Settings is the tenth workspace view. PIVOT admins use it to review and change thresholds, dates, limits and AI options that control PIVOT. The page identifies the value, current setting and plain-word effect before Save. Viewers cannot change settings. Changes are written as PIVOT system properties and take effect from the next run or, where stated, immediately in the workspace.</p>
+<h3>Help &amp; Support</h3>
+<p>Help &amp; Support explains PIVOT without leaving the workspace. It provides a link to this user guide, start cards for common tasks, frequently asked questions and <strong>How scores work</strong>. How scores work lists the current score, usage-band, utilization and gap-rule limits and explains when an opportunity or empty score is produced. Ask PIVOT, when enabled and configured, can open a matching capability, opportunity, outcome or assessment; confirming actions still follows PIVOT role permissions.</p>
 <h2>Working opportunities (analysts)</h2>
 <h3>Where opportunities come from</h3>
 <p>Each run applies six <strong>gap rules</strong> to every capability:</p>
