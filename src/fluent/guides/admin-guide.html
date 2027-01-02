@@ -27,7 +27,7 @@
 <li><strong>Measure filter</strong> – optional conditions, for example only active records.</li>
 <li><strong>Date field</strong> and <strong>Days back</strong> – the period counted (default <code>sys_created_on</code>; leave Days back empty to use the PIVOT default look-back setting, initially 90 days).</li>
 <li><strong>Target</strong> – the count that means full use (score 100).</li>
-<li><strong>Weight</strong> – how much the capability counts in the Platform Value Score (0 leaves it out).</li>
+<li><strong>Weight</strong> – how much the capability counts in the Platform Value Score. Enter a whole number from 1 to 5.</li>
 </ul>
 </li>
 <li>Save. The next run measures it: score = actual ÷ target × 100, capped at 100. Without a measure table or target it stays <strong>Not Measured</strong>.</li>
@@ -63,11 +63,11 @@
 <td>Bands and colours at once; gap rules at the next run</td>
 </tr>
 <tr>
-<td>high_usage_threshold</td>
+<td>gap.high_usage_threshold</td>
 <td>High usage threshold (score)</td>
 <td>70</td>
 <td>whole number 0–100</td>
-<td>Bands and insights at once; weak outcome rule at the next run</td>
+<td>Weak outcome gap at the next run</td>
 </tr>
 <tr>
 <td>priority_now</td>
@@ -98,6 +98,13 @@
 <td>Priorities at the next run</td>
 </tr>
 <tr>
+<td>priority_weight_effort</td>
+<td>Priority weight: effort</td>
+<td>1</td>
+<td>above 0 through 10</td>
+<td>Priorities at the next run</td>
+</tr>
+<tr>
 <td>default_days_back</td>
 <td>Default look-back (days)</td>
 <td>90</td>
@@ -112,13 +119,6 @@
 <td>Next run</td>
 </tr>
 <tr>
-<td>gap_rule_config</td>
-<td>Gap rule texts and defaults (JSON)</td>
-<td>empty (built-in defaults)</td>
-<td>valid JSON per gap type: title, text, value, effort</td>
-<td>New opportunities from the next run</td>
-</tr>
-<tr>
 <td>admin_group</td>
 <td>Run email recipients</td>
 <td>PIVOT Admins</td>
@@ -131,6 +131,27 @@
 <td>true</td>
 <td>on / off</td>
 <td>At once: all AI buttons, Ask PIVOT and the run briefing</td>
+</tr>
+<tr>
+<td>support_email</td>
+<td>Support email</td>
+<td>contact@enablenow.com</td>
+<td>valid email address, up to 100 characters</td>
+<td>Immediately: normal Contact Support requests and the Support page</td>
+</tr>
+<tr>
+<td>support_critical_email</td>
+<td>Critical issue email</td>
+<td>appsupport@enablenow.com</td>
+<td>valid email address, up to 100 characters</td>
+<td>Immediately: critical Contact Support requests and the Support page</td>
+</tr>
+<tr>
+<td>privacy_email</td>
+<td>Privacy contact</td>
+<td>contact@enablenow.com</td>
+<td>valid email address, up to 100 characters</td>
+<td>Immediately: the Privacy Policy contact address</td>
 </tr>
 </tbody>
 </table>

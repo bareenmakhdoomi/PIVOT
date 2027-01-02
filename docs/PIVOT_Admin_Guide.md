@@ -38,7 +38,7 @@ The Source, Licensed, Entitled, and Allocated fields have help text describing t
     - **Measure filter** – optional conditions, for example only active records.
     - **Date field** and **Days back** – the period counted (default `sys_created_on`; leave Days back empty to use the PIVOT default look-back setting, initially 90 days).
     - **Target** – the editable count that means full use (score 100). The field help reads **“Empty = Not Measured”**; clear the value to leave a capability unscored.
-    - **Weight** – how much the capability counts in the Platform Value Score (0 leaves it out).
+    - **Weight** – how much the capability counts in the Platform Value Score. Enter a whole number from 1 to 5.
 3. Save. Target is editable Capability data, not a fixed product benchmark. The next run measures it: score = actual ÷ target × 100, capped at 100. Without a measure table or target it stays **Not Measured**.
 
 For the complete list of configured starter measures, filters, targets, and per-target rationale, see [Seed measures and target rationale](./Seed_Measures.md). These are provisional starting proposals; validate and adjust them for your organisation. Discovery applies a starter only when the measure table and target are both empty, and preserves admin-edited settings on later runs.
@@ -57,16 +57,19 @@ Change them in the workspace under **Settings**. A value outside its range is re
 |---|---|---|---|---|
 | utilization_threshold | Idle licence threshold (%) | 60 | whole number 0–100 | Gap rule at the next run; heatmap colours at once |
 | low_score_threshold | Low adoption threshold (score) | 40 | whole number 0–100 | Bands and colours at once; gap rules at the next run |
-| high_usage_threshold | High usage threshold (score) | 70 | whole number 0–100 | Bands and insights at once; weak outcome rule at the next run |
+| gap.high_usage_threshold | High usage threshold (score) | 70 | whole number 0–100 | Weak outcome gap at the next run |
 | priority_now | Priority for Now | 2 | number above "Priority for Next" | Workspace columns at once; the stored roadmap at the next run |
 | priority_next | Priority for Next | 1 | number above 0 and below "Priority for Now" | As above |
 | priority_weight_value | Priority weight: value | 1 | 0–10 | Priorities at the next run |
 | priority_weight_impact | Priority weight: business impact | 1 | 0–10 | Priorities at the next run |
+| priority_weight_effort | Priority weight: effort | 1 | above 0 through 10 | Priorities at the next run |
 | default_days_back | Default look-back (days) | 90 | whole number 1–365 | Capabilities with no Days back value and new capabilities |
 | slow_capability_seconds | Slow capability warning (s) | 60 | whole number 1–3600 | Next run |
-| gap_rule_config | Gap rule texts and defaults (JSON) | empty (built-in defaults) | valid JSON per gap type: title, text, value, effort | New opportunities from the next run |
 | admin_group | Run email recipients | PIVOT Admins | a group name, up to 100 characters (empty is refused) | Next run email: active members of this group also get it |
 | ai_enabled | AI features (Now Assist) | true | on / off | At once: all AI buttons, Ask PIVOT and the run briefing |
+| support_email | Support email | contact@enablenow.com | valid email address, up to 100 characters | Immediately: normal Contact Support requests and the Support page |
+| support_critical_email | Critical issue email | appsupport@enablenow.com | valid email address, up to 100 characters | Immediately: critical Contact Support requests and the Support page |
+| privacy_email | Privacy contact | contact@enablenow.com | valid email address, up to 100 characters | Immediately: the Privacy Policy contact address |
 
 Two more properties are set in **System Properties**, not in the workspace: `x_enno_pivot.max_run_minutes` (architect-agreed target: 30 minutes for 1,000,000 representative incidents; 0 or empty = no limit; capabilities left when the measurement budget is reached are Not Measured with "Run time limit reached", and the assessment completes with warnings) and `x_enno_pivot.timing_log` (false; true logs the time per capability). See the [STRY0015362 design note](./STRY0015362_Maximum_Assessment_Run_Time.md) for the recorded baseline and validation guidance.
 
