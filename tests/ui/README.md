@@ -17,6 +17,20 @@ npx playwright show-report
 
 Set the other pairs the same way: `PIVOT_ANALYST_*`, `PIVOT_OWNER_*`, `PIVOT_VIEWER_*`, `PIVOT_NOROLE_*`. A test whose role has no user set is skipped. Set `PIVOT_SKIP_RUN=1` to leave out the full Run Now test (it takes a few minutes).
 
+## Refresh guide screenshots
+
+After deploying the current build, capture and sanitize the screenshots referenced by the Markdown guides:
+
+```powershell
+cd tests\ui
+$env:PIVOT_URL = "https://enablenowincdemo1.service-now.com"
+$env:PIVOT_ADMIN_USER = "<test admin user>"
+$env:PIVOT_ADMIN_PASSWORD = "<test admin password>"
+npm run capture-guides
+```
+
+The capture test writes the same filenames used by both Markdown guides into `docs/img` and writes `docs/img/MANIFEST.md` with the capture date, source URL and sanitization status. Use test credentials only. Do not set or commit real credentials, and review the generated images before copying or publishing them.
+
 In CI the same names are repository secrets. The workflow is in `tests/ui/ci/pivot-ui-tests.yml`: copy it to `.github/workflows/` at the root of the repository (Claude cannot write into `.github`). A failing step leaves a screenshot, a trace and a video in the `pivot-ui-test-results` artifact.
 
 ## Test plan per view and role (PIV-071.01)
